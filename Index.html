@@ -1231,7 +1231,7 @@
     }
     .mob-install-bar.show { display: flex; }
     .emp-step-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px;
     }
     .emp-step-card {
       background: #f8fafc; border: 1px solid var(--border-soft); border-top: 3px solid var(--primary);
@@ -2629,8 +2629,6 @@
       </div>
     </div>
 
-  </div>
-</div>
 
     <!-- ==================== MOD 8: PERSONEL & TOPLU EXCEL AKTARIM MERKEZİ ==================== -->
     <div id="viewEmp" class="mode-view">
@@ -2700,6 +2698,9 @@
         </section>
       </div>
     </div>
+
+  </div>
+</div>
 
 <!-- ARKA PLAN ÖRTÜSÜ -->
 <div class="overlay" id="overlay" onclick="closeAllOverlays()"></div>
@@ -10993,7 +10994,7 @@ async function checkLocalUpdate(manual) {
     } else if (manual) {
       if (r && !r.configured) showToast('Güncelleme deposu (UPDATE_REPO) henüz ayarlanmamış.', 'warn');
       else if (r && r.offline) showToast('İnternet bağlantısı yok — çevrimdışı modda çalışılıyor.', 'info');
-      else showToast('✓ Paneliniz güncel (v' + ((r && r.currentVersion) || '1.0.1') + ').', 'success');
+      else showToast('✓ Paneliniz güncel (v' + ((r && r.currentVersion) || '1.0.2') + ').', 'success');
     }
   } catch (err) {
     if (manual) showToast('Güncelleme kontrol edilemedi: ' + err.message, 'error');
@@ -11010,6 +11011,9 @@ async function runAppUpdate() {
     $('updateBannerText').innerHTML = '✅ <b>' + escHtml(r.message) + '</b>';
     if (btn) btn.style.display = 'none';
     showToast(r.message, 'success');
+    if (r && r.autoRestarting) {
+      setTimeout(() => { window.location.reload(); }, 2200);
+    }
   } catch (err) {
     showToast('Güncelleme hatası: ' + err.message, 'error');
     if (btn) { btn.disabled = false; btn.textContent = '⬇ Şimdi Güncelle'; }
