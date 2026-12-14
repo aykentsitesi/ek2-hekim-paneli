@@ -38,7 +38,7 @@ PORT = 8765
 # ===== MERKEZİ GÜNCELLEME AYARLARI (GitHub) =====
 # Kendi GitHub kullanıcı adınızı ve depo adınızı buraya yazın (ör: "drfatih/ek2-hekim-paneli")
 APP_VERSION = "1.0.1"
-UPDATE_REPO = "GITHUB_KULLANICI_ADINIZ/ek2-hekim-paneli"
+UPDATE_REPO = "aykentsitesi/ek2-hekim-paneli"
 UPDATE_BRANCH = "main"
 
 DB_LOCK = threading.RLock()
