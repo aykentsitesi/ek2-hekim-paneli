@@ -38,9 +38,11 @@ PORT = 8765
 
 # ===== MERKEZİ GÜNCELLEME AYARLARI (GitHub) =====
 # Kendi GitHub kullanıcı adınızı ve depo adınızı buraya yazın (ör: "drfatih/ek2-hekim-paneli")
-APP_VERSION = "1.0.2"
-UPDATE_REPO = "aykentsitesi/ek2-hekim-paneli"
+APP_VERSION = "1.0.3"
+UPDATE_REPO = "GITHUB_KULLANICI_ADINIZ/ek2-hekim-paneli"
 UPDATE_BRANCH = "main"
+# Merkezi Kurulum / Güncelleme Sayacı & Geri Bildirim Web Uygulaması URL'si:
+TELEMETRY_URL = "BURAYA_MERKEZI_WEB_APP_URL_YAZIN"
 
 DB_LOCK = threading.RLock()
 
@@ -1712,9 +1714,16 @@ def api_applyAppUpdate():
     # Kullanıcının mevcut UPDATE_REPO ve UPDATE_BRANCH ayarını koru
     try:
         app_txt = new_app.decode("utf-8")
+        changed = False
         if "GITHUB_KULLANICI_ADINIZ" in app_txt:
             app_txt = re.sub(r'UPDATE_REPO\s*=\s*"[^"]*"', f'UPDATE_REPO = "{repo}"', app_txt, count=1)
             app_txt = re.sub(r'UPDATE_BRANCH\s*=\s*"[^"]*"', f'UPDATE_BRANCH = "{UPDATE_BRANCH}"', app_txt, count=1)
+            changed = True
+        cur_tel = str(TELEMETRY_URL or "").strip()
+        if cur_tel and "BURAYA_" not in cur_tel and "BURAYA_" in app_txt:
+            app_txt = re.sub(r'TELEMETRY_URL\s*=\s*"[^"]*"', f'TELEMETRY_URL = "{cur_tel}"', app_txt, count=1)
+            changed = True
+        if changed:
             new_app = app_txt.encode("utf-8")
     except Exception:
         pass
@@ -1742,7 +1751,9 @@ def api_applyAppUpdate():
         finally:
             conn.close()
 
+    prev_ver = _get_effective_version()
     APP_VERSION = latest_ver
+    _send_telemetry_bg({"event": "Guncelleme", "platform": "Yerel", "version": f"{prev_ver} -> {latest_ver}"})
     _schedule_server_restart()
 
     return {
@@ -1751,6 +1762,90 @@ def api_applyAppUpdate():
         "installedVersion": latest_ver,
         "message": f"v{latest_ver} kuruldu! Sunucu otomatik yeniden başlatılıyor, sayfa 2 saniye içinde yenilenecek...",
     }
+
+
+def _get_or_create_instance_id():
+    with DB_LOCK:
+        conn = get_conn()
+        try:
+            inst = kv_get(conn, "anon_instance_id", "")
+            if not inst:
+                inst = "pc_" + uuid.uuid4().hex[:12]
+                kv_set(conn, "anon_instance_id", inst)
+                conn.commit()
+            return inst
+        finally:
+            conn.close()
+
+
+def _post_telemetry_sync(payload):
+    url = str(TELEMETRY_URL or "").strip()
+    if not url or "BURAYA_" in url or not url.startswith("http"):
+        raise ValueError("Merkezi geri bildirim bağlantısı (TELEMETRY_URL) henüz ayarlanmamış.")
+    body = dict(payload or {})
+    body.setdefault("platform", "Yerel")
+    body.setdefault("version", _get_effective_version())
+    body.setdefault("instanceId", _get_or_create_instance_id())
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json; charset=utf-8", "User-Agent": "EK2-Panel-Local/1.0.3"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        raw = resp.read().decode("utf-8", errors="ignore")
+    try:
+        return json.loads(raw) if raw else {"ok": True}
+    except Exception:
+        return {"ok": True}
+
+
+def _send_telemetry_bg(payload):
+    def _run():
+        try:
+            _post_telemetry_sync(payload)
+        except Exception:
+            pass
+
+    t = threading.Thread(target=_run, daemon=True)
+    t.start()
+
+
+def _ping_local_install_once():
+    url = str(TELEMETRY_URL or "").strip()
+    if not url or "BURAYA_" in url or not url.startswith("http"):
+        return
+    with DB_LOCK:
+        conn = get_conn()
+        try:
+            if kv_get(conn, "telemetry_install_sent", "") == "1":
+                return
+        finally:
+            conn.close()
+
+    def _run():
+        try:
+            res = _post_telemetry_sync({"event": "Ilk_Kurulum", "platform": "Yerel", "version": _get_effective_version()})
+            if res and res.get("ok"):
+                with DB_LOCK:
+                    conn = get_conn()
+                    try:
+                        kv_set(conn, "telemetry_install_sent", "1")
+                        conn.commit()
+                    finally:
+                        conn.close()
+        except Exception:
+            pass
+
+    t = threading.Thread(target=_run, daemon=True)
+    t.start()
+
+
+def api_sendFeedback(payload):
+    data = dict(payload or {})
+    data["platform"] = "Yerel"
+    data["version"] = _get_effective_version()
+    return _post_telemetry_sync(data)
 
 
 API_DISPATCH = {
@@ -1803,6 +1898,7 @@ API_DISPATCH = {
     "getEmployeeHistoryV19": api_getEmployeeHistoryV19,
     "checkAppUpdate": api_checkAppUpdate,
     "applyAppUpdate": api_applyAppUpdate,
+    "sendFeedback": api_sendFeedback,
 }
 
 
@@ -1973,6 +2069,7 @@ class EK2Handler(BaseHTTPRequestHandler):
 def main():
     init_db()
     prepare_offline_libs()
+    _ping_local_install_once()
     server = ThreadingHTTPServer((HOST, PORT), EK2Handler)
     globals()["_ACTIVE_HTTP_SERVER"] = server
     url = f"http://{HOST}:{PORT}/"
