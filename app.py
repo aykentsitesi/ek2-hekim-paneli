@@ -14,6 +14,7 @@ import mimetypes
 import os
 import re
 import sqlite3
+import subprocess
 import sys
 import threading
 import urllib.parse
@@ -37,7 +38,7 @@ PORT = 8765
 
 # ===== MERKEZİ GÜNCELLEME AYARLARI (GitHub) =====
 # Kendi GitHub kullanıcı adınızı ve depo adınızı buraya yazın (ör: "drfatih/ek2-hekim-paneli")
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.0.2"
 UPDATE_REPO = "aykentsitesi/ek2-hekim-paneli"
 UPDATE_BRANCH = "main"
 
@@ -1611,53 +1612,120 @@ def _parse_ver(v):
     return tuple(nums) if nums else (0,)
 
 
+def _get_effective_version():
+    eff = APP_VERSION
+    try:
+        with DB_LOCK:
+            conn = get_conn()
+            try:
+                stored = kv_get(conn, "installed_app_version", "")
+                if stored and _parse_ver(stored) > _parse_ver(eff):
+                    eff = stored
+            finally:
+                conn.close()
+    except Exception:
+        pass
+    return eff
+
+
 def _github_raw_url(filename):
     repo = str(UPDATE_REPO or "").strip().strip("/")
     return f"https://raw.githubusercontent.com/{repo}/{UPDATE_BRANCH}/{filename}"
 
 
+def _schedule_server_restart():
+    def _do_restart():
+        try:
+            SERVER_REF = globals().get("_ACTIVE_HTTP_SERVER")
+            if SERVER_REF is not None:
+                try:
+                    SERVER_REF.server_close()
+                except Exception:
+                    pass
+            if os.name == "nt":
+                flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
+                subprocess.Popen([sys.executable, str(Path(__file__).resolve())], cwd=str(BASE_DIR), creationflags=flags)
+                os._exit(0)
+            else:
+                os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve())])
+        except Exception:
+            os._exit(0)
+
+    t = threading.Timer(0.6, _do_restart)
+    t.daemon = True
+    t.start()
+
+
 def api_checkAppUpdate():
     repo = str(UPDATE_REPO or "").strip()
+    eff_ver = _get_effective_version()
     if not repo or "GITHUB_KULLANICI_ADINIZ" in repo or "/" not in repo:
-        return {"configured": False, "currentVersion": APP_VERSION, "updateAvailable": False}
+        return {"configured": False, "currentVersion": eff_ver, "updateAvailable": False}
     try:
         url = _github_raw_url("version.json") + f"?t={int(datetime.datetime.now().timestamp())}"
-        req = urllib.request.Request(url, headers={"User-Agent": "EK2-Panel-Updater/1.0"})
-        with urllib.request.urlopen(req, timeout=4) as resp:
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "EK2-Panel-Updater/1.0", "Cache-Control": "no-cache"},
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-        latest = str(data.get("version") or APP_VERSION).strip()
+        latest = str(data.get("version") or eff_ver).strip()
         notes = str(data.get("notes") or "").strip()
-        avail = _parse_ver(latest) > _parse_ver(APP_VERSION)
+        avail = _parse_ver(latest) > _parse_ver(eff_ver)
         return {
             "configured": True,
-            "currentVersion": APP_VERSION,
+            "currentVersion": eff_ver,
             "latestVersion": latest,
             "updateAvailable": avail,
             "notes": notes,
         }
     except Exception:
-        return {"configured": True, "currentVersion": APP_VERSION, "updateAvailable": False, "offline": True}
+        return {"configured": True, "currentVersion": eff_ver, "updateAvailable": False, "offline": True}
 
 
 def api_applyAppUpdate():
+    global APP_VERSION
     repo = str(UPDATE_REPO or "").strip()
     if not repo or "GITHUB_KULLANICI_ADINIZ" in repo or "/" not in repo:
         raise ValueError("Güncelleme deposu (UPDATE_REPO) henüz tanımlanmamış.")
     ts = int(datetime.datetime.now().timestamp())
-    # 1. Yeni dosyaları belleğe indir ve doğrula (bozuk dosya yazılmasını önler)
-    req_app = urllib.request.Request(_github_raw_url("app.py") + f"?t={ts}", headers={"User-Agent": "EK2-Panel-Updater/1.0"})
+    headers = {"User-Agent": "EK2-Panel-Updater/1.0", "Cache-Control": "no-cache"}
+
+    # 0. Hedef sürüm numarasını al
+    latest_ver = APP_VERSION
+    try:
+        req_ver = urllib.request.Request(_github_raw_url("version.json") + f"?t={ts}", headers=headers)
+        with urllib.request.urlopen(req_ver, timeout=8) as rv:
+            vdata = json.loads(rv.read().decode("utf-8"))
+            if vdata.get("version"):
+                latest_ver = str(vdata["version"]).strip()
+    except Exception:
+        pass
+
+    # 1. Yeni dosyaları belleğe indir ve doğrula
+    req_app = urllib.request.Request(_github_raw_url("app.py") + f"?t={ts}", headers=headers)
     with urllib.request.urlopen(req_app, timeout=20) as r:
         new_app = r.read()
     if len(new_app) < 10000 or b"def main():" not in new_app:
         raise ValueError("İndirilen app.py dosyası doğrulanamadı.")
 
-    req_html = urllib.request.Request(_github_raw_url("Index.html") + f"?t={ts}", headers={"User-Agent": "EK2-Panel-Updater/1.0"})
+    # Kullanıcının mevcut UPDATE_REPO ve UPDATE_BRANCH ayarını koru
+    try:
+        app_txt = new_app.decode("utf-8")
+        if "GITHUB_KULLANICI_ADINIZ" in app_txt:
+            app_txt = re.sub(r'UPDATE_REPO\s*=\s*"[^"]*"', f'UPDATE_REPO = "{repo}"', app_txt, count=1)
+            app_txt = re.sub(r'UPDATE_BRANCH\s*=\s*"[^"]*"', f'UPDATE_BRANCH = "{UPDATE_BRANCH}"', app_txt, count=1)
+            new_app = app_txt.encode("utf-8")
+    except Exception:
+        pass
+
+    req_html = urllib.request.Request(_github_raw_url("Index.html") + f"?t={ts}", headers=headers)
     with urllib.request.urlopen(req_html, timeout=20) as r:
         new_html = r.read()
     if len(new_html) < 50000 or b"<!DOCTYPE html>" not in new_html:
         raise ValueError("İndirilen Index.html dosyası doğrulanamadı.")
 
-    # 2. Mevcut dosyaları .bak olarak yedekle (veritabanı ve PDF arşivine dokunulmaz)
+    # 2. Mevcut dosyaları .bak olarak yedekle ve yeni sürümü diske + DB'ye yaz
     with DB_LOCK:
         app_path = BASE_DIR / "app.py"
         if app_path.exists():
@@ -1667,9 +1735,21 @@ def api_applyAppUpdate():
         app_path.write_bytes(new_app)
         INDEX_PATH.write_bytes(new_html)
 
+        conn = get_conn()
+        try:
+            kv_set(conn, "installed_app_version", latest_ver)
+            conn.commit()
+        finally:
+            conn.close()
+
+    APP_VERSION = latest_ver
+    _schedule_server_restart()
+
     return {
         "success": True,
-        "message": "Güncelleme tamamlandı! Yeni sürümün aktif olması için siyah pencereyi kapatıp baslat.bat ile yeniden başlatın.",
+        "autoRestarting": True,
+        "installedVersion": latest_ver,
+        "message": f"v{latest_ver} kuruldu! Sunucu otomatik yeniden başlatılıyor, sayfa 2 saniye içinde yenilenecek...",
     }
 
 
@@ -1764,6 +1844,7 @@ class EK2Handler(BaseHTTPRequestHandler):
             data = INDEX_PATH.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
@@ -1893,6 +1974,7 @@ def main():
     init_db()
     prepare_offline_libs()
     server = ThreadingHTTPServer((HOST, PORT), EK2Handler)
+    globals()["_ACTIVE_HTTP_SERVER"] = server
     url = f"http://{HOST}:{PORT}/"
     print("=" * 58)
     print("  EK-2 HEKİM PANELİ — YEREL SÜRÜM ÇALIŞIYOR")
