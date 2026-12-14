@@ -39,7 +39,7 @@ PORT = 8765
 # ===== MERKEZİ GÜNCELLEME AYARLARI (GitHub) =====
 # Kendi GitHub kullanıcı adınızı ve depo adınızı buraya yazın (ör: "drfatih/ek2-hekim-paneli")
 APP_VERSION = "1.0.3"
-UPDATE_REPO = "GITHUB_KULLANICI_ADINIZ/ek2-hekim-paneli"
+UPDATE_REPO = "aykentsitesi/ek2-hekim-paneli"
 UPDATE_BRANCH = "main"
 # Merkezi Kurulum / Güncelleme Sayacı & Geri Bildirim Web Uygulaması URL'si:
 TELEMETRY_URL = "https://script.google.com/macros/s/AKfycbyjZUGNrKSaXo_yQ-Rea15XoPNB93Vj0lqtZ14FhD3hqHhjE_hqsmzmeT1AGPFbMUtQAw/exec"
