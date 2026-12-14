@@ -1310,6 +1310,7 @@
       <button type="button" class="sb-tool-btn" onclick="openDrawer('archive')">🗂 Arşiv & Günlük Sıra</button>
       <button type="button" class="sb-tool-btn" onclick="openModal('settingsModal')">⚙️ Ayarlar & Kaşe/İmza</button>
       <button type="button" class="sb-tool-btn" onclick="openModal('pwaGuideModal')">📱 Telefona / Masaüstüne Ekle</button>
+      <button type="button" class="sb-tool-btn" onclick="openFeedbackModal()">💬 Geri Bildirim & Talep</button>
     </div>
   </aside>
 
@@ -3063,6 +3064,50 @@
   </div>
 </div>
 
+<!-- GERİ BİLDİRİM & TALEP MODALI -->
+<div class="modal" id="feedbackModal" style="width:min(540px, 95vw)">
+  <div class="dr-head">
+    <b>💬 Geri Bildirim, Hata Bildirimi ve Talep</b>
+    <button type="button" class="secondary" style="padding:5px 10px" onclick="closeAllOverlays()">✕</button>
+  </div>
+  <div class="dr-body">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;background:#f8fafc;border:1px solid var(--border-soft);border-radius:8px;margin-bottom:12px;font-size:12px">
+      <span>Gönderim Ortamı: <b id="fbEnvBadge">Bulut · v1.0.3</b></span>
+      <span class="note">KVKK Güvenli (Hasta verisi gönderilmez)</span>
+    </div>
+
+    <div class="f-row" style="margin-bottom:10px">
+      <label>Bildirim Türü *</label>
+      <select id="fbCategory">
+        <option value="Yeni Özellik / Modül Talebi">💡 Yeni Özellik / Modül Talebi</option>
+        <option value="Hata / Sorun Bildirimi">🐞 Hata / Sorun Bildirimi</option>
+        <option value="Genel Görüş & Öneri">⭐ Genel Görüş & Öneri</option>
+      </select>
+    </div>
+
+    <div class="f-row" style="margin-bottom:10px">
+      <label>Konu Başlığı *</label>
+      <input id="fbSubject" placeholder="Örn: Toplu EK-3 ekranına yeni sütun önerisi">
+    </div>
+
+    <div class="f-row top" style="margin-bottom:10px">
+      <label>Açıklama *</label>
+      <textarea id="fbMessage" rows="4" placeholder="Karşılaştığınız durumu veya eklenmesini istediğiniz özelliği kısaca yazınız..."></textarea>
+    </div>
+
+    <div class="f-row" style="margin-bottom:12px">
+      <label>İletişim (İsteğe Bağlı)</label>
+      <input id="fbContact" placeholder="Dönüş yapmamızı isterseniz e-posta veya telefon">
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center">
+      <button type="button" class="secondary" onclick="closeAllOverlays()">İptal</button>
+      <button type="button" id="btnSendFeedback" class="success-btn" onclick="submitPanelFeedback()">📨 Gönder</button>
+    </div>
+    <div id="fbStatusMsg" class="message"></div>
+  </div>
+</div>
+
 <script>
 /* ===== TEMEL YARDIMCILAR ===== */
 const $ = id => document.getElementById(id);
@@ -3168,6 +3213,7 @@ function closeAllOverlays() {
   $('tcMultiModal').classList.remove('open');
   $('transferModal').classList.remove('open');
   if ($('pwaGuideModal')) $('pwaGuideModal').classList.remove('open');
+  if ($('feedbackModal')) $('feedbackModal').classList.remove('open');
   if ($('excelMapModal')) $('excelMapModal').classList.remove('open');
   $('sidebar').classList.remove('open');
   document.body.classList.remove('mob-menu-open');
@@ -10979,6 +11025,135 @@ function initMobileInstallBanner() {
 window.addEventListener('DOMContentLoaded', initMobileInstallBanner);
 
 
+/* ===== v1.0.3: MERKEZİ KURULUM / GÜNCELLEME SAYACI & GERİ BİLDİRİM MODÜLÜ ===== */
+const PANEL_APP_VERSION = '1.0.3';
+// Merkezi Takip & Geri Bildirim Web Uygulaması URL'si (Telemetry_Merkezi_Code.gs dağıtım linki):
+const TELEMETRY_WEBHOOK_URL = 'BURAYA_MERKEZI_WEB_APP_URL_YAZIN';
+
+function isLocalRuntime() {
+  return !(window.google && google.script && google.script.run);
+}
+
+function getAnonInstanceId() {
+  try {
+    let id = localStorage.getItem('ek2_anon_instance_id');
+    if (!id) {
+      id = 'inst_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem('ek2_anon_instance_id', id);
+    }
+    return id;
+  } catch (e) {
+    return 'inst_session';
+  }
+}
+
+function isTelemetryConfigured() {
+  return TELEMETRY_WEBHOOK_URL && TELEMETRY_WEBHOOK_URL.indexOf('BURAYA_') === -1 && /^https?:\/\//i.test(TELEMETRY_WEBHOOK_URL);
+}
+
+async function sendTelemetryPayload(payload) {
+  const fullPayload = Object.assign({
+    platform: isLocalRuntime() ? 'Yerel' : 'Bulut',
+    version: PANEL_APP_VERSION,
+    instanceId: getAnonInstanceId()
+  }, payload || {});
+
+  // Yerel sürümde Python arka ucu üzerinden gönder (CORS engeli olmadan yanıt alınır)
+  if (isLocalRuntime()) {
+    try {
+      const res = await callGas('sendFeedback', fullPayload);
+      return res;
+    } catch (e) {
+      if (!isTelemetryConfigured()) throw e;
+    }
+  }
+
+  if (!isTelemetryConfigured()) {
+    throw new Error('Merkezi geri bildirim bağlantısı (TELEMETRY_WEBHOOK_URL) henüz tanımlanmamış.');
+  }
+
+  await fetch(TELEMETRY_WEBHOOK_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(fullPayload)
+  });
+  return { ok: true };
+}
+
+function pingLifecycleTelemetry() {
+  // Yerel sürümde yaşam döngüsü sayacını Python app.py doğrudan yönetir; Bulut sürümünde tarayıcı gönderir
+  if (isLocalRuntime() || !isTelemetryConfigured()) return;
+  try {
+    const instKey = 'ek2_tel_installed_v1';
+    const verKey = 'ek2_tel_last_ver';
+    const hasInstalled = localStorage.getItem(instKey) === '1';
+    const lastVer = localStorage.getItem(verKey) || '';
+
+    if (!hasInstalled) {
+      sendTelemetryPayload({ event: 'Ilk_Kurulum' }).then(() => {
+        try {
+          localStorage.setItem(instKey, '1');
+          localStorage.setItem(verKey, PANEL_APP_VERSION);
+        } catch (e) {}
+      }).catch(() => {});
+    } else if (lastVer && lastVer !== PANEL_APP_VERSION) {
+      sendTelemetryPayload({ event: 'Guncelleme', version: lastVer + ' -> ' + PANEL_APP_VERSION }).then(() => {
+        try { localStorage.setItem(verKey, PANEL_APP_VERSION); } catch (e) {}
+      }).catch(() => {});
+    } else if (!lastVer) {
+      localStorage.setItem(verKey, PANEL_APP_VERSION);
+    }
+  } catch (e) {}
+}
+
+function openFeedbackModal() {
+  if ($('fbEnvBadge')) {
+    $('fbEnvBadge').textContent = (isLocalRuntime() ? 'Yerel (PC)' : 'Bulut & Mobil') + ' · v' + PANEL_APP_VERSION;
+  }
+  message('fbStatusMsg', '', '');
+  openModal('feedbackModal');
+}
+
+async function submitPanelFeedback() {
+  const category = val('fbCategory') || 'Genel Görüş';
+  const subject = val('fbSubject');
+  const msg = val('fbMessage');
+  const contact = val('fbContact');
+
+  if (!subject && !msg) {
+    return message('fbStatusMsg', 'Lütfen en azından konu veya açıklama alanını doldurunuz.', 'error');
+  }
+
+  const btn = $('btnSendFeedback');
+  if (btn) { btn.disabled = true; btn.textContent = 'Gönderiliyor...'; }
+  message('fbStatusMsg', 'Geri bildiriminiz iletiliyor...', 'info');
+
+  try {
+    await sendTelemetryPayload({
+      event: 'Geri_Bildirim',
+      category: category,
+      subject: subject,
+      message: msg,
+      contact: contact
+    });
+    $('fbSubject').value = '';
+    $('fbMessage').value = '';
+    message('fbStatusMsg', '✓ Geri bildiriminiz başarıyla iletildi. Teşekkür ederiz!', 'success');
+    showToast('Geri bildiriminiz iletildi, teşekkürler!', 'success');
+    setTimeout(closeAllOverlays, 1300);
+  } catch (err) {
+    message('fbStatusMsg', 'Gönderilemedi: ' + err.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '📨 Gönder'; }
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(pingLifecycleTelemetry, 2000);
+});
+
+
 /* ===== YEREL SÜRÜM TEK TIKLA GÜNCELLEME (GitHub) & PWA SERVICE WORKER ===== */
 async function checkLocalUpdate(manual) {
   if (window.google && google.script && google.script.run) return;
@@ -10994,7 +11169,7 @@ async function checkLocalUpdate(manual) {
     } else if (manual) {
       if (r && !r.configured) showToast('Güncelleme deposu (UPDATE_REPO) henüz ayarlanmamış.', 'warn');
       else if (r && r.offline) showToast('İnternet bağlantısı yok — çevrimdışı modda çalışılıyor.', 'info');
-      else showToast('✓ Paneliniz güncel (v' + ((r && r.currentVersion) || '1.0.2') + ').', 'success');
+      else showToast('✓ Paneliniz güncel (v' + ((r && r.currentVersion) || '1.0.3') + ').', 'success');
     }
   } catch (err) {
     if (manual) showToast('Güncelleme kontrol edilemedi: ' + err.message, 'error');
