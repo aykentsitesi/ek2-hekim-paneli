@@ -1,4 +1,4 @@
 {
-  "version": "1.0.1",
-  "notes": "Sol menüye Personel & Excel Aktar sekmesi, mobil Ana Ekrana Ekle rehberi ve masaüstü uygulama (PWA) desteği eklendi."
+  "version": "1.0.2",
+  "notes": "Personel & Excel Aktar ekranı yerleşim düzeltmesi ve otomatik yeniden başlatmalı güncelleme sistemi."
 }
