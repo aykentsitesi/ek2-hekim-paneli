@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <base target="_top">
   <title>EK-2 Hekim Paneli</title>
+  <meta name="theme-color" content="#0b1628">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1220,6 +1223,38 @@
     }
 
   
+    /* ===== v1.0.1: PERSONEL & EXCEL MERKEZİ + MOBİL / PWA KURULUM REHBERİ ===== */
+    .mob-install-bar {
+      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 9px 18px; background: #fdfaf0; border-bottom: 1.5px solid #d4af37;
+      color: #0b1628; font-size: 12.5px;
+    }
+    .mob-install-bar.show { display: flex; }
+    .emp-step-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px;
+    }
+    .emp-step-card {
+      background: #f8fafc; border: 1px solid var(--border-soft); border-top: 3px solid var(--primary);
+      border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .emp-step-card h3 {
+      margin: 0; font-size: 14px; color: #0b1628; display: flex; align-items: center; gap: 7px;
+    }
+    .emp-step-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 50%; background: #0f213d; color: #f4d47c;
+      font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+    .pwa-platform-box {
+      background: #f8fafc; border: 1px solid var(--border-soft); border-left: 3.5px solid #0f213d;
+      border-radius: 9px; padding: 11px 14px; margin-bottom: 10px;
+    }
+    .pwa-platform-box b { color: #0b1628; font-size: 13.5px; display: block; margin-bottom: 4px; }
+    @media (max-width: 980px) {
+      .emp-step-grid { grid-template-columns: 1fr; }
+    }
+
+  
     /* ===== YEREL GÜNCELLEME BİLDİRİM ÇUBUĞU ===== */
     .upd-banner {
       display: none; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -1257,6 +1292,8 @@
       <button type="button" class="sb-mode-btn" data-mode="polk" onclick="setMode('polk')">📖 Poliklinik & Defter</button>
       <button type="button" class="sb-mode-btn" data-mode="kaza" onclick="setMode('kaza')">🚑 İş Kazası Tutanağı</button>
       <button type="button" class="sb-mode-btn" data-mode="sevk" onclick="setMode('sevk')">🏥 Hasta Sevk Formu</button>
+      <div class="sb-grp-lbl">Yönetim</div>
+      <button type="button" class="sb-mode-btn" data-mode="emp" onclick="setMode('emp')">👥 Personel & Excel Aktar</button>
     </div>
 
     <nav class="sb-nav" id="sbNavEk2">
@@ -1271,7 +1308,8 @@
 
     <div class="sb-foot">
       <button type="button" class="sb-tool-btn" onclick="openDrawer('archive')">🗂 Arşiv & Günlük Sıra</button>
-      <button type="button" class="sb-tool-btn" onclick="openModal('settingsModal')">⚙️ Ayarlar & Excel Aktarım</button>
+      <button type="button" class="sb-tool-btn" onclick="openModal('settingsModal')">⚙️ Ayarlar & Kaşe/İmza</button>
+      <button type="button" class="sb-tool-btn" onclick="openModal('pwaGuideModal')">📱 Telefona / Masaüstüne Ekle</button>
     </div>
   </aside>
 
@@ -1282,6 +1320,14 @@
       <div style="display:flex;gap:8px;align-items:center">
         <button type="button" class="upd-btn" id="btnApplyUpdate" onclick="runAppUpdate()">⬇ Şimdi Güncelle</button>
         <button type="button" class="secondary" style="padding:4px 9px;font-size:12px" onclick="$('updateBanner').classList.remove('show')">✕</button>
+      </div>
+    </div>
+    <div id="mobInstallBar" class="mob-install-bar">
+      <span>📱 <b>Uygulama Gibi Kullanın:</b> Bu paneli telefonunuzun ana ekranına veya bilgisayarınıza tek tıkla ekleyebilirsiniz.</span>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button type="button" class="ctx-btn" id="btnPwaDirectInstall" style="display:none;padding:5px 11px;font-size:12px" onclick="triggerPwaInstall()">⬇ Şimdi Yükle</button>
+        <button type="button" class="secondary" style="padding:5px 10px;font-size:12px" onclick="openModal('pwaGuideModal')">Nasıl Eklenir?</button>
+        <button type="button" class="secondary" style="padding:4px 8px;font-size:12px" onclick="dismissMobInstallBar()">✕</button>
       </div>
     </div>
 
@@ -2586,6 +2632,75 @@
   </div>
 </div>
 
+    <!-- ==================== MOD 8: PERSONEL & TOPLU EXCEL AKTARIM MERKEZİ ==================== -->
+    <div id="viewEmp" class="mode-view">
+      <div class="ctx-bar">
+        <button type="button" class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="ctx-field">
+          <label>Hedef İşyeri *</label>
+          <select id="empCompany" style="display:none"></select>
+          <div class="srch-wrap">
+            <input id="empCompanySearch" class="ctx-co" placeholder="İşyeri ara veya seç..." autocomplete="off">
+            <div id="empCompanyDd" class="srch-dd"></div>
+          </div>
+          <button type="button" class="ctx-btn alt" title="Yeni şirket ekle" onclick="openModal('companyModal')">+</button>
+        </div>
+        <span class="note">İlk kurulumda veya yeni şirket devraldığınızda tüm çalışanları Excel'den saniyeler içinde veritabanına aktarın.</span>
+      </div>
+
+      <div class="content">
+        <div class="emp-step-grid">
+          <div class="emp-step-card">
+            <h3><span class="emp-step-badge">1</span> Hazır Excel Şablonu İndir</h3>
+            <p class="note" style="margin:0">Elinde hazır liste yoksa aşağıdaki örnek şablonlardan birini indirip doldurabilirsin. Kendi mevcut şirket Excel'ini de doğrudan kullanabilirsin.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">
+              <button type="button" class="secondary" onclick="downloadE3ExcelTemplate()">📄 Standart Personel Şablonu (.xlsx)</button>
+              <button type="button" class="secondary" onclick="downloadIsgKatipSample()">🏛️ İSG-KATİP Örnek Liste (.xlsx)</button>
+            </div>
+          </div>
+
+          <div class="emp-step-card">
+            <h3><span class="emp-step-badge">2</span> Excel Dosyasını Seç</h3>
+            <p class="note" style="margin:0">Dosyayı seçtiğinde <b>Akıllı Sütun Eşleştirme</b> açılır. Ad ve Soyad ayrı sütunlardaysa otomatik birleştirilir; eksik sütunlar boş bırakılabilir.</p>
+            <div style="margin-top:auto">
+              <label class="ctx-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:0">
+                📂 Excel Dosyası Seç (.xlsx / .xls / .csv)
+                <input type="file" id="empExcelInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="onEmpExcelFile(this)">
+              </label>
+            </div>
+          </div>
+
+          <div class="emp-step-card">
+            <h3><span class="emp-step-badge">3</span> Veritabanına Kaydet & Başla</h3>
+            <p class="note" style="margin:0">Kaydedilen tüm çalışanlar EK-2, EK-3, İşe Dönüş, Forklift ve Poliklinik ekranlarında T.C. veya Ad-Soyad aramasında 0 saniyede çıkar.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">
+              <button type="button" class="secondary" onclick="setMode('ek2')">🩺 EK-2 Muayeneye Geç</button>
+              <button type="button" class="secondary" onclick="setMode('ek3');e3Tab('bulk')">📋 Toplu EK-3'e Geç</button>
+            </div>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="sec-head" style="cursor:default">
+            <h2>Aktarım Önizlemesi ve Toplu Kayıt</h2>
+            <span id="empImportStats" class="sec-sum">Henüz dosya seçilmedi</span>
+          </div>
+          <div class="sec-body">
+            <div id="empImportMsg" class="message"></div>
+            <div id="empImportActions" style="display:none;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+              <button type="button" id="btnConfirmEmpImport" class="success-btn" onclick="confirmEmpBulkImport()">💾 Tüm Personeli Seçili İşyerine Kaydet / Güncelle</button>
+              <button type="button" class="both-btn" onclick="transferEmpImportToEk3()">📋 Kaydetmeden Toplu EK-3 Tablosuna Aktar →</button>
+              <button type="button" class="secondary" onclick="transferEmpImportToFl()">🚜 Toplu Forklift (EK-1) Tablosuna Aktar →</button>
+              <button type="button" class="danger-btn" style="margin-left:auto" onclick="clearEmpImportPreview()">Temizle</button>
+            </div>
+            <div id="empImportTable" class="e3-wrap">
+              <div style="padding:24px;text-align:center" class="note">Yukarıdaki <b>2. Adım</b>'dan bir Excel dosyası seçtiğinizde personel listesi burada önizlenecektir.</div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
 <!-- ARKA PLAN ÖRTÜSÜ -->
 <div class="overlay" id="overlay" onclick="closeAllOverlays()"></div>
 
@@ -2910,6 +3025,43 @@
   </div>
 </div>
 
+<!-- TELEFONA / MASAÜSTÜNE UYGULAMA GİBİ EKLEME REHBERİ MODALI -->
+<div class="modal" id="pwaGuideModal" style="width:min(580px, 95vw)">
+  <div class="dr-head">
+    <b>📱 Telefona veya Masaüstüne Uygulama Gibi Ekle</b>
+    <button type="button" class="secondary" style="padding:5px 10px" onclick="closeAllOverlays()">✕</button>
+  </div>
+  <div class="dr-body">
+    <p class="note" style="margin-top:0">EK-2 Hekim Paneli'ni uygulama mağazasına ihtiyaç duymadan cihazınızın ana ekranına ekleyip tek dokunuşla tam ekran açabilirsiniz:</p>
+
+    <div id="pwaModalDirectWrap" style="display:none;margin-bottom:12px;padding:10px 12px;background:#f0fdf4;border:1px solid #86efac;border-radius:9px">
+      <b style="color:#166534;font-size:13px">✓ Tarayıcınız Tek Tıkla Kurulumu Destekliyor</b>
+      <div style="margin-top:6px">
+        <button type="button" class="success-btn" onclick="triggerPwaInstall()">⬇ Uygulamayı Şimdi Yükle</button>
+      </div>
+    </div>
+
+    <div class="pwa-platform-box">
+      <b>🤖 Android Telefon / Tablet (Chrome)</b>
+      <span class="note">1. Panel bağlantısını Chrome'da açın.<br>
+      2. Sağ üst köşedeki <b>⋮</b> (üç nokta) menüsüne dokunun.<br>
+      3. <b>"Ana ekrana ekle"</b> veya <b>"Uygulamayı yükle"</b> seçeneğine dokunup onaylayın.</span>
+    </div>
+
+    <div class="pwa-platform-box">
+      <b>🍎 iPhone / iPad (Safari)</b>
+      <span class="note">1. Panel bağlantısını Safari tarayıcısında açın.<br>
+      2. Ekranın alt ortasındaki <b>Paylaş (↑)</b> simgesine dokunun.<br>
+      3. Aşağı kaydırıp <b>"Ana Ekrana Ekle"</b> seçeneğine dokunun ve sağ üstten <b>Ekle</b> deyin.</span>
+    </div>
+
+    <div class="pwa-platform-box">
+      <b>💻 Bilgisayar — Yerel Sürüm (Chrome / Edge)</b>
+      <span class="note">Yerel sürümü (<code>http://127.0.0.1:8765</code>) açtığınızda adres çubuğunun sağındaki <b>"Uygulamayı Yükle"</b> simgesine tıklayarak tarayıcı sekmeleri olmadan bağımsız bir masaüstü programı gibi kullanabilirsiniz.</span>
+    </div>
+  </div>
+</div>
+
 <script>
 /* ===== TEMEL YARDIMCILAR ===== */
 const $ = id => document.getElementById(id);
@@ -2927,7 +3079,6 @@ function message(id, text, type) {
 
 function callGas(name) {
   const args = Array.prototype.slice.call(arguments, 1);
-  // Yerel Python Sunucu Modu (localhost)
   if (!(window.google && google.script && google.script.run)) {
     return fetch('/api', {
       method: 'POST',
@@ -2970,6 +3121,7 @@ function setMode(mode) {
   if (mode === 'kaza') { $('viewKaza').classList.add('active'); kazaFillCompanies(); }
   if (mode === 'sevk') { $('viewSevk').classList.add('active'); sevkFillCompanies(); }
   if (mode === 'polk') { $('viewPolk').classList.add('active'); polkFillCompanies(); }
+  if (mode === 'emp') { $('viewEmp').classList.add('active'); empFillCompanies(); }
   $('sidebar').classList.remove('open');
   document.body.classList.remove('mob-menu-open');
   window.scrollTo(0, 0);
@@ -3014,6 +3166,7 @@ function closeAllOverlays() {
   $('settingsModal').classList.remove('open');
   $('tcMultiModal').classList.remove('open');
   $('transferModal').classList.remove('open');
+  if ($('pwaGuideModal')) $('pwaGuideModal').classList.remove('open');
   if ($('excelMapModal')) $('excelMapModal').classList.remove('open');
   $('sidebar').classList.remove('open');
   document.body.classList.remove('mob-menu-open');
@@ -3182,7 +3335,7 @@ async function initApp() {
 
 function fillCompanySelects() {
   const opts = '<option value="">Şirket seçiniz</option>' + companies.map(c => '<option value="'+escHtml(c.id)+'">'+escHtml(c.name)+'</option>').join('');
-  ['company','e3Company','rCompany','flCompany','kCompany','sCompany','pCompany'].forEach(id => {
+  ['company','e3Company','rCompany','flCompany','kCompany','sCompany','pCompany','empCompany'].forEach(id => {
     const el = $(id); if (!el) return;
     const prev = el.value;
     el.innerHTML = opts;
@@ -3202,7 +3355,9 @@ async function saveCompany() {
     fillCompanySelects();
     const hz = val('cHazard') || 'tehlikeli';
     saveCompanyHazard(r.companyId, hz);
-    $('company').value = r.companyId; syncCompanySearchUi();
+    $('company').value = r.companyId;
+    if ($('viewEmp') && $('viewEmp').classList.contains('active') && $('empCompany')) $('empCompany').value = r.companyId;
+    syncCompanySearchUi();
     setTimeout(closeAllOverlays, 700);
     updateStatus();
   } catch (err) { message('companyMessage', err.message, 'error'); }
@@ -4935,6 +5090,21 @@ async function confirmExcelMapping() {
       message('flBulkMsg', merged.length + ' personel Forklift (EK-1) tablosuna aktarıldı.', 'success');
     } catch (err) {
       message('flBulkMsg', 'Hata: ' + err.message, 'error');
+    }
+  } else if (EXCEL_MAP_STATE.targetMode === 'emp') {
+    const cid = val('empCompany');
+    closeAllOverlays();
+    setMode('emp');
+    message('empImportMsg', 'Kayıtlı personel kontrol ediliyor...', 'info');
+    try {
+      const chk = await callGas('checkExistingTcs', cid, rows.map(x => x.tc));
+      const have = new Set(chk.exists || []);
+      empImportRows = rows.map(r => ({ ...r, isExisting: have.has(r.tc) }));
+      renderEmpImportPreview();
+      const newC = empImportRows.filter(x => !x.isExisting).length;
+      message('empImportMsg', empImportRows.length + ' personel hazır (' + newC + ' yeni eklenecek, ' + have.size + ' kayıtlı güncellenecek).', 'success');
+    } catch (err) {
+      message('empImportMsg', 'Hata: ' + err.message, 'error');
     }
   } else {
     const cid = val('company');
@@ -7039,7 +7209,8 @@ const CO_SEARCH_PAIRS = [
   ['flCompany', 'flCompanySearch', 'flCompanyDd'],
   ['kCompany', 'kCompanySearch', 'kCompanyDd'],
   ['sCompany', 'sCompanySearch', 'sCompanyDd'],
-  ['pCompany', 'pCompanySearch', 'pCompanyDd']
+  ['pCompany', 'pCompanySearch', 'pCompanyDd'],
+  ['empCompany', 'empCompanySearch', 'empCompanyDd']
 ];
 
 const _origSyncCoUi = syncCompanySearchUi;
@@ -10651,7 +10822,163 @@ function maskSensitiveForAi(rawText) {
 window.addEventListener('DOMContentLoaded', applyAiEnabledUi);
 
 
-/* ===== YEREL SÜRÜM TEK TIKLA GÜNCELLEME (GitHub) ===== */
+/* ===== v1.0.1: PERSONEL & TOPLU EXCEL AKTARIM MERKEZİ ===== */
+let empImportRows = [];
+
+function empFillCompanies() {
+  if (!$('empCompany').value && $('company').value) $('empCompany').value = $('company').value;
+  syncCompanySearchUi();
+}
+
+async function onEmpExcelFile(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const cid = val('empCompany');
+  if (!cid) {
+    message('empImportMsg', 'Önce üst şeritten Hedef İşyeri seçiniz (yoksa + butonuyla ekleyebilirsiniz).', 'error');
+    input.value = '';
+    return;
+  }
+  try {
+    await openExcelMapper(file, 'emp');
+  } catch (err) {
+    message('empImportMsg', 'Excel hatası: ' + err.message, 'error');
+  } finally {
+    input.value = '';
+  }
+}
+
+function renderEmpImportPreview() {
+  const act = $('empImportActions');
+  const stats = $('empImportStats');
+  const tbl = $('empImportTable');
+  if (!empImportRows.length) {
+    if (act) act.style.display = 'none';
+    if (stats) stats.textContent = 'Henüz dosya seçilmedi';
+    if (tbl) tbl.innerHTML = '<div style="padding:24px;text-align:center" class="note">Yukarıdaki <b>2. Adım</b>\'dan bir Excel dosyası seçtiğinizde personel listesi burada önizlenecektir.</div>';
+    return;
+  }
+  const newC = empImportRows.filter(x => !x.isExisting).length;
+  const oldC = empImportRows.length - newC;
+  if (stats) {
+    stats.textContent = empImportRows.length + ' kişi (' + newC + ' yeni, ' + oldC + ' kayıtlı)';
+    stats.className = 'sec-sum ok';
+  }
+  if (act) act.style.display = 'flex';
+
+  let h = '<table class="e3-table"><thead><tr><th>#</th><th>Durum</th><th>T.C. Kimlik No</th><th>Adı Soyadı</th><th>Meslek / Görev</th><th>Bölüm</th><th>Doğum Tarihi</th><th>Cinsiyet</th><th>Telefon</th></tr></thead><tbody>';
+  empImportRows.slice(0, 100).forEach((r, idx) => {
+    const badge = r.isExisting ? '<span class="badge-old">Kayıtlı (Güncellenir)</span>' : '<span class="badge-new">Yeni Kayıt</span>';
+    h += '<tr><td>' + (idx + 1) + '</td><td>' + badge + '</td><td>' + escHtml(r.tc) + '</td><td><b>' + escHtml(r.name) + '</b></td>' +
+      '<td>' + escHtml(r.occupation || '—') + '</td><td>' + escHtml(r.department || '—') + '</td>' +
+      '<td>' + escHtml(formatDateTr(r.birthDate) || '—') + '</td><td>' + escHtml(r.gender || '—') + '</td><td>' + escHtml(r.phone || '—') + '</td></tr>';
+  });
+  if (empImportRows.length > 100) {
+    h += '<tr><td colspan="9" class="note" style="text-align:center">... ve ' + (empImportRows.length - 100) + ' kişi daha (tümü kaydedilecektir)</td></tr>';
+  }
+  tbl.innerHTML = h + '</tbody></table>';
+}
+
+function clearEmpImportPreview() {
+  empImportRows = [];
+  renderEmpImportPreview();
+  message('empImportMsg', '', '');
+}
+
+async function confirmEmpBulkImport() {
+  const cid = val('empCompany');
+  if (!cid) return message('empImportMsg', 'Önce hedef işyerini seçiniz.', 'error');
+  if (!empImportRows.length) return message('empImportMsg', 'Aktarılacak personel listesi boş.', 'error');
+
+  const btn = $('btnConfirmEmpImport');
+  if (btn) btn.disabled = true;
+  message('empImportMsg', empImportRows.length + ' personel veritabanına kaydediliyor...', 'info');
+
+  try {
+    const r = await saveEmployeeListToDb(cid, empImportRows);
+    empImportRows.forEach(x => x.isExisting = true);
+    renderEmpImportPreview();
+
+    // Anlık arama rehberini (employeeDirectory) tazele
+    try {
+      const init = await callGas('getInitialData');
+      if (init && Array.isArray(init.directory)) {
+        employeeDirectory = init.directory;
+        saveBootCache({ companies, doctor: getDoctorInfo(), hazards: companyHazards, directory: employeeDirectory });
+      }
+    } catch (e) {}
+
+    const msg = '✓ Aktarım tamamlandı: ' + (r.added || 0) + ' yeni çalışan eklendi, ' + (r.updated || 0) + ' kayıtlı çalışan güncellendi.';
+    message('empImportMsg', msg, 'success');
+    showToast(msg, 'success');
+  } catch (err) {
+    message('empImportMsg', 'Kayıt hatası: ' + err.message, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function transferEmpImportToEk3() {
+  const cid = val('empCompany');
+  const rows = empImportRows.slice();
+  if (!rows.length) return;
+  setMode('ek3'); e3Tab('bulk');
+  if (cid) { $('e3Company').value = cid; syncCompanySearchUi(); }
+  loadRowsIntoE3Table(rows, new Set(rows.filter(r => r.isExisting).map(r => r.tc)));
+}
+
+function transferEmpImportToFl() {
+  const cid = val('empCompany');
+  const rows = empImportRows.slice();
+  if (!rows.length) return;
+  setMode('fl'); flTab('bulk');
+  if (cid) { $('flCompany').value = cid; syncCompanySearchUi(); }
+  loadRowsIntoFlTable(rows);
+}
+
+/* ===== PWA / MOBİL ANA EKRANA EKLE YÖNLENDİRMESİ ===== */
+let deferredPwaPrompt = null;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+  if ($('btnPwaDirectInstall')) $('btnPwaDirectInstall').style.display = 'inline-flex';
+  if ($('pwaModalDirectWrap')) $('pwaModalDirectWrap').style.display = 'block';
+  if ($('mobInstallBar')) $('mobInstallBar').classList.add('show');
+});
+
+async function triggerPwaInstall() {
+  if (!deferredPwaPrompt) {
+    openModal('pwaGuideModal');
+    return;
+  }
+  deferredPwaPrompt.prompt();
+  try { await deferredPwaPrompt.userChoice; } catch (e) {}
+  deferredPwaPrompt = null;
+  if ($('btnPwaDirectInstall')) $('btnPwaDirectInstall').style.display = 'none';
+  if ($('pwaModalDirectWrap')) $('pwaModalDirectWrap').style.display = 'none';
+}
+
+function dismissMobInstallBar() {
+  if ($('mobInstallBar')) $('mobInstallBar').classList.remove('show');
+  try { localStorage.setItem('ek2_mob_bar_dismissed_v1', '1'); } catch (e) {}
+}
+
+function initMobileInstallBanner() {
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isStandalone) return;
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || window.innerWidth <= 900;
+  let dismissed = false;
+  try { dismissed = localStorage.getItem('ek2_mob_bar_dismissed_v1') === '1'; } catch (e) {}
+  if (isMobile && !dismissed && $('mobInstallBar')) {
+    $('mobInstallBar').classList.add('show');
+  }
+}
+
+window.addEventListener('DOMContentLoaded', initMobileInstallBanner);
+
+
+/* ===== YEREL SÜRÜM TEK TIKLA GÜNCELLEME (GitHub) & PWA SERVICE WORKER ===== */
 async function checkLocalUpdate(manual) {
   if (window.google && google.script && google.script.run) return;
   const btn = $('btnCheckUpd');
@@ -10666,7 +10993,7 @@ async function checkLocalUpdate(manual) {
     } else if (manual) {
       if (r && !r.configured) showToast('Güncelleme deposu (UPDATE_REPO) henüz ayarlanmamış.', 'warn');
       else if (r && r.offline) showToast('İnternet bağlantısı yok — çevrimdışı modda çalışılıyor.', 'info');
-      else showToast('✓ Paneliniz güncel (v' + ((r && r.currentVersion) || '1.0.0') + ').', 'success');
+      else showToast('✓ Paneliniz güncel (v' + ((r && r.currentVersion) || '1.0.1') + ').', 'success');
     }
   } catch (err) {
     if (manual) showToast('Güncelleme kontrol edilemedi: ' + err.message, 'error');
@@ -10691,6 +11018,9 @@ async function runAppUpdate() {
 
 window.addEventListener('DOMContentLoaded', () => {
   setTimeout(() => checkLocalUpdate(false), 1500);
+  if ('serviceWorker' in navigator && !(window.google && google.script)) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
 });
 
 </script>
