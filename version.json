@@ -1,4 +1,4 @@
 {
-  "version": "1.0.2",
-  "notes": "Personel & Excel Aktar ekranı yerleşim düzeltmesi ve otomatik yeniden başlatmalı güncelleme sistemi."
+  "version": "1.0.3",
+  "notes": "Panel içi Geri Bildirim & Talep modülü ve merkezi kurulum/güncelleme sayacı eklendi."
 }
