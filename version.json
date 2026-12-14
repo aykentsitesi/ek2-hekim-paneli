@@ -1,4 +1,4 @@
 {
-  "version": "1.0.0",
-  "notes": "İlk yerel sürüm (v1.0.0)"
+  "version": "1.0.1",
+  "notes": "Sol menüye Personel & Excel Aktar sekmesi, mobil Ana Ekrana Ekle rehberi ve masaüstü uygulama (PWA) desteği eklendi."
 }
