@@ -37,8 +37,8 @@ PORT = 8765
 
 # ===== MERKEZİ GÜNCELLEME AYARLARI (GitHub) =====
 # Kendi GitHub kullanıcı adınızı ve depo adınızı buraya yazın (ör: "drfatih/ek2-hekim-paneli")
-APP_VERSION = "1.0.0"
-UPDATE_REPO = "aykentsitesi/ek2-hekim-paneli"
+APP_VERSION = "1.0.1"
+UPDATE_REPO = "GITHUB_KULLANICI_ADINIZ/ek2-hekim-paneli"
 UPDATE_BRANCH = "main"
 
 DB_LOCK = threading.RLock()
@@ -1767,6 +1767,52 @@ class EK2Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
+            return
+
+        if path == "/manifest.json":
+            manifest = {
+                "name": "EK-2 Hekim Paneli",
+                "short_name": "EK-2 Panel",
+                "description": "İşyeri Hekimliği Muayene, Poliklinik ve Arşiv Sistemi",
+                "start_url": "/",
+                "display": "standalone",
+                "background_color": "#0b1628",
+                "theme_color": "#0b1628",
+                "icons": [
+                    {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+                ],
+            }
+            body = json.dumps(manifest, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/manifest+json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if path == "/icon.svg":
+            svg = (
+                b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
+                b'<rect width="512" height="512" rx="96" fill="#0b1628"/>'
+                b'<rect x="18" y="18" width="476" height="476" rx="82" fill="none" stroke="#d4af37" stroke-width="14"/>'
+                b'<path d="M226 112h60v84h84v60h-84v84h-60v-84h-84v-60h84z" fill="#f4d47c"/>'
+                b'<text x="256" y="425" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-weight="bold" font-size="68">EK-2</text>'
+                b'</svg>'
+            )
+            self.send_response(200)
+            self.send_header("Content-Type", "image/svg+xml")
+            self.send_header("Content-Length", str(len(svg)))
+            self.end_headers()
+            self.wfile.write(svg)
+            return
+
+        if path == "/sw.js":
+            sw_code = b"self.addEventListener('fetch', function(e) {});"
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(sw_code)))
+            self.end_headers()
+            self.wfile.write(sw_code)
             return
 
         if path == "/backup":
