@@ -8,9 +8,6 @@
   <meta name="theme-color" content="#0b1628">
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script defer src="/static/pdf-lib.min.js"></script>
   <script defer src="/static/fontkit.umd.min.js"></script>
   <script defer src="/static/xlsx.full.min.js"></script>
@@ -1269,10 +1266,44 @@
     }
     .upd-btn:hover { background: #f4d47c; }
 
+  
+    /* ===== v1.0.4: YEREL PIN KİLİDİ & GÜVENLİK / GERİ YÜKLEME ===== */
+    .pin-lock-overlay {
+      position: fixed; inset: 0; z-index: 99999;
+      background: radial-gradient(circle at top, #16243d 0%, #07101e 100%);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .pin-lock-overlay.open { display: flex; }
+    .pin-lock-card {
+      width: min(410px, 94vw); background: #ffffff; border-radius: 16px;
+      padding: 26px 24px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      border-top: 4px solid #d4af37; text-align: center;
+    }
+    .pin-lock-card h2 { margin: 0 0 6px; color: #0b1628; font-size: 18px; }
+    .pin-lock-card p { margin: 0 0 16px; font-size: 12.5px; color: #475569; }
+    .log-box {
+      background: #0b1628; color: #e2e8f0; font-family: Consolas, monospace;
+      font-size: 11.5px; padding: 10px 12px; border-radius: 8px;
+      max-height: 170px; overflow-y: auto; white-space: pre-wrap; margin-top: 8px;
+    }
+
   </style>
 </head>
 <body>
 <div id="toastHost" class="toast-host"></div>
+<!-- YEREL PIN KİLİT EKRANI (v1.0.4) -->
+<div id="pinLockOverlay" class="pin-lock-overlay">
+  <div class="pin-lock-card">
+    <div style="font-size:34px;margin-bottom:6px">🔐</div>
+    <h2>EK-2 Hekim Paneli Kilitli</h2>
+    <p>Yerel sağlık verilerinize erişmek için belirlediğiniz PIN kodunu giriniz.</p>
+    <input id="pinUnlockInput" type="password" placeholder="PIN kodunuz" autocomplete="off" style="text-align:center;font-size:17px;letter-spacing:0.18em;margin-bottom:10px">
+    <button type="button" id="btnPinUnlock" class="success-btn" style="width:100%;padding:10px" onclick="submitPinUnlock()">🔓 Kilidi Aç</button>
+    <div id="pinUnlockMsg" class="message" style="text-align:left"></div>
+  </div>
+</div>
+
+
 
 <div class="app-shell">
   <!-- SOL SABİT MENÜ -->
@@ -1311,6 +1342,7 @@
       <button type="button" class="sb-tool-btn" onclick="openModal('settingsModal')">⚙️ Ayarlar & Kaşe/İmza</button>
       <button type="button" class="sb-tool-btn" onclick="openModal('pwaGuideModal')">📱 Telefona / Masaüstüne Ekle</button>
       <button type="button" class="sb-tool-btn" onclick="openFeedbackModal()">💬 Geri Bildirim & Talep</button>
+      <button type="button" class="sb-tool-btn" id="btnSidebarLock" style="display:none;border-color:#f4d47c" onclick="lockLocalSession()">🔒 Oturumu Kilitle</button>
     </div>
   </aside>
 
@@ -2756,6 +2788,7 @@
     <button type="button" class="secondary dr-tab on" id="stTabDoc" onclick="stTab('doc')">👨‍⚕️ Hekim Bilgileri</button>
     <button type="button" class="secondary dr-tab" id="stTabStamp" onclick="stTab('stamp')">🖋️ Kaşe & İmza</button>
     <button type="button" class="secondary dr-tab" id="stTabExcel" onclick="stTab('excel')">📊 Toplu Excel Aktarım</button>
+    <button type="button" class="secondary dr-tab" id="stTabSec" onclick="stTab('sec')">🔐 Güvenlik & Yedek</button>
   </div>
   <div class="dr-body">
     <!-- HEKİM -->
@@ -2845,7 +2878,7 @@
         <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center">
           <span id="stampStudioInfo" class="note" style="margin-right:auto"></span>
           <button type="button" class="secondary" onclick="closeStampStudio()">İptal</button>
-          <button type="button" id="stampSaveBtn" class="success-btn" onclick="saveStampFromStudio()">✓ Onayla ve Drive'a Kaydet</button>
+          <button type="button" id="stampSaveBtn" class="success-btn" onclick="saveStampFromStudio()">✓ Onayla ve Yerel Klasöre Kaydet</button>
         </div>
       </div>
 
@@ -2860,12 +2893,56 @@
       <p class="note">Excel dosyasındaki personel, EK-2 ekranında seçili olan şirkete aktarılır. Hem personel kaydı hem toplu EK-3 üretmek isterseniz <b>EK-3 Sonuç Belgesi → Toplu Tablo & Excel</b> ekranını da doğrudan kullanabilirsiniz.</p>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
         <button type="button" class="secondary" onclick="downloadE3ExcelTemplate()">📄 Örnek Excel Şablonu İndir</button>
-        <button type="button" class="secondary" onclick="openImportTemplate()">Drive Şablonunu Aç</button>
+        
         <span id="importTemplateLink" class="note"></span>
       </div>
       <input type="file" id="importFile" accept=".xlsx,.xls,.csv" onchange="onImportFile(this)">
       <div id="importMessage" class="message"></div>
       <div id="importPreview" style="margin-top:10px"></div>
+    </div>
+    <!-- GÜVENLİK & YEDEK (YEREL v1.0.4) -->
+    <div id="stPaneSec" style="display:none">
+      <div class="pwa-platform-box" style="border-left-color:#0f213d">
+        <b>🔐 Yerel Giriş PIN Kilidi (PBKDF2-SHA256)</b>
+        <span class="note" id="pinStatusText">Durum kontrol ediliyor...</span>
+        <div class="grid-2" style="margin-top:10px">
+          <div id="pinCurWrap" style="display:none">
+            <label class="note">Mevcut PIN</label>
+            <input id="secCurPin" type="password" placeholder="Mevcut PIN" autocomplete="off">
+          </div>
+          <div>
+            <label class="note">Yeni PIN (en az 4 karakter; kaldırmak için boş bırakın)</label>
+            <input id="secNewPin" type="password" placeholder="Yeni PIN veya boş" autocomplete="off">
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button type="button" class="success-btn" onclick="saveLocalPinSetting(false)">🔐 PIN Kaydet / Güncelle</button>
+          <button type="button" id="btnRemovePin" class="danger-btn" style="display:none" onclick="saveLocalPinSetting(true)">PIN Kilidini Kaldır</button>
+          <button type="button" id="btnLockNowSec" class="secondary" style="display:none;margin-left:auto" onclick="lockLocalSession()">🔒 Şimdi Kilitle</button>
+        </div>
+        <div id="secPinMsg" class="message"></div>
+      </div>
+
+      <div class="pwa-platform-box" style="border-left-color:#15803d;background:#f0fdf4">
+        <b>💾 Tutarlı Yedekleme & Yedekten Geri Yükleme (SHA-256 Doğrulamalı)</b>
+        <span class="note">Yedek ZIP dosyası tutarlı SQLite veritabanı kopyası, PDF arşivi, kaşe/imza ve SHA-256 bütünlük manifestosu içerir. Geri yükleme öncesi mevcut verileriniz otomatik olarak emniyet klasörüne saklanır.</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+          <a href="/backup" class="both-btn" style="padding:8px 13px;border-radius:9px;text-decoration:none;font-size:12.5px;font-weight:600">⬇ Tam Yedek İndir (.zip)</a>
+          <label class="ctx-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:0">
+            📂 Yedekten Geri Yükle (.zip)
+            <input type="file" id="restoreZipInput" accept=".zip" style="display:none" onchange="onRestoreBackupZip(this)">
+          </label>
+        </div>
+        <div id="secRestoreMsg" class="message"></div>
+      </div>
+
+      <div class="pwa-platform-box" style="border-left-color:#475569">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <b>📋 Sistem Hata Günlüğü (ek2_error.log — Hasta Verisi İçermez)</b>
+          <button type="button" class="secondary" style="padding:4px 10px;font-size:12px" onclick="loadLocalErrorLog()">Yenile</button>
+        </div>
+        <div id="secErrorLogBox" class="log-box" style="display:none"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -3117,7 +3194,7 @@
   </div>
   <div class="dr-body">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;background:#f8fafc;border:1px solid var(--border-soft);border-radius:8px;margin-bottom:12px;font-size:12px">
-      <span>Gönderim Ortamı: <b id="fbEnvBadge">Bulut · v1.0.3</b></span>
+      <span>Gönderim Ortamı: <b id="fbEnvBadge">Yerel · v1.0.4</b></span>
       <span class="note">KVKK Güvenli (Hasta verisi gönderilmez)</span>
     </div>
 
@@ -3173,10 +3250,15 @@ function callGas(name) {
   if (!(window.google && google.script && google.script.run)) {
     return fetch('/api', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-EK2-Token': getLocalCsrfToken() },
       body: JSON.stringify({ fn: name, args: args })
-    }).then(r => r.json()).then(data => {
-      if (!data || !data.ok) throw new Error((data && data.error) || 'Yerel sunucu hatası.');
+    }).then(async r => {
+      const data = await r.json().catch(() => ({}));
+      if (r.status === 401 && data && data.locked) {
+        showPinLockScreen(data.error || 'Oturum kilitli.');
+        throw new Error(data.error || 'Oturum kilitli.');
+      }
+      if (!r.ok || !data || !data.ok) throw new Error((data && data.error) || 'Yerel sunucu hatası.');
       return data.result;
     });
   }
@@ -3266,10 +3348,13 @@ function closeAllOverlays() {
 }
 
 function stTab(tab) {
-  ['doc','stamp','excel'].forEach(t => {
-    $('stPane' + t[0].toUpperCase() + t.slice(1)).style.display = t === tab ? 'block' : 'none';
-    $('stTab' + t[0].toUpperCase() + t.slice(1)).classList.toggle('on', t === tab);
+  ['doc','stamp','excel','sec'].forEach(t => {
+    const p = $('stPane' + t[0].toUpperCase() + t.slice(1));
+    const b = $('stTab' + t[0].toUpperCase() + t.slice(1));
+    if (p) p.style.display = t === tab ? 'block' : 'none';
+    if (b) b.classList.toggle('on', t === tab);
   });
+  if (tab === 'sec') { checkLocalAuthStatus(); }
 }
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAllOverlays(); });
@@ -4450,11 +4535,11 @@ async function saveAndGeneratePdf() {
     message('saveMessage', '2/3 PDF hazırlanıyor...', 'info');
     const co = await getCompanyDetailsCached(rec.company.id);
     const res = await buildPdfBytes(rec, co);
-    message('saveMessage', '3/3 Drive arşivine yükleniyor...', 'info');
+    message('saveMessage', '3/3 Yerel arşive kaydediliyor...', 'info');
     const arc = await callGas('archiveEK2Report', reportId, bytesToB64(res.bytes));
     callGas('clearArchiveCache').catch(() => {});
     $('pdfResult').innerHTML = '<div class="pdf-result"><b>✓ Kayıt tamamlandı, PDF arşive eklendi</b><br>' +
-      '<a class="pdf-link" href="'+escHtml(arc.url)+'" target="_blank">Drive\'da Aç</a>' +
+      '<a class="pdf-link" href="'+escHtml(arc.url)+'" target="_blank">PDF\'i Aç</a>' +
       '<div class="note">Dosya: '+escHtml(arc.folder)+' / '+escHtml(arc.fileName)+'</div></div>';
     message('saveMessage', 'Muayene kaydedildi ve PDF arşive eklendi.' + pdfWarnSuffix(res.warnings), 'success');
     try { await renderPdfPreview(res.bytes, 'pdfPreview'); } catch (e) {}
@@ -4645,7 +4730,7 @@ async function saveStampFromStudio() {
   if (!STAMP_STUDIO.kind || !STAMP_STUDIO.b64) return;
   const btn = $('stampSaveBtn');
   btn.disabled = true;
-  message('stampMessage', 'Drive klasörünüze kaydediliyor...', 'info');
+  message('stampMessage', 'Yerel kaşe klasörüne kaydediliyor...', 'info');
   try {
     const r = await callGas('saveStampAsset', STAMP_STUDIO.kind, STAMP_STUDIO.b64);
     stampAssets[STAMP_STUDIO.kind] = STAMP_STUDIO.b64;
@@ -5245,9 +5330,7 @@ function downloadE3ExcelTemplate() {
 /* AYARLAR MODALI EXCEL AKTARIM */
 let importRows = [];
 async function openImportTemplate() {
-  $('importTemplateLink').textContent = 'Hazırlanıyor...';
-  try { const r = await callGas('getImportTemplate'); $('importTemplateLink').innerHTML = '<a href="'+escHtml(r.url)+'" target="_blank">Drive Şablonunu Aç</a>'; }
-  catch (err) { $('importTemplateLink').textContent = err.message; }
+  $('importTemplateLink').textContent = 'Yukarıdaki "Örnek Excel Şablonu İndir" butonunu kullanabilirsiniz.';
 }
 async function onImportFile(input) {
   const file = input.files && input.files[0]; if (!file) return;
@@ -5572,7 +5655,7 @@ async function e3Save() {
     const s = await callGas('saveAndArchiveEk3', { record: rec, pdfBase64: bytesToB64(r.bytes) });
     callGas('clearArchiveCache').catch(() => {});
     e3CurrentId = s.ek3Id;
-    $('e3Result').innerHTML = '<div class="pdf-result"><b>✓ EK-3 Arşivlendi</b><br><a class="pdf-link" href="'+escHtml(s.url)+'" target="_blank">Drive\'da Aç</a></div>';
+    $('e3Result').innerHTML = '<div class="pdf-result"><b>✓ EK-3 Arşivlendi</b><br><a class="pdf-link" href="'+escHtml(s.url)+'" target="_blank">PDF\'i Aç</a></div>';
     message('e3Msg', s.message + pdfWarnSuffix(r.warnings), 'success');
     await renderPdfPreview(r.bytes, 'e3Preview');
   } catch (err) { message('e3Msg', err.message, 'error'); }
@@ -5754,7 +5837,7 @@ async function e3BulkRun() {
     }
   }
 
-  // 2. Adım: 3'erli paralel kuyrukla EK-3 PDF üret ve Drive'a arşivle (~3x hızlı)
+  // 2. Adım: 3'erli paralel kuyrukla EK-3 PDF üret ve yerel arşive kaydet (~3x hızlı)
   let ok = 0, fail = 0, doneCount = 0;
   const links = [];
   bulkPdfBytesStore.ek3 = [];
@@ -5887,14 +5970,14 @@ async function retSave() {
     callGas('clearArchiveCache').catch(() => {});
     retId = s.id;
     autoLogPoliklinikFromRet(rec, s.id);
-    let html = '<div class="pdf-result"><b>✓ İşe Dönüş Formu Arşivlendi</b><br><a class="pdf-link" href="'+escHtml(s.url)+'" target="_blank">Drive\'da Aç</a></div>';
+    let html = '<div class="pdf-result"><b>✓ İşe Dönüş Formu Arşivlendi</b><br><a class="pdf-link" href="'+escHtml(s.url)+'" target="_blank">PDF\'i Aç</a></div>';
     if ($('rEk3').checked) {
       const rad = k => { const c = document.querySelector('input[name="rr_'+k+'"]:checked'); return c ? c.value : ''; };
       const ek3 = { ek3Id: retEk3Id, ek2ReportId:'', company: rec.company, employee: rec.employee, examDate: rec.examDate, reason:'İşe Dönüş', department:'', job: rec.job, bloodGroup:'', tetanus:'', tetanusYear:'', firstAid:{has:retEmp.firstAid||'',validUntil:retEmp.firstAidValidUntil||''}, results:{general:rec.decision==='further'?'Sevk':'Çalışabilir', night:rad('night'), height:rad('height'), confined:rad('confined'), noise:rad('noise')}, equipment:{glasses:$('rGlasses').checked,ear:$('rEar').checked,other:false,otherText:''}, explanation:val('rE3Expl'), doctorName:rec.doctor.name };
       ek3StampId = 'rStamp'; const r3 = await buildEk3PdfBytes(ek3); ek3StampId = 'e3Stamp';
       const s3 = await callGas('saveAndArchiveEk3', { record: ek3, pdfBase64: bytesToB64(r3.bytes) });
       retEk3Id = s3.ek3Id;
-      html += '<div class="pdf-result"><b>✓ EK-3 Arşivlendi</b><br><a class="pdf-link" href="'+escHtml(s3.url)+'" target="_blank">Drive\'da Aç</a></div>';
+      html += '<div class="pdf-result"><b>✓ EK-3 Arşivlendi</b><br><a class="pdf-link" href="'+escHtml(s3.url)+'" target="_blank">PDF\'i Aç</a></div>';
     }
     $('rResult').innerHTML = html;
     message('rMsg', 'İşlem tamamlandı.', 'success');
@@ -6174,6 +6257,43 @@ function getGeminiApiKey() {
   });
 })();
 
+/* ===== v1.0.4: MERKEZİ KVKK-MASKELEMELİ GEMINI İSTEMCİSİ ===== */
+async function callGeminiSafe(opts) {
+  if (!isAiEnabled()) {
+    throw new Error('Yapay Zekâ Asistanı kapalı. Ayarlar > Hekim Bilgileri bölümünden etkinleştirebilirsiniz.');
+  }
+  const apiKey = (opts && opts.apiKey) || getGeminiApiKey();
+  if (!apiKey) {
+    throw new Error('Gemini API anahtarı bulunamadı.');
+  }
+  const systemPrompt = String((opts && opts.systemPrompt) || '').trim();
+  const safeUserText = maskSensitiveForAi(String((opts && opts.userText) || ''));
+  const genCfg = { temperature: (opts && typeof opts.temperature === 'number') ? opts.temperature : 0.2 };
+  if (opts && opts.responseJson) genCfg.responseMimeType = 'application/json';
+
+  const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ parts: [{ text: safeUserText }] }],
+      generationConfig: genCfg
+    })
+  });
+  const data = await resp.json();
+  if (!resp.ok) {
+    throw new Error((data && data.error && data.error.message) || ('API hatası (' + resp.status + ')'));
+  }
+  let text = (((((data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
+  text = text.trim();
+  if (!text) throw new Error('Yapay zekadan boş yanıt döndü.');
+  if (opts && opts.responseJson) {
+    text = text.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/, '').trim();
+    return JSON.parse(text);
+  }
+  return text.replace(/^["“]|["”]$/g, '');
+}
+
 async function aiPolishText(textareaId, contextType, btnId) {
   const ta = $(textareaId);
   const btn = $(btnId);
@@ -6205,25 +6325,8 @@ async function aiPolishText(textareaId, contextType, btnId) {
   if (btn) { btn.disabled = true; btn.textContent = '✨ Düzenleniyor...'; }
 
   try {
-    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ parts: [{ text: rawText }] }],
-        generationConfig: { temperature: 0.25 }
-      })
-    });
-
-    const data = await resp.json();
-    if (!resp.ok) {
-      throw new Error((data && data.error && data.error.message) || ('API hatası (' + resp.status + ')'));
-    }
-
-    const polished = (((((data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
-    if (!polished.trim()) throw new Error('Yapay zekadan boş yanıt döndü.');
-
-    ta.value = polished.trim().replace(/^["“]|["”]$/g, '');
+    const polished = await callGeminiSafe({ systemPrompt, userText: rawText, temperature: 0.25, apiKey });
+    ta.value = polished;
     ta.dispatchEvent(new Event('input', { bubbles: true }));
     if (textareaId === 'e3Expl') {
       e3LastDraft = ta.value;
@@ -6454,7 +6557,7 @@ async function saveAndGenerateBothEk2AndEk3() {
     const ek3Pdf = await buildEk3PdfBytes(ek3Rec);
     ek3StampId = 'e3Stamp';
 
-    message('saveMessage', '4/4 EK-3 Drive arşivine yükleniyor...', 'info');
+    message('saveMessage', '4/4 EK-3 yerel arşive kaydediliyor...', 'info');
     const ek3Arc = await callGas('saveAndArchiveEk3', { record: ek3Rec, pdfBase64: bytesToB64(ek3Pdf.bytes) });
     callGas('clearArchiveCache').catch(() => {});
 
@@ -6499,24 +6602,13 @@ async function aiGenerateSafeEk3FromEk2() {
   if (btn) { btn.disabled = true; btn.textContent = '🛡️ Üretiliyor...'; }
 
   try {
-    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: {
-          parts: [{
-            text: 'Sen Türkiye\'deki işyeri hekimleri için çalışan İSG hukukuna hakim bir asistansın. Verilen özetten işverene verilecek EK-3 Muayene Sonuç Belgesi için gereksiz uzatmadan 1-2 cümlelik kısa, öz ve resmi bir açıklama yaz. KESİN GİZLİLİK KURALI: Hiçbir hastalık adı, tıbbi tanı, tansiyon/kan değeri veya ilaç adı YAZMA. Yalnızca çalışabilirlik durumu, kısıtlama, KKD/gözlük/kulaklık gerekliliği ve kontrol önerisi yaz. Sadece sonuç metnini döndür.'
-          }]
-        },
-        contents: [{ parts: [{ text: summary }] }],
-        generationConfig: { temperature: 0.2 }
-      })
+    const text = await callGeminiSafe({
+      systemPrompt: 'Sen Türkiye\'deki işyeri hekimleri için çalışan İSG hukukuna hakim bir asistansın. Verilen özetten işverene verilecek EK-3 Muayene Sonuç Belgesi için gereksiz uzatmadan 1-2 cümlelik kısa, öz ve resmi bir açıklama yaz. KESİN GİZLİLİK KURALI: Hiçbir hastalık adı, tıbbi tanı, tansiyon/kan değeri veya ilaç adı YAZMA. Yalnızca çalışabilirlik durumu, kısıtlama, KKD/gözlük/kulaklık gerekliliği ve kontrol önerisi yaz. Sadece sonuç metnini döndür.',
+      userText: summary,
+      temperature: 0.2,
+      apiKey
     });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('API hatası (' + resp.status + ')'));
-    const text = (((((data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
-    if (!text.trim()) throw new Error('Boş yanıt döndü.');
-    $('e3Expl').value = text.trim().replace(/^["“]|["”]$/g, '');
+    $('e3Expl').value = text;
     e3LastDraft = $('e3Expl').value;
     if ($('e3ExplNote')) $('e3ExplNote').style.display = 'none';
   } catch (err) {
@@ -6577,22 +6669,13 @@ async function aiPolishAnamnezBatch(mode, btnId) {
   if (btn) { btn.disabled = true; btn.textContent = '✨ Toparlanıyor...'; }
 
   try {
-    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: sysPrompt }] },
-        contents: [{ parts: [{ text: JSON.stringify(items) }] }],
-        generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
-      })
+    const parsed = await callGeminiSafe({
+      systemPrompt: sysPrompt,
+      userText: JSON.stringify(items),
+      temperature: 0.2,
+      responseJson: true,
+      apiKey
     });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('API hatası (' + resp.status + ')'));
-
-    let raw = (((((data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
-    raw = raw.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/, '');
-    const parsed = JSON.parse(raw);
-
     keys.forEach(k => {
       if (parsed && typeof parsed[k] === 'string' && parsed[k].trim()) {
         refs[k].explanation = parsed[k].trim();
@@ -6614,11 +6697,11 @@ const BOOT_CACHE_KEY = 'ek2_boot_cache_v9';
 
 function saveBootCache(obj) {
   try {
+    // KVKK (v1.0.4): Çalışan kimlik rehberi (directory) localStorage'a yazılmaz; yalnızca aktif oturum belleğinde (RAM) tutulur.
     const slim = {
       companies: obj.companies || [],
       doctor: obj.doctor || {},
-      hazards: obj.hazards || {},
-      directory: (obj.directory || []).slice(0, 3000)
+      hazards: obj.hazards || {}
     };
     localStorage.setItem(BOOT_CACHE_KEY, JSON.stringify(slim));
   } catch (e) {}
@@ -6640,7 +6723,10 @@ function hydrateFromLocalCache() {
         $('doctorCert').value = c.doctor.workplaceCertInfo || '';
       }
       if (c.hazards) companyHazards = Object.assign(getLocalHazards(), c.hazards);
-      if (Array.isArray(c.directory)) employeeDirectory = c.directory;
+      if (c.directory) {
+        delete c.directory;
+        try { localStorage.setItem(BOOT_CACHE_KEY, JSON.stringify(c)); } catch (e2) {}
+      }
     }
     const sugRaw = localStorage.getItem('ek2_sug_cache_v9');
     if (sugRaw) { sugDb = JSON.parse(sugRaw); sugApply(); }
@@ -6909,25 +6995,13 @@ async function aiSuggestRetDecisionAndEk3() {
   if (btn) { btn.disabled = true; btn.textContent = '✨ Öneriliyor...'; }
 
   try {
-    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: {
-          parts: [{
-            text: 'Sen Türkiye\'deki işyeri hekimleri için çalışan İSG hukukuna hakim bir asistansın. Verilen işe dönüş muayene özetine göre YALNIZCA şu iki anahtara sahip geçerli bir JSON döndür:\n1) "restrictions": İşe dönüş formundaki 05. Kısıtlama / Öneri kutusu için 1-2 cümlelik kısa, net iş sağlığı kısıtlaması/önerisi.\n2) "ek3": İşverene verilecek EK-3 açıklaması için 1-2 cümlelik resmi metin. KESİN GİZLİLİK KURALI: "ek3" metninde HİÇBİR hastalık adı, tıbbi tanı, MR/tetkik sonucu veya ilaç adı YAZMA; sadece işe dönüş uygunluğu, varsa çalışma kısıtlaması ve kontrol önerisi yaz.\nMarkdown veya açıklama ekleme, sadece JSON döndür.'
-          }]
-        },
-        contents: [{ parts: [{ text: payloadText }] }],
-        generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
-      })
+    const parsed = await callGeminiSafe({
+      systemPrompt: 'Sen Türkiye\'deki işyeri hekimleri için çalışan İSG hukukuna hakim bir asistansın. Verilen işe dönüş muayene özetine göre YALNIZCA şu iki anahtara sahip geçerli bir JSON döndür:\n1) "restrictions": İşe dönüş formundaki 05. Kısıtlama / Öneri kutusu için 1-2 cümlelik kısa, net iş sağlığı kısıtlaması/önerisi.\n2) "ek3": İşverene verilecek EK-3 açıklaması için 1-2 cümlelik resmi metin. KESİN GİZLİLİK KURALI: "ek3" metninde HİÇBİR hastalık adı, tıbbi tanı, MR/tetkik sonucu veya ilaç adı YAZMA; sadece işe dönüş uygunluğu, varsa çalışma kısıtlaması ve kontrol önerisi yaz.\nMarkdown veya açıklama ekleme, sadece JSON döndür.',
+      userText: payloadText,
+      temperature: 0.2,
+      responseJson: true,
+      apiKey
     });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('API hatası (' + resp.status + ')'));
-    let raw = (((((data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
-    raw = raw.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/, '');
-    const parsed = JSON.parse(raw);
-
     if (parsed.restrictions) $('rRestrictions').value = String(parsed.restrictions).trim();
     if (parsed.ek3) {
       $('rEk3').checked = true;
@@ -7153,7 +7227,7 @@ async function flSave() {
     const s = await callGas('saveAndArchiveForklift', { record: rec, pdfBase64: bytesToB64(r.bytes) });
     flCurrentId = s.id;
     autoLogPoliklinikFromFl(rec, s.id);
-    $('flResult').innerHTML = '<div class="pdf-result"><b>✓ Forklift / Sürücü Olur Belgesi Arşivlendi</b><br><a class="pdf-link" href="' + escHtml(s.url) + '" target="_blank">Drive\'da Aç</a></div>';
+    $('flResult').innerHTML = '<div class="pdf-result"><b>✓ Forklift / Sürücü Olur Belgesi Arşivlendi</b><br><a class="pdf-link" href="' + escHtml(s.url) + '" target="_blank">PDF\'i Aç</a></div>';
     message('flMsg', s.message, 'success');
     await renderPdfPreview(r.bytes, 'flPreview');
   } catch (err) { message('flMsg', err.message, 'error'); }
@@ -7581,25 +7655,18 @@ async function aiPolishKaza() {
   const prev = btn.textContent;
   btn.disabled = true; btn.textContent = '✨ Toparlanıyor...';
   try {
-    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: 'Sen Türkiye\'deki işyeri hekimleri ve İSG uzmanları için çalışan hukuki tutanak asistanısın. Verilen ham iş kazası notlarından YALNIZCA şu iki anahtara sahip geçerli bir JSON döndür:\n1) "narrative": Olayın yer, tarih, saat, yapılan iş ve oluş şeklini kronolojik, tarafsız ve resmi tutanak dilinde anlatan 1 paragraf (3-4 cümle). KESİN KURAL: Kusur atfetme, varsayım yapma, verilmeyen bilgi ekleme.\n2) "medical": Etkilenen vücut bölgesi, görünür bulgular, yapılan ilk müdahale ve sevk sürecini özetleyen 1 kısa klinik paragraf (2-3 cümle).\nSadece JSON döndür.' }] },
-        contents: [{ parts: [{ text: ctx }] }],
-        generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
-      })
+    const parsed = await callGeminiSafe({
+      systemPrompt: 'Sen Türkiye\'deki işyeri hekimleri ve İSG uzmanları için çalışan hukuki tutanak asistanısın. Verilen ham iş kazası notlarından YALNIZCA şu iki anahtara sahip geçerli bir JSON döndür:\n1) "narrative": Olayın yer, tarih, saat, yapılan iş ve oluş şeklini kronolojik, tarafsız ve resmi tutanak dilinde anlatan 1 paragraf (3-4 cümle). KESİN KURAL: Kusur atfetme, varsayım yapma, verilmeyen bilgi ekleme.\n2) "medical": Etkilenen vücut bölgesi, görünür bulgular, yapılan ilk müdahale ve sevk sürecini özetleyen 1 kısa klinik paragraf (2-3 cümle).\nSadece JSON döndür.',
+      userText: ctx,
+      temperature: 0.2,
+      responseJson: true,
+      apiKey
     });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('API hatası (' + resp.status + ')'));
-    let raw = (((((data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
-    raw = raw.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/, '');
-    const parsed = JSON.parse(raw);
     if (parsed.narrative) $('kNarrative').value = String(parsed.narrative).trim();
     if (parsed.medical) $('kMedical').value = String(parsed.medical).trim();
-    message('kMsg', 'Tutanak metni hukuki ve klinik standartlara göre toparlandı.', 'success');
+    message('kMsg', 'AI ile resmi tutanak metni oluşturuldu (kimlik bilgileri otomatik maskelendi).', 'success');
   } catch (err) {
-    showToast('AI toparlama başarısız: ' + err.message);
+    showToast('AI tutanak oluşturulamadı: ' + err.message);
   } finally {
     btn.disabled = false; btn.textContent = prev;
   }
@@ -7627,23 +7694,16 @@ async function aiPolishSevk() {
   const prev = btn.textContent;
   btn.disabled = true; btn.textContent = '✨ Oluşturuluyor...';
   try {
-    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: 'Sen Türkiye\'deki işyeri hekimleri için çalışan bir klinik konsültasyon asistanısın. Verilen kısa notları 2. basamak uzman hekime yönelik saygılı, öz ve net tıbbi konsültasyon diline çevir. YALNIZCA şu iki anahtara sahip geçerli bir JSON döndür:\n1) "clinical": Klinik özet, muayene bulguları ve çalışma koşulu bağlamı (2-3 cümle, bilgi uydurma).\n2) "question": Ön tanı, istenen değerlendirme ve işe uygunluk yönünden uzman hekimden beklenen görüş (1-2 cümle).\nSadece JSON döndür.' }] },
-        contents: [{ parts: [{ text: ctx }] }],
-        generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
-      })
+    const parsed = await callGeminiSafe({
+      systemPrompt: 'Sen Türkiye\'deki işyeri hekimleri için çalışan bir klinik konsültasyon asistanısın. Verilen kısa notları 2. basamak uzman hekime yönelik saygılı, öz ve net tıbbi konsültasyon diline çevir. YALNIZCA şu iki anahtara sahip geçerli bir JSON döndür:\n1) "clinical": Klinik özet, muayene bulguları ve çalışma koşulu bağlamı (2-3 cümle, bilgi uydurma).\n2) "question": Ön tanı, istenen değerlendirme ve işe uygunluk yönünden uzman hekimden beklenen görüş (1-2 cümle).\nSadece JSON döndür.',
+      userText: ctx,
+      temperature: 0.2,
+      responseJson: true,
+      apiKey
     });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('API hatası (' + resp.status + ')'));
-    let raw = (((((data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
-    raw = raw.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/, '');
-    const parsed = JSON.parse(raw);
     if (parsed.clinical) $('sClinical').value = String(parsed.clinical).trim();
     if (parsed.question) $('sQuestion').value = String(parsed.question).trim();
-    message('sMsg', 'Resmi sevk ve konsültasyon metni oluşturuldu.', 'success');
+    message('sMsg', 'AI ile uzman sevk metni oluşturuldu (kimlik bilgileri otomatik maskelendi).', 'success');
   } catch (err) {
     showToast('AI sevk metni oluşturulamadı: ' + err.message);
   } finally {
@@ -7784,7 +7844,7 @@ async function kazaPreview() {
 async function kazaSave() {
   const rec = kazaCollect();
   if (!rec.company.id || !rec.employee.name || !rec.narrative) return message('kMsg', 'İşyeri, Kazazede Ad Soyad ve Olayın Oluş Şekli zorunludur.', 'error');
-  message('kMsg', 'Kaydediliyor ve Drive arşivine yükleniyor...', 'info');
+  message('kMsg', 'Kaydediliyor ve yerel arşive ekleniyor...', 'info');
   try {
     const coDet = await getCompanyDetailsCached(rec.company.id);
     const r = await buildKazaPdfBytes(rec, coDet);
@@ -7792,7 +7852,7 @@ async function kazaSave() {
     callGas('clearArchiveCache').catch(() => {});
     kazaCurrentId = s.id;
     autoLogPoliklinikFromKaza(rec, s.id);
-    $('kResult').innerHTML = '<div class="pdf-result"><b>✓ İş Kazası Tutanağı Arşivlendi</b><br><a class="pdf-link" href="' + escHtml(s.url) + '" target="_blank">Drive\'da Aç</a></div>';
+    $('kResult').innerHTML = '<div class="pdf-result"><b>✓ İş Kazası Tutanağı Arşivlendi</b><br><a class="pdf-link" href="' + escHtml(s.url) + '" target="_blank">PDF\'i Aç</a></div>';
     message('kMsg', s.message, 'success');
     await renderPdfPreview(r.bytes, 'kPreview');
   } catch (err) { message('kMsg', err.message, 'error'); }
@@ -7871,7 +7931,7 @@ async function sevkPreview() {
 async function sevkSave() {
   const rec = sevkCollect();
   if (!rec.company.id || !rec.employee.name || !rec.branch || !rec.clinical) return message('sMsg', 'İşyeri, Ad Soyad, Sevk Branşı ve Klinik Özet zorunludur.', 'error');
-  message('sMsg', 'Kaydediliyor ve Drive arşivine yükleniyor...', 'info');
+  message('sMsg', 'Kaydediliyor ve yerel arşive ekleniyor...', 'info');
   try {
     const coDet = await getCompanyDetailsCached(rec.company.id);
     const r = await buildSevkPdfBytes(rec, coDet);
@@ -7879,7 +7939,7 @@ async function sevkSave() {
     callGas('clearArchiveCache').catch(() => {});
     sevkCurrentId = s.id;
     autoLogPoliklinikFromSevk(rec, s.id);
-    $('sResult').innerHTML = '<div class="pdf-result"><b>✓ Sevk Formu Arşivlendi</b><br><a class="pdf-link" href="' + escHtml(s.url) + '" target="_blank">Drive\'da Aç</a></div>';
+    $('sResult').innerHTML = '<div class="pdf-result"><b>✓ Sevk Formu Arşivlendi</b><br><a class="pdf-link" href="' + escHtml(s.url) + '" target="_blank">PDF\'i Aç</a></div>';
     message('sMsg', s.message, 'success');
     await renderPdfPreview(r.bytes, 'sPreview');
   } catch (err) { message('sMsg', err.message, 'error'); }
@@ -8047,70 +8107,6 @@ function pLocalParsePaste(showFeedback) {
 
   if (showFeedback) {
     message('pMsg', found.length ? ('Yerel tarama tamamlandı: ' + found.join(', ') + ' yakalandı.') : 'Metinde standart T.C./Tarih/ICD bulunamadı; AI ile Ayrıştır deneyebilirsiniz.', found.length ? 'success' : 'info');
-  }
-}
-
-/* KVKK MASKELEMELİ AI E-REÇETE AYRIŞTIRICI */
-async function aiParsePolkPaste() {
-  const raw = val('pPasteRaw');
-  if (!raw) return showToast('Önce E-Reçete veya muayene metnini üstteki kutuya yapıştırınız.');
-
-  // Önce yerel taramayla kimlik/TC/ICD yakala
-  pLocalParsePaste(false);
-
-  let apiKey = getGeminiApiKey();
-  if (!apiKey) {
-    apiKey = await requestGeminiApiKeyModal();
-    if (!apiKey) return;
-  }
-
-  // KVKK KALKANI: Yapay zekâya göndermeden önce T.C., telefon ve bilinen Ad-Soyad'ı maskele
-  let masked = raw
-    .replace(/\b[1-9]\d{10}\b/g, '[TC_GIZLI]')
-    .replace(/\b0?5\d{2}[\s\-]?\d{3}[\s\-]?\d{2}[\s\-]?\d{2}\b/g, '[TEL_GIZLI]');
-  const knownName = val('pName');
-  if (knownName && knownName.length >= 3) {
-    knownName.split(/\s+/).filter(w => w.length >= 2).forEach(w => {
-      masked = masked.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '[HASTA]');
-    });
-  }
-
-  const btn = $('btnAiPolkParse');
-  const prev = btn.textContent;
-  btn.disabled = true; btn.textContent = '✨ Ayrıştırılıyor...';
-
-  try {
-    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: 'Sen Türkiye\'deki işyeri hekimleri için çalışan bir poliklinik kayıt asistanısın. Sana başka bir e-reçete veya HBYS/İBYS sisteminden kopyalanmış, kimlik bilgileri maskelenmiş ham metin verilecek. Bu metni poliklinik protokol defteri için ayrıştır ve YALNIZCA şu anahtarlara sahip geçerli bir JSON döndür:\n- "complaint": Şikayet / muayene bulgusu (metinde yoksa kısa ve uygun özet veya boş bırak)\n- "icd": Varsa ICD-10 kodları (virgülle ayrılmış)\n- "diagnosis": Tanı adı (kısa, net)\n- "medications": Reçete edilen ilaçlar, dozları ve yapılan müdahaleler (noktalı virgülle ayrılmış temiz liste)\n- "ereceteNo": Metinde varsa e-reçete kodu, yoksa ""\n- "bpSys": Varsa sistolik TA sayısı, yoksa ""\n- "bpDia": Varsa diyastolik TA sayısı, yoksa ""\n- "outcome": Şu seçeneklerden en uygunu: "İlaç / Öneri ile Gönderildi", "Revirde İzlem / Müdahale Yapıldı", "Hastaneye Sevk Edildi", "İstirahat Önerildi"\nKESİN KURAL: Metinde olmayan ilaç veya tanı uydurma. Sadece JSON döndür.' }] },
-        contents: [{ parts: [{ text: masked }] }],
-        generationConfig: { temperature: 0.15, responseMimeType: 'application/json' }
-      })
-    });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('API hatası (' + resp.status + ')'));
-    let txt = (((((data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
-    txt = txt.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/, '');
-    const p = JSON.parse(txt);
-
-    if (p.complaint) $('pComplaint').value = String(p.complaint).trim();
-    if (p.icd && !$('pIcd').value) $('pIcd').value = String(p.icd).trim();
-    if (p.diagnosis) $('pDiagnosis').value = String(p.diagnosis).trim();
-    if (p.medications) $('pMeds').value = String(p.medications).trim();
-    if (p.ereceteNo && !$('pEreceteNo').value) $('pEreceteNo').value = String(p.ereceteNo).trim();
-    if (p.bpSys) $('pBpSys').value = String(p.bpSys).replace(/\D/g, '');
-    if (p.bpDia) $('pBpDia').value = String(p.bpDia).replace(/\D/g, '');
-    if (p.outcome) {
-      const opts = Array.from($('pOutcome').options).map(o => o.value);
-      if (opts.includes(p.outcome)) $('pOutcome').value = p.outcome;
-    }
-    message('pMsg', '🔒 Kimlik bilgileri maskelenerek ayrıştırıldı ve alanlara dağıtıldı. Kontrol edip kaydedebilirsiniz.', 'success');
-  } catch (err) {
-    showToast('AI ayrıştırma başarısız: ' + err.message);
-  } finally {
-    btn.disabled = false; btn.textContent = prev;
   }
 }
 
@@ -8951,74 +8947,6 @@ polkClearAll = function() {
   setPolkNewEmpBox(false);
 };
 
-/* aiParsePolkPaste v19 override: çift reçete kodunda 2. kodu zorunlu kıl + kayıtsız personel desteği */
-aiParsePolkPaste = async function() {
-  const raw = val('pPasteRaw');
-  if (!raw) return showToast('Önce E-Reçete veya muayene metnini üstteki kutuya yapıştırınız.');
-
-  pLocalParsePaste(false);
-
-  let apiKey = getGeminiApiKey();
-  if (!apiKey) {
-    apiKey = await requestGeminiApiKeyModal();
-    if (!apiKey) return;
-  }
-
-  // KVKK KALKANI: T.C., telefon ve bilinen ad-soyadı maskele
-  let masked = raw
-    .replace(/\b[1-9]\d{10}\b/g, '[TC_GIZLI]')
-    .replace(/\b0?5\d{2}[\s\-]?\d{3}[\s\-]?\d{2}[\s\-]?\d{2}\b/g, '[TEL_GIZLI]');
-  const knownName = val('pName');
-  if (knownName && knownName.length >= 3) {
-    knownName.split(/\s+/).filter(w => w.length >= 2).forEach(w => {
-      masked = masked.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '[HASTA]');
-    });
-  }
-
-  const btn = $('btnAiPolkParse');
-  const prev = btn.textContent;
-  btn.disabled = true; btn.textContent = '✨ Ayrıştırılıyor...';
-
-  try {
-    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: 'Sen Türkiye\'deki işyeri hekimleri için çalışan bir poliklinik kayıt asistanısın. Sana başka bir e-reçete veya HBYS/İBYS sisteminden kopyalanmış, kimlik bilgileri maskelenmiş ham metin verilecek. Bu metni poliklinik protokol defteri için ayrıştır ve YALNIZCA şu anahtarlara sahip geçerli bir JSON döndür:\n- "complaint": Şikayet / muayene bulgusu (metinde yoksa kısa ve uygun özet veya boş bırak)\n- "icd": Varsa ICD-10 kodları (virgülle ayrılmış)\n- "diagnosis": Tanı adı (kısa, net)\n- "medications": Reçete edilen ilaçlar, dozları ve yapılan müdahaleler (noktalı virgülle ayrılmış temiz liste)\n- "ereceteNo": E-reçete kodu. ÇOK ÖNEMLİ KURAL: Metinde taksim (/) ile ayrılmış iki kod varsa (ör: "DOCMMCU2 / 2T7PLV4"), İLKİNİ ALMA, HER ZAMAN İKİNCİ KODU (ör: "2T7PLV4") al!\n- "bpSys": Varsa sistolik TA sayısı, yoksa ""\n- "bpDia": Varsa diyastolik TA sayısı, yoksa ""\n- "job": Metinde geçiyorsa meslek/bölüm, yoksa ""\n- "outcome": Şu seçeneklerden en uygunu: "İlaç / Öneri ile Gönderildi", "Revirde İzlem / Müdahale Yapıldı", "Hastaneye Sevk Edildi", "İstirahat Önerildi"\nKESİN KURAL: Metinde olmayan ilaç veya tanı uydurma. Sadece JSON döndür.' }] },
-        contents: [{ parts: [{ text: masked }] }],
-        generationConfig: { temperature: 0.15, responseMimeType: 'application/json' }
-      })
-    });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('API hatası (' + resp.status + ')'));
-    let txt = (((((data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
-    txt = txt.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/, '');
-    const p = JSON.parse(txt);
-
-    if (p.complaint) $('pComplaint').value = String(p.complaint).trim();
-    if (p.icd && !$('pIcd').value) $('pIcd').value = String(p.icd).trim();
-    if (p.diagnosis) $('pDiagnosis').value = String(p.diagnosis).trim();
-    if (p.medications) $('pMeds').value = String(p.medications).trim();
-    if (p.ereceteNo) {
-      const cleanCode = String(p.ereceteNo).trim();
-      const dual = cleanCode.match(/\/\s*([A-Z0-9]{5,12})/i);
-      $('pEreceteNo').value = dual ? dual[1].toUpperCase() : cleanCode.toUpperCase();
-    }
-    if (p.bpSys) $('pBpSys').value = String(p.bpSys).replace(/\D/g, '');
-    if (p.bpDia) $('pBpDia').value = String(p.bpDia).replace(/\D/g, '');
-    if (p.job && !val('pJob')) $('pJob').value = String(p.job).trim();
-    if (p.outcome) {
-      const opts = Array.from($('pOutcome').options).map(o => o.value);
-      if (opts.includes(p.outcome)) $('pOutcome').value = p.outcome;
-    }
-    message('pMsg', '🔒 Kimlik maskelenerek ayrıştırıldı ve alanlara dağıtıldı.' + (polkPersonIsNew ? ' (Yeni personel: kaydederken seçili işyerine de eklenecek.)' : ''), 'success');
-  } catch (err) {
-    showToast('AI ayrıştırma başarısız: ' + err.message);
-  } finally {
-    btn.disabled = false; btn.textContent = prev;
-  }
-};
-
 /* polkSave v19 override: kayıtsız personeli seçili şirkete de otomatik kaydet */
 const _origPolkSave = polkSave;
 polkSave = async function() {
@@ -9256,104 +9184,6 @@ polkClearAll = function() {
   setPolkNewCoBox(false);
 };
 
-/* aiParsePolkPaste v20 override: Reçetem formatına özel eğitilmiş + Yeni Şirket yakalama */
-aiParsePolkPaste = async function() {
-  const raw = val('pPasteRaw');
-  if (!raw) return showToast('Önce E-Reçete veya muayene metnini üstteki kutuya yapıştırınız.');
-
-  pLocalParsePaste(false);
-
-  let apiKey = getGeminiApiKey();
-  if (!apiKey) {
-    apiKey = await requestGeminiApiKeyModal();
-    if (!apiKey) return;
-  }
-
-  // KVKK KALKANI: T.C., telefon ve bilinen hasta adını maskele (Şirket adı maskelenmez)
-  let masked = raw
-    .replace(/\b[1-9]\d{10}\b/g, '[TC_GIZLI]')
-    .replace(/\b0?5\d{2}[\s\-]?\d{3}[\s\-]?\d{2}[\s\-]?\d{2}\b/g, '[TEL_GIZLI]');
-  const knownName = val('pName');
-  if (knownName && knownName.length >= 3) {
-    knownName.split(/\s+/).filter(w => w.length >= 2).forEach(w => {
-      masked = masked.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '[HASTA]');
-    });
-  }
-
-  const btn = $('btnAiPolkParse');
-  const prev = btn.textContent;
-  btn.disabled = true; btn.textContent = '✨ Ayrıştırılıyor...';
-
-  const sysPrompt =
-    'Sen Türkiye\'deki işyeri hekimleri için çalışan, T.C. Sağlık Bakanlığı Reçetem (recetem.enabiz.gov.tr) ve MEDULA çıktılarına özel eğitilmiş bir poliklinik kayıt asistanısın.\n' +
-    'Sana Reçetem ekranından kopyalanmış (kimlik bilgileri maskelenmiş) ham metin verilecek. Metinde ilaç fiyat/katkı payı tablosu ("P Satış Fiyatı", "Genel Toplam", "Katkı Payı %10/%20"), barkod numaraları (0869...), "(Kontrole Tabi)" ve "Hekim Bilgileri" yer alabilir; BUNLARI TAMAMEN YOKSAY.\n' +
-    'YALNIZCA şu anahtarlara sahip geçerli bir JSON döndür:\n' +
-    '- "companyName": Metnin herhangi bir yerinde hastanın çalıştığı şirket/firma/işyeri adı geçiyorsa (ör. "ABC Metal Ltd. Şti.", "Şirket: X Fabrika") temiz adını yaz, yoksa ""\n' +
-    '- "complaint": Şikayet / muayene bulgusu (metinde yoksa tanıya uygun çok kısa 3-5 kelimelik poliklinik başvuru ifadesi veya "")\n' +
-    '- "icd": ICD-10 kodları (ör. "M62.6", "J06.9")\n' +
-    '- "diagnosis": Türkçe tanı adı (Reçetem\'deki İngilizce parantez içini sil; ör. "M62.6 Kas zorlanması (muscular strain)" -> "Kas zorlanması")\n' +
-    '- "medications": Reçetedeki ilaçları temiz ve tek satır özetle (barkod ve "(Kontrole Tabi)" sil; ör. "Apranax Plus 20 Film Tablet — 1x1, 1 Kutu (Oral)"). Birden fazla ilaç varsa "; " ile ayır.\n' +
-    '- "ereceteNo": E-reçete kodu. KURALLAR: (1) "KOD1 / KOD2" varsa HER ZAMAN 2. kodu al (ör. "DOCMMCU2 / 2T7PLV4" -> "2T7PLV4"). (2) "E-imza bekleniyor (K9PP7SIN)" veya "RR-20261210-K9PP7SIN" varsa kodu ("K9PP7SIN") al.\n' +
-    '- "bpSys": Varsa sistolik TA sayısı, yoksa ""\n' +
-    '- "bpDia": Varsa diyastolik TA sayısı, yoksa ""\n' +
-    '- "job": Metinde geçiyorsa meslek/bölüm, yoksa ""\n' +
-    '- "outcome": Şu seçeneklerden en uygunu: "İlaç / Öneri ile Gönderildi", "Revirde İzlem / Müdahale Yapıldı", "Hastaneye Sevk Edildi", "İstirahat Önerildi"\n' +
-    'Metinde olmayan ilaç veya tanı uydurma. Sadece JSON döndür.';
-
-  try {
-    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: sysPrompt }] },
-        contents: [{ parts: [{ text: masked }] }],
-        generationConfig: { temperature: 0.15, responseMimeType: 'application/json' }
-      })
-    });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('API hatası (' + resp.status + ')'));
-    let txt = (((((data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
-    txt = txt.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/, '');
-    const p = JSON.parse(txt);
-
-    if (p.companyName && !val('pCompany')) {
-      const cn = String(p.companyName).trim();
-      const match = companies.find(c => c.name.toLocaleLowerCase('tr').includes(cn.toLocaleLowerCase('tr')) || cn.toLocaleLowerCase('tr').includes(c.name.toLocaleLowerCase('tr')));
-      if (match) {
-        $('pCompany').value = match.id; syncCompanySearchUi();
-        setPolkNewCoBox(false);
-      } else {
-        setPolkNewCoBox(true, cn);
-      }
-    }
-    if (p.complaint) $('pComplaint').value = String(p.complaint).trim();
-    if (p.icd && !$('pIcd').value) $('pIcd').value = String(p.icd).trim();
-    if (p.diagnosis) $('pDiagnosis').value = String(p.diagnosis).trim();
-    if (p.medications) $('pMeds').value = String(p.medications).trim();
-    if (p.ereceteNo) {
-      const cleanCode = String(p.ereceteNo).trim();
-      const dual = cleanCode.match(/\/\s*([A-Z0-9]{5,12})/i);
-      $('pEreceteNo').value = dual ? dual[1].toUpperCase() : cleanCode.toUpperCase();
-    }
-    if (p.bpSys) $('pBpSys').value = String(p.bpSys).replace(/\D/g, '');
-    if (p.bpDia) $('pBpDia').value = String(p.bpDia).replace(/\D/g, '');
-    if (p.job && !val('pJob')) $('pJob').value = String(p.job).trim();
-    if (p.outcome) {
-      const opts = Array.from($('pOutcome').options).map(o => o.value);
-      if (opts.includes(p.outcome)) $('pOutcome').value = p.outcome;
-    }
-
-    const notes = [];
-    if (polkCompanyIsNew) notes.push('Yeni işyeri eklenecek');
-    if (polkPersonIsNew) notes.push('Yeni personel eklenecek');
-    message('pMsg', '🔒 Reçetem verileri KVKK maskelenerek ayrıştırıldı.' + (notes.length ? ' (' + notes.join(' + ') + ')' : ''), 'success');
-  } catch (err) {
-    showToast('AI ayrıştırma başarısız: ' + err.message);
-  } finally {
-    btn.disabled = false; btn.textContent = prev;
-  }
-};
-
 /* polkSave v20 override: 3'LÜ ZİNCİR KAYIT (Yeni Şirket -> Yeni Personel -> Poliklinik Defteri) */
 const _origPolkSaveV19 = polkSave;
 polkSave = async function() {
@@ -9486,7 +9316,7 @@ extractSecondEreceteCode = function(raw) {
 };
 
 /* aiParsePolkPaste v21 override: İki reçete kodunu da koru + yerel bulunanı asla silme */
-aiParsePolkPaste = async function() {
+async function aiParsePolkPaste() {
   const raw = val('pPasteRaw');
   if (!raw) return showToast('Önce E-Reçete veya muayene metnini üstteki kutuya yapıştırınız.');
 
@@ -9497,16 +9327,6 @@ aiParsePolkPaste = async function() {
   if (!apiKey) {
     apiKey = await requestGeminiApiKeyModal();
     if (!apiKey) return;
-  }
-
-  let masked = raw
-    .replace(/\b[1-9]\d{10}\b/g, '[TC_GIZLI]')
-    .replace(/\b0?5\d{2}[\s\-]?\d{3}[\s\-]?\d{2}[\s\-]?\d{2}\b/g, '[TEL_GIZLI]');
-  const knownName = val('pName');
-  if (knownName && knownName.length >= 3) {
-    knownName.split(/\s+/).filter(w => w.length >= 2).forEach(w => {
-      masked = masked.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '[HASTA]');
-    });
   }
 
   const btn = $('btnAiPolkParse');
@@ -9530,20 +9350,13 @@ aiParsePolkPaste = async function() {
     'Metinde olmayan ilaç veya tanı uydurma. Sadece JSON döndür.';
 
   try {
-    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: sysPrompt }] },
-        contents: [{ parts: [{ text: masked }] }],
-        generationConfig: { temperature: 0.15, responseMimeType: 'application/json' }
-      })
+    const p = await callGeminiSafe({
+      systemPrompt: sysPrompt,
+      userText: raw,
+      temperature: 0.15,
+      responseJson: true,
+      apiKey
     });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('API hatası (' + resp.status + ')'));
-    let txt = (((((data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
-    txt = txt.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/, '');
-    const p = JSON.parse(txt);
 
     if (p.companyName && !val('pCompany')) {
       const cn = String(p.companyName).trim();
@@ -9560,7 +9373,6 @@ aiParsePolkPaste = async function() {
     if (p.diagnosis) $('pDiagnosis').value = String(p.diagnosis).trim();
     if (p.medications) $('pMeds').value = String(p.medications).trim();
 
-    // E-Reçete Kodu: AI dolu döndüyse ve yerel olandan daha zenginse (veya yerel boşsa) yaz; yereli asla boşlukla ezme!
     const aiRx = String(p.ereceteNo || '').trim().toUpperCase();
     if (aiRx && (!localRxBeforeAi || (aiRx.includes('/') && !localRxBeforeAi.includes('/')))) {
       $('pEreceteNo').value = aiRx;
@@ -9585,7 +9397,7 @@ aiParsePolkPaste = async function() {
   } finally {
     btn.disabled = false; btn.textContent = prev;
   }
-};
+}
 
 /* POLİKLİNİK DEFTERİ TABLO, PDF VE EXCEL: SADE TÜRKÇE TARİH/SAAT (GMT TEMİZLİĞİ) */
 renderPolkLedger = function() {
@@ -10510,94 +10322,6 @@ function closePatientTab(id) {
   renderPatientTabs();
 }
 
-/* 3. VİZYON AI İLE TETKİK / TAHLİL GÖRSELİNDEN LABORATUVAR DOLDURMA */
-function resizeImageToJpegBase64(file, maxSide) {
-  return new Promise((resolve, reject) => {
-    const fr = new FileReader();
-    fr.onerror = () => reject(new Error('Görsel okunamadı.'));
-    fr.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Geçersiz görsel dosyası.'));
-      img.onload = () => {
-        const scale = Math.min(1, (maxSide || 1280) / Math.max(img.width, img.height));
-        const w = Math.max(1, Math.round(img.width * scale));
-        const h = Math.max(1, Math.round(img.height * scale));
-        const c = document.createElement('canvas');
-        c.width = w; c.height = h;
-        c.getContext('2d').drawImage(img, 0, 0, w, h);
-        const dataUrl = c.toDataURL('image/jpeg', 0.82);
-        resolve(dataUrl.split(',')[1]);
-      };
-      img.src = fr.result;
-    };
-    fr.readAsDataURL(file);
-  });
-}
-
-async function onVisionLabFile(input) {
-  const file = input.files && input.files[0];
-  input.value = '';
-  if (!file) return;
-
-  let apiKey = getGeminiApiKey();
-  if (!apiKey) {
-    apiKey = await requestGeminiApiKeyModal();
-    if (!apiKey) return;
-  }
-
-  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
-  if (isPdf && file.size > 15 * 1024 * 1024) {
-    return showToast('PDF dosyası 15 MB sınırını aşıyor.', 'error');
-  }
-  showToast(isPdf ? '📄 Tetkik PDF dosyası analiz ediliyor...' : '📸 Tetkik görseli analiz ediliyor...', 'info');
-  try {
-    const b64 = isPdf ? await fileToRawBase64(file) : await resizeImageToJpegBase64(file, 1280);
-    const mimeType = isPdf ? 'application/pdf' : 'image/jpeg';
-    const sysPrompt =
-      'Sen Türkiye\'deki işyeri hekimleri için çalışan bir laboratuvar/tetkik okuyucusun. Görseldeki kan tahlili, idrar, akciğer grafisi/odyometri/SFT veya diğer tetkik sonuçlarını oku ve YALNIZCA şu 7 anahtara sahip geçerli bir JSON döndür (hasta adı veya T.C. yazma):\n' +
-      '- "labBlood": Kan/hemogram/biyokimya bulguları (veya "")\n' +
-      '- "labUrine": İdrar/TİT bulguları (veya "")\n' +
-      '- "labRadiology": Radyolojik bulgular (veya "")\n' +
-      '- "labAudiometry": Odyometri bulguları (veya "")\n' +
-      '- "labSft": SFT / solunum fonksiyon bulguları (veya "")\n' +
-      '- "labPsychTests": Psikolojik test bulguları (veya "")\n' +
-      '- "labOther": Diğer tetkik bulguları (veya "")\n' +
-      'Sadece JSON döndür.';
-
-    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: sysPrompt }] },
-        contents: [{
-          parts: [
-            { inline_data: { mime_type: mimeType, data: b64 } },
-            { text: 'Bu tetkik görselindeki sonuçları EK-2 laboratuvar alanlarına ayrıştır.' }
-          ]
-        }],
-        generationConfig: { temperature: 0.15, responseMimeType: 'application/json' }
-      })
-    });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('API hatası (' + resp.status + ')'));
-    let raw = (((((data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
-    raw = raw.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/, '');
-    const p = JSON.parse(raw);
-
-    let filled = 0;
-    ['labBlood','labUrine','labRadiology','labAudiometry','labSft','labPsychTests','labOther'].forEach(k => {
-      if (p[k] && String(p[k]).trim() && $(k)) {
-        $(k).value = String(p[k]).trim();
-        filled++;
-      }
-    });
-    updateStatus();
-    showToast(filled ? (filled + ' laboratuvar alanı tetkik görselinden dolduruldu.') : 'Görselden okunabilir laboratuvar değeri bulunamadı.', filled ? 'success' : 'warn');
-  } catch (err) {
-    showToast('Tetkik okuma hatası: ' + err.message, 'error');
-  }
-}
-
 /* 4. İSG-KATİP ÖRNEK CSV ŞABLONU */
 function downloadIsgKatipSample() {
   if (!window.XLSX) return;
@@ -10683,115 +10407,6 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 
-/* ===== v28 GOLD: HAM PDF BASE64 OKUYUCU & ESKİ EK-2 (PDF / FOTO) OKUMA ===== */
-function fileToRawBase64(file) {
-  return new Promise((resolve, reject) => {
-    const fr = new FileReader();
-    fr.onerror = () => reject(new Error('Dosya okunamadı.'));
-    fr.onload = () => {
-      const res = String(fr.result || '');
-      const idx = res.indexOf(',');
-      resolve(idx !== -1 ? res.slice(idx + 1) : res);
-    };
-    fr.readAsDataURL(file);
-  });
-}
-
-async function onOldEk2File(input) {
-  const file = input.files && input.files[0];
-  input.value = '';
-  if (!file) return;
-
-  let apiKey = getGeminiApiKey();
-  if (!apiKey) {
-    apiKey = await requestGeminiApiKeyModal();
-    if (!apiKey) return;
-  }
-
-  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
-  if (isPdf && file.size > 15 * 1024 * 1024) {
-    return showToast('PDF dosyası 15 MB sınırını aşıyor.', 'error');
-  }
-
-  showToast('📄 Eski EK-2 okunuyor (sadece tıbbi geçmiş/anamnez aktarılır)...', 'info');
-  try {
-    const b64 = isPdf ? await fileToRawBase64(file) : await resizeImageToJpegBase64(file, 1400);
-    const mimeType = isPdf ? 'application/pdf' : 'image/jpeg';
-
-    const sysPrompt =
-      'Sen Türkiye\'deki işyeri hekimleri için çalışan bir EK-2 form okuyucusun. Verilen eski EK-2 belgesinden (matbu veya el yazısı) YALNIZCA tıbbi geçmiş ve anamnez bilgilerini oku. Kişinin adını, T.C. numarasını veya adresini döndürme. YALNIZCA aşağıdaki anahtarlara sahip geçerli bir JSON döndür:\n' +
-      '{\n' +
-      '  "bloodGroup": "A Rh+ gibi veya boş",\n' +
-      '  "personalHistory": "Özgeçmiş metni veya boş",\n' +
-      '  "chronicDiseases": "Kronik hastalıklar/ilaçlar veya boş",\n' +
-      '  "vaccineTetanus": "Tetanoz yılı/dozu veya boş",\n' +
-      '  "vaccineHepatitis": "Hepatit aşısı veya boş",\n' +
-      '  "vaccineOther": "Diğer aşılar veya boş",\n' +
-      '  "familyMother": "Anne durumu veya boş",\n' +
-      '  "familyFather": "Baba durumu veya boş",\n' +
-      '  "familySibling": "Kardeş durumu veya boş",\n' +
-      '  "familyChildren": "Çocuk durumu veya boş",\n' +
-      '  "smokingStatus": "Hayır | Bırakmış | Evet",\n' +
-      '  "alcoholStatus": "Hayır | Bırakmış | Evet",\n' +
-      '  "extraNotes": { "hospital": "", "surgery": "", "accident": "", "occupational": "", "disability": "", "treatment": "" }\n' +
-      '}\nOkunamayan veya boş alanları "" bırak, bilgi uydurma. Sadece JSON döndür.';
-
-    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: sysPrompt }] },
-        contents: [{
-          parts: [
-            { inline_data: { mime_type: mimeType, data: b64 } },
-            { text: 'Bu eski EK-2 formundaki tıbbi özgeçmiş, aşı, soygeçmiş ve anamnez özetini JSON olarak çıkar.' }
-          ]
-        }],
-        generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
-      })
-    });
-
-    const data = await resp.json();
-    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('API hatası (' + resp.status + ')'));
-    let raw = (((((data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
-    raw = raw.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/, '');
-    const parsed = JSON.parse(raw);
-
-    let filled = 0;
-    ['bloodGroup','personalHistory','chronicDiseases','vaccineTetanus','vaccineHepatitis','vaccineOther',
-     'familyMother','familyFather','familySibling','familyChildren'].forEach(id => {
-      if (parsed[id] && String(parsed[id]).trim() && $(id)) {
-        $(id).value = String(parsed[id]).trim();
-        filled++;
-      }
-    });
-
-    if (parsed.smokingStatus && ['Hayır','Bırakmış','Evet'].includes(parsed.smokingStatus)) {
-      anamnezAnswers.smoking.status = parsed.smokingStatus; filled++;
-    }
-    if (parsed.alcoholStatus && ['Hayır','Bırakmış','Evet'].includes(parsed.alcoholStatus)) {
-      anamnezAnswers.alcohol.status = parsed.alcoholStatus; filled++;
-    }
-    if (parsed.extraNotes && typeof parsed.extraNotes === 'object') {
-      ['hospital','surgery','accident','occupational','disability','treatment'].forEach(k => {
-        const txt = String(parsed.extraNotes[k] || '').trim();
-        if (txt) {
-          anamnezAnswers[k].answer = 'Evet';
-          anamnezAnswers[k].explanation = txt;
-          filled++;
-        }
-      });
-    }
-
-    renderAnamnez();
-    updateStatus();
-    showToast('✓ Eski EK-2\'den ' + filled + ' alan forma aktarıldı. Lütfen kontrol edip onaylayın (otomatik kayıt yapılmadı).', 'success');
-  } catch (err) {
-    showToast('Eski EK-2 okuma hatası: ' + err.message, 'error');
-  }
-}
-
-
 /* ===== v29 FINAL: MERKEZİ KVKK GÜVENLİK KALKANI & OTOMATİK MASKELEME ===== */
 const AI_ENABLED_KEY = 'ek2_ai_enabled_v1';
 
@@ -10812,7 +10427,7 @@ function toggleAiFeature(checked) {
   showToast(
     checked
       ? '✨ Yapay Zekâ metin asistanı etkinleştirildi (otomatik KVKK maskeleme aktif).'
-      : '🔒 Yapay Zekâ asistanı kapatıldı. Tüm veriler yalnızca Google Drive/Sheets ortamında kalır.',
+      : '🔒 Yapay Zekâ asistanı kapatıldı. Tüm veriler yalnızca bu bilgisayarda yerel olarak kalır.',
     'info'
   );
 }
@@ -10831,17 +10446,20 @@ function maskSensitiveForAi(rawText) {
   let out = String(rawText || '');
   if (!out) return out;
 
-  // 1. 11 haneli T.C. kimlik numaralarını maskele
-  out = out.replace(/\b[1-9]\d{10}\b/g, '[TC]');
+  // 1. 11 haneli T.C. kimlik numaraları
+  out = out.replace(/(?<!\d)[1-9]\d{10}(?!\d)/g, '[TC]');
 
-  // 2. Telefon numaralarını maskele
-  out = out.replace(/(?:\+?90|0)?\s*5\d{2}[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}/g, '[TEL]');
+  // 2. Mobil ve sabit Türkiye telefon numaraları (+90 / 05xx / 02xx-04xx)
+  out = out.replace(/(?:\+?90|0)?\s*[2345]\d{2}[\s.\-)]?\s*\d{3}[\s.\-]?\d{2}[\s.\-]?\d{2}(?!\d)/g, '[TEL]');
 
-  // 3. E-posta adreslerini maskele
+  // 3. E-posta adresleri
   out = out.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, '[EPOSTA]');
 
-  // 4. Açık formlardaki hasta ve tanık ad-soyadlarını (büyük-küçük harf duyarsız) maskele
-  const nameIds = ['eName', 'e3Name', 'rName', 'flName', 'kName', 'sName', 'pName', 'kWit1', 'kWit2'];
+  // 4. Türkiye IBAN numaraları
+  out = out.replace(/\bTR\s*\d{2}(?:[\s-]?\d{4}){5}[\s-]?\d{2}\b/gi, '[IBAN]');
+
+  // 5. Açık formlardaki hasta, tanık, baba adı ve ev adresi (Türkçe kelime sınırı korumalı)
+  const nameIds = ['eName', 'e3Name', 'rName', 'flName', 'flFather', 'kName', 'sName', 'pName', 'kWit1', 'kWit2'];
   const tokens = new Set();
   nameIds.forEach(id => {
     const v = val(id);
@@ -10853,10 +10471,14 @@ function maskSensitiveForAi(rawText) {
     });
   });
 
-  // Önce uzun ifadeleri maskele (tam ad -> tekil isim)
+  const addrVal = val('eAddress');
+  if (addrVal && addrVal.length >= 8) tokens.add(addrVal);
+
   const sortedTokens = Array.from(tokens).sort((a, b) => b.length - a.length);
+  const trBoundL = '(?<![a-zA-ZçğıöşüÇĞİÖŞÜ])';
+  const trBoundR = '(?![a-zA-ZçğıöşüÇĞİÖŞÜ])';
+
   sortedTokens.forEach(tok => {
-    // Türkçe İ/I duyarlı karakter sınıfı oluştur
     const pattern = Array.from(tok).map(ch => {
       const lo = trFoldForMask_(ch);
       if (lo === 'i') return '[iİIı]';
@@ -10869,14 +10491,18 @@ function maskSensitiveForAi(rawText) {
       return escapeRegExp_(ch);
     }).join('');
     try {
-      out = out.replace(new RegExp(pattern, 'gi'), '[HASTA]');
-    } catch (e) {}
+      out = out.replace(new RegExp(trBoundL + pattern + trBoundR, 'gi'), '[HASTA]');
+    } catch (e) {
+      try {
+        out = out.replace(new RegExp('(^|[^a-zA-ZçğıöşüÇĞİÖŞÜ])(' + pattern + ')(?=$|[^a-zA-ZçğıöşüÇĞİÖŞÜ])', 'gi'), '$1[HASTA]');
+      } catch (e2) {}
+    }
   });
 
   return out;
 }
 
-// Merkezi fetch KVKK güvenlik duvarı: generativelanguage.googleapis.com isteklerini denetler ve maskeler
+// Merkezi fetch KVKK güvenlik duvarı (fail-closed): generativelanguage.googleapis.com isteklerini denetler ve maskeler
 (function installKvkkFetchGuard() {
   if (window._kvkkFetchGuardInstalled || typeof window.fetch !== 'function') return;
   window._kvkkFetchGuardInstalled = true;
@@ -10888,25 +10514,28 @@ function maskSensitiveForAi(rawText) {
       if (!isAiEnabled()) {
         return Promise.reject(new Error('Yapay Zekâ Asistanı kapalı. Ayarlar > Hekim Bilgileri bölümünden etkinleştirebilirsiniz.'));
       }
-      if (init && typeof init.body === 'string') {
-        try {
-          const payload = JSON.parse(init.body);
-          if (Array.isArray(payload.contents)) {
-            for (let i = 0; i < payload.contents.length; i++) {
-              const parts = payload.contents[i] && payload.contents[i].parts;
-              if (!Array.isArray(parts)) continue;
-              for (let j = 0; j < parts.length; j++) {
-                if (parts[j] && parts[j].inline_data) {
-                  return Promise.reject(new Error('KVKK Güvenlik Politikası: Kimlik bilgisi içerebilecek PDF veya görsel dosyaları harici AI sunucularına gönderilemez.'));
-                }
-                if (parts[j] && typeof parts[j].text === 'string') {
-                  parts[j].text = maskSensitiveForAi(parts[j].text);
-                }
+      if (!init || typeof init.body !== 'string') {
+        return Promise.reject(new Error('KVKK Güvenlik Politikası: Doğrulanamayan yapay zekâ isteği engellendi.'));
+      }
+      try {
+        const payload = JSON.parse(init.body);
+        if (Array.isArray(payload.contents)) {
+          for (let i = 0; i < payload.contents.length; i++) {
+            const parts = payload.contents[i] && payload.contents[i].parts;
+            if (!Array.isArray(parts)) continue;
+            for (let j = 0; j < parts.length; j++) {
+              if (parts[j] && parts[j].inline_data) {
+                return Promise.reject(new Error('KVKK Güvenlik Politikası: Kimlik bilgisi içerebilecek PDF veya görsel dosyaları harici AI sunucularına gönderilemez.'));
+              }
+              if (parts[j] && typeof parts[j].text === 'string') {
+                parts[j].text = maskSensitiveForAi(parts[j].text);
               }
             }
           }
-          init = Object.assign({}, init, { body: JSON.stringify(payload) });
-        } catch (e) {}
+        }
+        init = Object.assign({}, init, { body: JSON.stringify(payload) });
+      } catch (e) {
+        return Promise.reject(new Error('KVKK Güvenlik Politikası: Yapay zekâ veri paketi doğrulanamadığı için gönderim engellendi.'));
       }
     }
     return origFetch(resource, init);
@@ -11073,7 +10702,8 @@ window.addEventListener('DOMContentLoaded', initMobileInstallBanner);
 
 
 /* ===== v1.0.3: MERKEZİ KURULUM / GÜNCELLEME SAYACI & GERİ BİLDİRİM MODÜLÜ ===== */
-const PANEL_APP_VERSION = '1.0.3';
+const PANEL_APP_VERSION = '1.0.4';
+const TELEMETRY_CLIENT_KEY = 'ek2_pub_v104_8f3a9c2d1e';
 // Merkezi Takip & Geri Bildirim Web Uygulaması URL'si (Telemetry_Merkezi_Code.gs dağıtım linki):
 const TELEMETRY_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyjZUGNrKSaXo_yQ-Rea15XoPNB93Vj0lqtZ14FhD3hqHhjE_hqsmzmeT1AGPFbMUtQAw/exec';
 
@@ -11102,7 +10732,8 @@ async function sendTelemetryPayload(payload) {
   const fullPayload = Object.assign({
     platform: isLocalRuntime() ? 'Yerel' : 'Bulut',
     version: PANEL_APP_VERSION,
-    instanceId: getAnonInstanceId()
+    instanceId: getAnonInstanceId(),
+    clientKey: TELEMETRY_CLIENT_KEY
   }, payload || {});
 
   // Yerel sürümde Python arka ucu üzerinden gönder (CORS engeli olmadan yanıt alınır)
@@ -11216,7 +10847,7 @@ async function checkLocalUpdate(manual) {
     } else if (manual) {
       if (r && !r.configured) showToast('Güncelleme deposu (UPDATE_REPO) henüz ayarlanmamış.', 'warn');
       else if (r && r.offline) showToast('İnternet bağlantısı yok — çevrimdışı modda çalışılıyor.', 'info');
-      else showToast('✓ Paneliniz güncel (v' + ((r && r.currentVersion) || '1.0.3') + ').', 'success');
+      else showToast('✓ Paneliniz güncel (v' + ((r && r.currentVersion) || '1.0.4') + ').', 'success');
     }
   } catch (err) {
     if (manual) showToast('Güncelleme kontrol edilemedi: ' + err.message, 'error');
@@ -11247,6 +10878,158 @@ window.addEventListener('DOMContentLoaded', () => {
   if ('serviceWorker' in navigator && !(window.google && google.script)) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }
+});
+
+
+/* ===== v1.0.4: YEREL CSRF, PIN KİLİDİ, YEDEKTEN GERİ YÜKLEME & HATA GÜNLÜĞÜ ===== */
+function getLocalCsrfToken() {
+  const m = document.querySelector('meta[name="ek2-csrf"]');
+  return m ? (m.getAttribute('content') || '') : '';
+}
+
+function showPinLockScreen(msg) {
+  const ov = $('pinLockOverlay');
+  if (!ov) return;
+  ov.classList.add('open');
+  if (msg) message('pinUnlockMsg', msg, 'error');
+  else message('pinUnlockMsg', '', '');
+  setTimeout(() => { if ($('pinUnlockInput')) { $('pinUnlockInput').value = ''; $('pinUnlockInput').focus(); } }, 50);
+}
+
+async function checkLocalAuthStatus() {
+  if (!isLocalRuntime()) return;
+  try {
+    const r = await fetch('/auth/status', { cache: 'no-store' });
+    const d = await r.json();
+    const enabled = !!(d && d.pinEnabled);
+    if ($('btnSidebarLock')) $('btnSidebarLock').style.display = enabled ? 'block' : 'none';
+    if ($('pinCurWrap')) $('pinCurWrap').style.display = enabled ? 'block' : 'none';
+    if ($('btnRemovePin')) $('btnRemovePin').style.display = enabled ? 'inline-block' : 'none';
+    if ($('btnLockNowSec')) $('btnLockNowSec').style.display = enabled ? 'inline-block' : 'none';
+    if ($('pinStatusText')) {
+      $('pinStatusText').innerHTML = enabled
+        ? '<b style="color:#15803d">✓ Aktif</b> — Her açılışta PIN doğrulaması istenir.'
+        : 'Şu an <b>kapalı</b>. Ortak bilgisayar kullanıyorsanız 4+ haneli bir PIN belirleyebilirsiniz.';
+    }
+    if (enabled && !d.unlocked) {
+      showPinLockScreen(d.lockoutSeconds > 0 ? ('Çok fazla hatalı deneme. ' + d.lockoutSeconds + ' sn bekleyin.') : '');
+    } else if ($('pinLockOverlay')) {
+      $('pinLockOverlay').classList.remove('open');
+    }
+  } catch (e) {}
+}
+
+async function submitPinUnlock() {
+  const inp = $('pinUnlockInput');
+  const pin = inp ? inp.value : '';
+  if (!pin) return message('pinUnlockMsg', 'Lütfen PIN giriniz.', 'error');
+  const btn = $('btnPinUnlock');
+  if (btn) btn.disabled = true;
+  try {
+    const r = await fetch('/auth/unlock', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-EK2-Token': getLocalCsrfToken() },
+      body: JSON.stringify({ pin })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) {
+      message('pinUnlockMsg', (d && d.error) || 'Hatalı PIN.', 'error');
+      return;
+    }
+    if ($('pinLockOverlay')) $('pinLockOverlay').classList.remove('open');
+    window.location.reload();
+  } catch (err) {
+    message('pinUnlockMsg', 'Bağlantı hatası: ' + err.message, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function lockLocalSession() {
+  if (!isLocalRuntime()) return;
+  try {
+    await fetch('/auth/lock', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-EK2-Token': getLocalCsrfToken() },
+      body: '{}'
+    });
+    closeAllOverlays();
+    showPinLockScreen('Oturum kilitlendi.');
+  } catch (e) {}
+}
+
+async function saveLocalPinSetting(removeMode) {
+  const currentPin = val('secCurPin');
+  const newPin = removeMode ? '' : val('secNewPin');
+  if (!removeMode && newPin.length < 4) {
+    return message('secPinMsg', 'Yeni PIN en az 4 karakter olmalıdır.', 'error');
+  }
+  try {
+    const r = await fetch('/auth/set-pin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-EK2-Token': getLocalCsrfToken() },
+      body: JSON.stringify({ currentPin, newPin })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error((d && d.error) || 'PIN güncellenemedi.');
+    if ($('secCurPin')) $('secCurPin').value = '';
+    if ($('secNewPin')) $('secNewPin').value = '';
+    message('secPinMsg', d.message, 'success');
+    showToast(d.message, 'success');
+    checkLocalAuthStatus();
+  } catch (err) {
+    message('secPinMsg', err.message, 'error');
+  }
+}
+
+async function onRestoreBackupZip(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  if (!confirm('Seçilen yedek dosyası (' + file.name + ') geri yüklenecek. Mevcut verileriniz işlem öncesi otomatik emniyet klasörüne yedeklenecektir. Devam edilsin mi?')) {
+    return;
+  }
+  message('secRestoreMsg', 'Yedek dosyası doğrulanıyor ve geri yükleniyor...', 'info');
+  try {
+    const buf = await file.arrayBuffer();
+    const r = await fetch('/restore', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/zip', 'X-EK2-Token': getLocalCsrfToken() },
+      body: buf
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error((d && d.error) || 'Geri yükleme başarısız.');
+    message('secRestoreMsg', '✓ ' + d.message, 'success');
+    showToast('Yedek geri yüklendi! Sayfa yenileniyor...', 'success');
+    setTimeout(() => window.location.reload(), 1600);
+  } catch (err) {
+    message('secRestoreMsg', 'Hata: ' + err.message, 'error');
+  }
+}
+
+async function loadLocalErrorLog() {
+  const box = $('secErrorLogBox');
+  if (!box) return;
+  box.style.display = 'block';
+  box.textContent = 'Yükleniyor...';
+  try {
+    const r = await callGas('getErrorLog');
+    const lines = (r && r.lines) || [];
+    box.textContent = lines.length ? lines.join('\n') : '✓ Kaydedilmiş sistem hatası bulunmuyor.';
+  } catch (err) {
+    box.textContent = 'Günlük okunamadı: ' + err.message;
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && $('pinLockOverlay') && $('pinLockOverlay').classList.contains('open')) {
+    e.preventDefault();
+    submitPinUnlock();
+  }
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  checkLocalAuthStatus();
 });
 
 </script>

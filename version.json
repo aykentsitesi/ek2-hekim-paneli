@@ -1,4 +1,8 @@
 {
-  "version": "1.0.3",
-  "notes": "Panel içi Geri Bildirim & Talep modülü ve merkezi kurulum/güncelleme sayacı eklendi."
+  "version": "1.0.4",
+  "notes": "P0 Güvenlik Zırhı: Merkezi KVKK AI maskeleme, CSRF/Host/Origin koruması, isteğe bağlı yerel PIN kilidi, SHA-256 yedek/geri yükleme ve güncelleme doğrulaması, SQLite WAL + hata günlüğü, akıllı port yönetimi ve kod temizliği.",
+  "sha256": {
+    "app.py": "b3db900a289d613988f76eb826a927986660658a79607759e3cbb78498c1fc39",
+    "Index.html": "59c86d2630bf3b830c04fc6b40e61c43907c2ba74f8ff587f0848ad398cf3db4"
+  }
 }
