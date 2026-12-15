@@ -1,10 +1,10 @@
 {
   "version": "1.2.0",
   "notes": "P2 Dağıtım, Devir ve Mimari Olgunluk: Şirket Devir Paketi (Tam Tıbbi ZIP Export/Import + KVKK Tanısız İşveren Paketi), 1 Tıkla İzole Demo Modu, Windows Tek Tık .exe Altyapısı ve Güvenli Kapatma (8765 port çözümü), Modüler src/ + build.py mimarisi ve tam EK2_CORE v1.2.0 Bulut uyumu.",
-  "exeUrl": "",
+  "exeUrl": "https://github.com/aykentsitesi/ek2-hekim-paneli/releases/download/v1.2.0/EK2_Hekim_Paneli.exe",
   "sha256": {
-    "app.py": "bdd47b1debe43bdd67bb50b6524d3fcc72ecf0e228149fc18b91894d6f8767de",
-    "Index.html": "9c62bf583c15741a4b0918cb93b4d9d0e161a978166e39d02fb880053b8d6252",
-    "EK2_Hekim_Paneli.exe": ""
+    "app.py": "3613278b5b794ebfd2a2bd76eb15cbe7a2880cc6cfd6f2bb2b31c15795f0aef4",
+    "Index.html": "fb492e1b6c5dad96dc399efb534ef10abc0761ca780822bbec0bcb43cb2feb08",
+    "EK2_Hekim_Paneli.exe": "e92b18935261685be026cf90a08763e6ef2791d454df7a666616884d0dad570c"
   }
 }
