@@ -2777,6 +2777,12 @@
             <label>Gemini API Anahtarı</label>
             <input id="geminiApiKey" type="password" placeholder="Yalnızca tarayıcınızda yerel saklanır">
           </div>
+          <div class="note" style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <span>Anahtarınız yok mu?</span>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="font-weight:600;color:#15803d">🔑 Ücretsiz Al (Google AI Studio)</a>
+            <span>·</span>
+            <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" style="font-weight:600;color:#0f213d">🏢 Kurumsal (Google Cloud)</a>
+          </div>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -3064,6 +3070,45 @@
   </div>
 </div>
 
+<!-- GEMİNİ API ANAHTARI REHBER & GİRİŞ MODALI -->
+<div class="modal" id="aiKeyModal" style="width:min(540px, 95vw)">
+  <div class="dr-head">
+    <b>✨ Gemini API Anahtarı Gerekli</b>
+    <button type="button" class="secondary" style="padding:5px 10px" onclick="cancelAiKeyModal()">✕</button>
+  </div>
+  <div class="dr-body">
+    <p class="note" style="margin-top:0">Yapay zekâ metin asistanı herkesin <b>kendi kişisel API anahtarı</b> ile çalışır. Girdiğiniz anahtar yalnızca kendi tarayıcınızda saklanır, başka hiçbir yere gönderilmez.</p>
+
+    <div class="pwa-platform-box" style="border-left-color:#15803d;background:#f0fdf4">
+      <b>🚀 En Kolay &amp; Ücretsiz Başlangıç (Google AI Studio — 30 Saniye)</b>
+      <span class="note">1. Aşağıdaki bağlantıya tıklayıp Google hesabınızla giriş yapın.<br>
+      2. <b>"Create API Key"</b> butonuna basıp oluşan anahtarı kopyalayın.<br>
+      3. Aşağıdaki kutuya yapıştırıp <b>Kaydet ve Devam Et</b> deyin.</span>
+      <div style="margin-top:8px">
+        <a class="pdf-link" style="margin:0;background:#15803d" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">🔑 Google AI Studio'dan API Anahtarı Al →</a>
+      </div>
+    </div>
+
+    <div class="pwa-platform-box" style="margin-bottom:12px">
+      <b>🏢 Kurumsal / Faturalandırılan Hesap (KVKK Uyumlu Kullanım)</b>
+      <span class="note">Faturalandırılan (ücretli) Google Cloud API anahtarı oluşturmak için:
+        <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" style="font-weight:600;color:#0f213d">console.cloud.google.com</a>
+      </span>
+    </div>
+
+    <div class="f-row" style="margin-bottom:12px">
+      <label>API Anahtarınız *</label>
+      <input id="aiKeyModalInput" type="password" placeholder="AIzaSy... ile başlayan anahtarı yapıştırın" autocomplete="off">
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center">
+      <button type="button" class="secondary" onclick="cancelAiKeyModal()">İptal</button>
+      <button type="button" class="success-btn" onclick="submitAiKeyModal()">✓ Kaydet ve Devam Et</button>
+    </div>
+    <div id="aiKeyModalMsg" class="message"></div>
+  </div>
+</div>
+
 <!-- GERİ BİLDİRİM & TALEP MODALI -->
 <div class="modal" id="feedbackModal" style="width:min(540px, 95vw)">
   <div class="dr-head">
@@ -3214,6 +3259,7 @@ function closeAllOverlays() {
   $('transferModal').classList.remove('open');
   if ($('pwaGuideModal')) $('pwaGuideModal').classList.remove('open');
   if ($('feedbackModal')) $('feedbackModal').classList.remove('open');
+  if ($('aiKeyModal')) { $('aiKeyModal').classList.remove('open'); if (typeof _aiKeyModalResolver === 'function') { const _r = _aiKeyModalResolver; _aiKeyModalResolver = null; _r(''); } }
   if ($('excelMapModal')) $('excelMapModal').classList.remove('open');
   $('sidebar').classList.remove('open');
   document.body.classList.remove('mob-menu-open');
@@ -6072,6 +6118,43 @@ function initAddressAndBirthPlaceHelpers() {
 const GEMINI_KEY_STORAGE = 'ek2_gemini_api_key';
 const GEMINI_MODEL = 'gemini-2.5-flash-lite';
 
+let _aiKeyModalResolver = null;
+function requestGeminiApiKeyModal() {
+  return new Promise(resolve => {
+    _aiKeyModalResolver = resolve;
+    const inp = $('aiKeyModalInput');
+    if (inp) inp.value = '';
+    message('aiKeyModalMsg', '', '');
+    openModal('aiKeyModal');
+    setTimeout(() => { if (inp) inp.focus(); }, 60);
+  });
+}
+function submitAiKeyModal() {
+  const inp = $('aiKeyModalInput');
+  const key = inp ? inp.value.trim() : '';
+  if (!key) return message('aiKeyModalMsg', 'Lütfen geçerli bir Gemini API anahtarı yapıştırınız.', 'error');
+  try { localStorage.setItem(GEMINI_KEY_STORAGE, key); } catch (e) {}
+  if ($('geminiApiKey')) $('geminiApiKey').value = key;
+  const res = _aiKeyModalResolver;
+  _aiKeyModalResolver = null;
+  closeAllOverlays();
+  if (res) res(key);
+}
+function cancelAiKeyModal() {
+  const res = _aiKeyModalResolver;
+  _aiKeyModalResolver = null;
+  closeAllOverlays();
+  if (res) res('');
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && $('aiKeyModal') && $('aiKeyModal').classList.contains('open')) {
+    if (document.activeElement && document.activeElement.id === 'aiKeyModalInput') {
+      e.preventDefault();
+      submitAiKeyModal();
+    }
+  }
+});
+
 function getGeminiApiKey() {
   const inp = $('geminiApiKey');
   const fromInput = inp ? inp.value.trim() : '';
@@ -6104,11 +6187,8 @@ async function aiPolishText(textareaId, contextType, btnId) {
 
   let apiKey = getGeminiApiKey();
   if (!apiKey) {
-    const entered = prompt('Gemini API Anahtarını giriniz (bir kez kaydedilir):');
-    if (!entered || !entered.trim()) return;
-    apiKey = entered.trim();
-    try { localStorage.setItem(GEMINI_KEY_STORAGE, apiKey); } catch (e) {}
-    if ($('geminiApiKey')) $('geminiApiKey').value = apiKey;
+    apiKey = await requestGeminiApiKeyModal();
+    if (!apiKey) return;
   }
 
   const prompts = {
@@ -6411,11 +6491,8 @@ async function aiGenerateSafeEk3FromEk2() {
 
   let apiKey = getGeminiApiKey();
   if (!apiKey) {
-    const entered = prompt('Gemini API Anahtarını giriniz (bir kez kaydedilir):');
-    if (!entered || !entered.trim()) return;
-    apiKey = entered.trim();
-    try { localStorage.setItem(GEMINI_KEY_STORAGE, apiKey); } catch (e) {}
-    if ($('geminiApiKey')) $('geminiApiKey').value = apiKey;
+    apiKey = await requestGeminiApiKeyModal();
+    if (!apiKey) return;
   }
 
   const prev = btn ? btn.textContent : '';
@@ -6488,11 +6565,8 @@ async function aiPolishAnamnezBatch(mode, btnId) {
 
   let apiKey = getGeminiApiKey();
   if (!apiKey) {
-    const entered = prompt('Gemini API Anahtarını giriniz (bir kez kaydedilir):');
-    if (!entered || !entered.trim()) return;
-    apiKey = entered.trim();
-    try { localStorage.setItem(GEMINI_KEY_STORAGE, apiKey); } catch (e) {}
-    if ($('geminiApiKey')) $('geminiApiKey').value = apiKey;
+    apiKey = await requestGeminiApiKeyModal();
+    if (!apiKey) return;
   }
 
   const sysPrompt = mode === 'yes'
@@ -6815,11 +6889,8 @@ async function aiSuggestRetDecisionAndEk3() {
 
   let apiKey = getGeminiApiKey();
   if (!apiKey) {
-    const entered = prompt('Gemini API Anahtarını giriniz (bir kez kaydedilir):');
-    if (!entered || !entered.trim()) return;
-    apiKey = entered.trim();
-    try { localStorage.setItem(GEMINI_KEY_STORAGE, apiKey); } catch (e) {}
-    if ($('geminiApiKey')) $('geminiApiKey').value = apiKey;
+    apiKey = await requestGeminiApiKeyModal();
+    if (!apiKey) return;
   }
 
   const decEl = document.querySelector('input[name="rDecision"]:checked');
@@ -7492,11 +7563,8 @@ async function aiPolishKaza() {
 
   let apiKey = getGeminiApiKey();
   if (!apiKey) {
-    const entered = prompt('Gemini API Anahtarını giriniz (bir kez kaydedilir):');
-    if (!entered || !entered.trim()) return;
-    apiKey = entered.trim();
-    try { localStorage.setItem(GEMINI_KEY_STORAGE, apiKey); } catch (e) {}
-    if ($('geminiApiKey')) $('geminiApiKey').value = apiKey;
+    apiKey = await requestGeminiApiKeyModal();
+    if (!apiKey) return;
   }
 
   const ctx = [
@@ -7544,11 +7612,8 @@ async function aiPolishSevk() {
 
   let apiKey = getGeminiApiKey();
   if (!apiKey) {
-    const entered = prompt('Gemini API Anahtarını giriniz (bir kez kaydedilir):');
-    if (!entered || !entered.trim()) return;
-    apiKey = entered.trim();
-    try { localStorage.setItem(GEMINI_KEY_STORAGE, apiKey); } catch (e) {}
-    if ($('geminiApiKey')) $('geminiApiKey').value = apiKey;
+    apiKey = await requestGeminiApiKeyModal();
+    if (!apiKey) return;
   }
 
   const ctx = [
@@ -7995,11 +8060,8 @@ async function aiParsePolkPaste() {
 
   let apiKey = getGeminiApiKey();
   if (!apiKey) {
-    const entered = prompt('Gemini API Anahtarını giriniz (bir kez kaydedilir):');
-    if (!entered || !entered.trim()) return;
-    apiKey = entered.trim();
-    try { localStorage.setItem(GEMINI_KEY_STORAGE, apiKey); } catch (e) {}
-    if ($('geminiApiKey')) $('geminiApiKey').value = apiKey;
+    apiKey = await requestGeminiApiKeyModal();
+    if (!apiKey) return;
   }
 
   // KVKK KALKANI: Yapay zekâya göndermeden önce T.C., telefon ve bilinen Ad-Soyad'ı maskele
@@ -8898,11 +8960,8 @@ aiParsePolkPaste = async function() {
 
   let apiKey = getGeminiApiKey();
   if (!apiKey) {
-    const entered = prompt('Gemini API Anahtarını giriniz (bir kez kaydedilir):');
-    if (!entered || !entered.trim()) return;
-    apiKey = entered.trim();
-    try { localStorage.setItem(GEMINI_KEY_STORAGE, apiKey); } catch (e) {}
-    if ($('geminiApiKey')) $('geminiApiKey').value = apiKey;
+    apiKey = await requestGeminiApiKeyModal();
+    if (!apiKey) return;
   }
 
   // KVKK KALKANI: T.C., telefon ve bilinen ad-soyadı maskele
@@ -9206,11 +9265,8 @@ aiParsePolkPaste = async function() {
 
   let apiKey = getGeminiApiKey();
   if (!apiKey) {
-    const entered = prompt('Gemini API Anahtarını giriniz (bir kez kaydedilir):');
-    if (!entered || !entered.trim()) return;
-    apiKey = entered.trim();
-    try { localStorage.setItem(GEMINI_KEY_STORAGE, apiKey); } catch (e) {}
-    if ($('geminiApiKey')) $('geminiApiKey').value = apiKey;
+    apiKey = await requestGeminiApiKeyModal();
+    if (!apiKey) return;
   }
 
   // KVKK KALKANI: T.C., telefon ve bilinen hasta adını maskele (Şirket adı maskelenmez)
@@ -9439,11 +9495,8 @@ aiParsePolkPaste = async function() {
 
   let apiKey = getGeminiApiKey();
   if (!apiKey) {
-    const entered = prompt('Gemini API Anahtarını giriniz (bir kez kaydedilir):');
-    if (!entered || !entered.trim()) return;
-    apiKey = entered.trim();
-    try { localStorage.setItem(GEMINI_KEY_STORAGE, apiKey); } catch (e) {}
-    if ($('geminiApiKey')) $('geminiApiKey').value = apiKey;
+    apiKey = await requestGeminiApiKeyModal();
+    if (!apiKey) return;
   }
 
   let masked = raw
@@ -10488,11 +10541,8 @@ async function onVisionLabFile(input) {
 
   let apiKey = getGeminiApiKey();
   if (!apiKey) {
-    const entered = prompt('Gemini API Anahtarını giriniz (bir kez kaydedilir):');
-    if (!entered || !entered.trim()) return;
-    apiKey = entered.trim();
-    try { localStorage.setItem(GEMINI_KEY_STORAGE, apiKey); } catch (e) {}
-    if ($('geminiApiKey')) $('geminiApiKey').value = apiKey;
+    apiKey = await requestGeminiApiKeyModal();
+    if (!apiKey) return;
   }
 
   const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
@@ -10654,11 +10704,8 @@ async function onOldEk2File(input) {
 
   let apiKey = getGeminiApiKey();
   if (!apiKey) {
-    const entered = prompt('Gemini API Anahtarını giriniz (bir kez kaydedilir):');
-    if (!entered || !entered.trim()) return;
-    apiKey = entered.trim();
-    try { localStorage.setItem(GEMINI_KEY_STORAGE, apiKey); } catch (e) {}
-    if ($('geminiApiKey')) $('geminiApiKey').value = apiKey;
+    apiKey = await requestGeminiApiKeyModal();
+    if (!apiKey) return;
   }
 
   const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
