@@ -1,0 +1,49 @@
+        <!-- ==================== MOD 0: SABAH ÖZET PANOSU (v1.1.0 LAZY-LOAD) ==================== -->
+    <div id="viewDash" class="mode-view">
+      <div class="ctx-bar">
+        <button type="button" class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="ctx-field">
+          <label>İşyeri Filtresi</label>
+          <select id="dashCompany" class="ctx-co" onchange="loadDashboardSummary(true)">
+            <option value="">Tüm İşyerleri</option>
+          </select>
+        </div>
+        <button type="button" class="ctx-btn" onclick="loadDashboardSummary(true)">🔄 Yenile</button>
+        <button type="button" class="success-btn" onclick="downloadDashboardDueExcel()">📥 Süresi Dolacaklar Excel</button>
+        <span id="dashUpdatedAt" class="note" style="margin-left:auto"></span>
+      </div>
+
+      <div class="content">
+        <div id="dashMsg" class="message" style="margin-bottom:12px"></div>
+        <div class="dash-kpi-grid" id="dashKpiGrid"></div>
+
+        <section class="card">
+          <div class="sec-head" style="cursor:default">
+            <h2>⏰ Takip & Aksiyon Listesi (Tıklayarak Doğrudan EK-2'ye Geçin)</h2>
+            <div class="chip-wrap" id="dashFilterChips" style="margin:0 0 0 auto">
+              <button type="button" class="chip on" data-f="all" onclick="setDashFilter('all')">Tümü</button>
+              <button type="button" class="chip" data-f="over" onclick="setDashFilter('over')">🔴 Süresi Geçen</button>
+              <button type="button" class="chip" data-f="soon" onclick="setDashFilter('soon')">🟡 60 Gün Yaklaşan</button>
+              <button type="button" class="chip" data-f="none" onclick="setDashFilter('none')">⚪ Muayenesiz</button>
+              <button type="button" class="chip" data-f="special" onclick="setDashFilter('special')">👶 18 Yaş Altı / Özel Kontrol</button>
+              <button type="button" class="chip" data-f="certs" onclick="setDashFilter('certs')">💉 Aşı & İlkyardım</button>
+            </div>
+          </div>
+          <div class="sec-body">
+            <div id="dashActionTable" class="e3-wrap" style="margin-top:0">
+              <div style="padding:20px;text-align:center" class="note">Özet pano yükleniyor...</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="sec-head" style="cursor:default">
+            <h2>🏢 İşyerleri Durum Özeti & Hızlı Düzenleme</h2>
+            <div style="display:flex;gap:8px;margin-left:auto;flex-wrap:wrap"><button type="button" class="both-btn" style="padding:6px 12px;font-size:12.5px" onclick="openHandoverModal('')">📦 Şirket Devir Paketi</button><button type="button" class="ctx-btn" onclick="openNewCompanyModal()">+ Yeni İşyeri</button></div>
+          </div>
+          <div class="sec-body">
+            <div id="dashCompTable" class="e3-wrap" style="margin-top:0"></div>
+          </div>
+        </section>
+      </div>
+    </div>

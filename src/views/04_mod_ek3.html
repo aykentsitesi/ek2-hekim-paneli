@@ -1,0 +1,188 @@
+    <!-- ==================== MOD 2: EK-3 SONUÇ BELGESİ ==================== -->
+    <div id="viewEk3" class="mode-view">
+      <div class="ctx-bar">
+        <button type="button" class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="ctx-field">
+          <label>İşyeri</label>
+          <select id="e3Company" style="display:none"></select>
+          <div class="srch-wrap">
+            <input id="e3CompanySearch" class="ctx-co" placeholder="İşyeri ara veya seç..." autocomplete="off">
+            <div id="e3CompanyDd" class="srch-dd"></div>
+          </div>
+        </div>
+        <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:0;cursor:pointer">
+          <input type="checkbox" id="e3Stamp" checked style="width:auto"> Kaşe & İmza
+        </label>
+        <div class="e3-tabs" style="margin:0 0 0 auto">
+          <button type="button" id="e3TabSingle" class="secondary on" onclick="e3Tab('single')">Tek Kişi</button>
+          <button type="button" id="e3TabBulk" class="secondary" onclick="e3Tab('bulk')">📊 Toplu Tablo & Excel</button>
+        </div>
+      </div>
+
+      <div class="content">
+        <div id="carry_ek3" class="carry-bar"></div>
+        <!-- TEK KİŞİ EK-3 -->
+        <section class="card" id="e3Single">
+          <div class="sec-head" style="cursor:default">
+            <h2>EK-3 Muayene Sonuç Belgesi (Tek Kişi)</h2>
+            <button type="button" class="danger-btn" style="margin-left:auto" onclick="confirmAction(this, e3ClearAll)">Formu Temizle</button>
+          </div>
+          <div class="sec-body">
+            <!-- 3 SÜTUNLU FERAH KİMLİK & MUAYENE IZGARASI -->
+            <div class="grid-3">
+              <div class="f-row compact"><label>T.C. Kimlik No</label>
+                <div style="display:flex;gap:5px">
+                  <div class="srch-wrap" style="flex:1"><input id="e3Tc" maxlength="40" placeholder="T.C. veya Ad Soyad" autocomplete="off"><div id="e3TcDd" class="srch-dd"></div></div>
+                  <button type="button" id="e3SearchBtn" class="ctx-btn" onclick="e3Search()">Sorgula</button>
+                </div>
+              </div>
+              <div class="f-row compact"><label>Adı Soyadı *</label><input id="e3Name"></div>
+              <div class="f-row compact"><label>Muayene Tarihi</label><input id="e3Date" type="date"></div>
+
+              <div class="f-row compact"><label>Departman</label><input id="e3Dept"></div>
+              <div class="f-row compact"><label>Görevi</label><input id="e3Job"></div>
+              <div class="f-row compact"><label>Kan Grubu</label><select id="e3Blood"><option value="">Seçiniz</option></select></div>
+
+              <div class="f-row compact"><label>Tetanoz</label>
+                <div style="display:flex;gap:6px">
+                  <select id="e3Tet" style="width:45%"><option value="">—</option><option>Var</option><option>Yok</option></select>
+                  <input id="e3TetYear" placeholder="Yılı">
+                </div>
+              </div>
+              <div class="f-row compact"><label>İlkyardımcı</label>
+                <div style="display:flex;gap:6px">
+                  <select id="e3Fa" style="width:45%"><option value="">—</option><option>Var</option><option>Yok</option></select>
+                  <input id="e3FaDate" type="date">
+                </div>
+              </div>
+              <div class="f-row compact"><label>Telefon</label><input id="e3Phone" placeholder="İsteğe bağlı"></div>
+            </div>
+
+            <div id="e3SearchMsg" class="message" style="margin-bottom:8px"></div>
+            <div id="e3ClinicalAlerts" class="alert-strip"></div>
+
+            <details style="margin:8px 0 14px">
+              <summary class="note" style="cursor:pointer">Ek kimlik bilgileri (Doğum tarihi, cinsiyet — kayıtlı değilse veritabanına eklenir)</summary>
+              <div class="grid-3" style="margin-top:8px">
+                <div class="f-row compact"><label>Doğum Tarihi</label><input id="e3Birth" type="date"></div>
+                <div class="f-row compact"><label>Cinsiyet</label><select id="e3Gender"><option value="">Seçiniz</option><option>Kadın</option><option>Erkek</option></select></div>
+              </div>
+            </details>
+
+            <!-- 2 SÜTUNLU BÖLÜM: SOLDA KOŞULLAR, SAĞDA SEBEP / EKİPMAN / AÇIKLAMA -->
+            <div class="grid-2" style="padding-top:12px;border-top:1px solid var(--border-soft)">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                  <b style="color:var(--primary)">Çalışma Koşulları *</b>
+                  <div style="display:flex;gap:6px">
+                    <button type="button" class="secondary" onclick="e3AllOk()">⚡ Tümü: Çalışabilir</button>
+                    <button type="button" class="danger-btn" onclick="confirmAction(this, e3ClearCond)">Temizle</button>
+                  </div>
+                </div>
+                <div id="e3RowsBox" style="border:1px solid var(--border-soft);border-radius:8px;overflow:hidden"></div>
+              </div>
+
+              <div>
+                <div style="margin-bottom:14px">
+                  <b style="color:var(--primary);display:block;margin-bottom:6px">Muayene Sebebi *</b>
+                  <div id="e3ReasonBox"></div>
+                </div>
+
+                <div style="margin-bottom:14px">
+                  <b style="color:var(--primary);display:block;margin-bottom:6px">Kullanması Gereken Ekipmanlar</b>
+                  <div>
+                    <label class="e3-opt"><input type="checkbox" id="e3Glasses"> Gözlük</label>
+                    <label class="e3-opt"><input type="checkbox" id="e3Ear"> Kulak koruyucu</label>
+                    <label class="e3-opt"><input type="checkbox" id="e3Other" onchange="$('e3OtherText').style.display=this.checked?'block':'none'"> Diğer</label>
+                    <input id="e3OtherText" placeholder="Diğer ekipman" style="display:none;margin-top:6px">
+                  </div>
+                </div>
+
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+                    <b style="color:var(--primary)">Açıklama</b>
+                    <button type="button" class="secondary" style="padding:3px 9px;font-size:11.5px" onclick="e3AutoExplain(true)">Taslağı Yenile</button>
+                    <button type="button" class="ai-btn" id="btnAiEk3" onclick="aiPolishText('e3Expl', 'ek3', 'btnAiEk3')">✨ AI ile Düzenle</button>
+                    <button type="button" class="ai-btn safe" id="btnAiEk3Safe" onclick="aiGenerateSafeEk3FromEk2()">🛡️ EK-2'den Güvenli Taslak</button>
+                    <span id="e3ExplNote" class="note" style="display:none;color:#b45309">elle düzenlendi</span>
+                  </div>
+                  <textarea id="e3Expl" rows="4" placeholder="İşverene gider; tanı, hastalık veya ilaç adı yazmayın."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border-soft)">
+              <button type="button" id="e3PreviewBtn" class="secondary" onclick="e3Preview()">👁 PDF Önizle</button>
+              <button type="button" id="e3SaveBtn" class="success-btn" onclick="e3Save()">💾 Kaydet + PDF Oluştur + Arşivle</button>
+            </div>
+            <div id="e3Msg" class="message"></div>
+            <div id="e3Result"></div>
+            <div id="e3Preview" style="margin-top:12px"></div>
+          </div>
+        </section>
+
+        <!-- TOPLU EK-3 & EXCEL UPLOAD -->
+        <section class="card" id="e3Bulk" style="display:none">
+          <div class="sec-head" style="cursor:default">
+            <h2>EK-3 Toplu Belge Üretimi & Excel Yükleme</h2>
+          </div>
+          <div class="sec-body">
+            <!-- EXCEL YÜKLEME PANELİ -->
+            <div class="excel-banner">
+              <div class="excel-banner-top">
+                <div>
+                  <b style="color:var(--primary);font-size:13.5px">📥 Seçenek A: Excel Dosyasından Personel Kaydet + Toplu EK-3 Üret</b>
+                  <div class="note" style="margin-top:2px">
+                    Elindeki herhangi bir personel Excel'ini yükle: <b>sütun eşleştirme penceresi</b> açılır, mevcut sütunları seçersin, olmayan sütunlar boş bırakılır veya toplu varsayılanla doldurulur.
+                    Ad ve Soyad ayrı sütunlardaysa sistem otomatik birleştirir.
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                  <button type="button" class="secondary" onclick="downloadE3ExcelTemplate()">📄 Örnek Excel Şablonu İndir</button>
+        <button type="button" class="secondary" onclick="downloadIsgKatipSample()">🏛️ İSG-KATİP Örnek CSV İndir</button>
+                  <label class="ctx-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:0">
+                    📂 Excel Seç (.xlsx / .csv)
+                    <input type="file" id="e3ExcelInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="onE3ExcelFile(this)">
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- SİSTEMDEN GETİRME SEÇENEĞİ -->
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <button type="button" class="secondary" onclick="e3Load()">📋 Seçenek B: Sistemde EK-2 Muayenesi Olanları Getir</button>
+              <span id="e3BulkInfo" class="note"></span>
+            </div>
+
+            <!-- TOPLU DOLDURMA ÇUBUĞU -->
+            <div id="e3BulkTools" class="bulk-toolbar" style="display:none">
+              <button type="button" class="secondary" onclick="e3Rows.forEach(r=>{r.sel=true;});e3Render();">Tümünü Seç</button>
+              <button type="button" class="secondary" onclick="e3Rows.forEach(r=>r.sel=false);e3Render();">Seçimi Kaldır</button>
+              <button type="button" class="success-btn" onclick="e3BulkAllOk()">⚡ Seçililerin Tüm Koşulları: Çalışabilir</button>
+              <button type="button" class="secondary" onclick="e3BulkSuggest()">EK-2 Kanaatine Göre Öner</button>
+
+              <div style="display:flex;gap:5px;align-items:center;margin-left:auto;flex-wrap:wrap">
+                <input type="date" id="e3BulkDate" style="width:132px" title="Toplu muayene tarihi">
+                <button type="button" class="secondary" onclick="e3BulkApplyDate()">Tarihi Uygula</button>
+                <select id="e3BCol" style="width:auto" onchange="e3BValFill()"></select>
+                <select id="e3BVal" style="width:auto"></select>
+                <button type="button" class="secondary" onclick="e3BulkApply()">Seçililere Uygula</button>
+              </div>
+            </div>
+
+            <div id="e3Table" class="e3-wrap"></div>
+
+            <div style="display:flex;gap:10px;align-items:center;margin-top:14px">
+              <button type="button" id="e3RunBtn" class="success-btn" style="display:none" onclick="e3BulkRun()">
+                💾 Çalışanları Kaydet + Seçililere EK-3 PDF Üret ve Arşivle
+              </button>
+              <button type="button" id="e3MergeBtn" class="both-btn" style="display:none" onclick="openMergedBulkPdf('ek3')">
+                🖨️ Üretilenleri Tek PDF'te Birleştir (Yazdır)
+              </button>
+            </div>
+            <div id="e3BulkMsg" class="message"></div>
+            <div id="e3BulkLinks" style="margin-top:10px"></div>
+          </div>
+        </section>
+      </div>
+    </div>

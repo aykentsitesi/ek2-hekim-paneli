@@ -1,0 +1,241 @@
+    <!-- ==================== MOD 5: İŞ KAZASI TUTANAĞI (AI DESTEKLİ) ==================== -->
+    <div id="viewKaza" class="mode-view">
+      <div class="ctx-bar">
+        <button type="button" class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="ctx-field">
+          <label>İşyeri</label>
+          <select id="kCompany" style="display:none"></select>
+          <div class="srch-wrap">
+            <input id="kCompanySearch" class="ctx-co" placeholder="İşyeri ara veya seç..." autocomplete="off">
+            <div id="kCompanyDd" class="srch-dd"></div>
+          </div>
+        </div>
+        <div class="ctx-field"><label>Olay Tarihi</label><input id="kDate" type="date" class="ctx-date" onchange="updateKazaSgkDeadline()"></div>
+        <div class="ctx-field"><label>Saat</label><input id="kTime" type="time" style="width:105px"></div>
+        <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:0;cursor:pointer">
+          <input type="checkbox" id="kStamp" checked style="width:auto"> Kaşe & İmza
+        </label>
+        <button type="button" class="danger-btn" style="margin-left:auto" onclick="confirmAction(this, kazaClearAll)">Formu Temizle</button>
+      </div>
+
+      <div class="content">
+        <div id="carry_kaza" class="carry-bar"></div>
+        <div id="kSgkBanner" class="al-item warn" style="margin-bottom:12px">
+          ⚠️ <b>Yasal Hatırlatma (5510 s.K. m.13):</b> İş kazasının kazadan sonraki <b>3 iş günü içinde</b> SGK e-Bildirim sisteminden bildirilmesi zorunludur.
+        </div>
+
+        <section class="card">
+          <div class="sec-head" style="cursor:default"><h2>01. Kazazede ve Olay Yeri Bilgileri</h2></div>
+          <div class="sec-body">
+            <div class="grid-3">
+              <div class="f-row compact"><label>T.C. / Ad Soyad</label>
+                <div style="display:flex;gap:5px">
+                  <div class="srch-wrap" style="flex:1"><input id="kTc" maxlength="40" placeholder="T.C. veya Ad Soyad" autocomplete="off"><div id="kTcDd" class="srch-dd"></div></div>
+                  <button type="button" class="ctx-btn" onclick="kazaSearch()">Doldur</button>
+                </div>
+              </div>
+              <div class="f-row compact"><label>Adı Soyadı *</label><input id="kName"></div>
+              <div class="f-row compact"><label>Görevi / Bölümü</label><input id="kJob"></div>
+
+              <div class="f-row compact"><label>Doğum Tarihi</label><input id="kBirth" type="date"></div>
+              <div class="f-row compact"><label>İşe Başlama</label><input id="kStart" type="date"></div>
+              <div class="f-row compact"><label>Telefon</label><input id="kPhone"></div>
+
+              <div class="f-row compact"><label>Olay Yeri / Makine *</label><input id="kPlace" placeholder="Örn: Üretim Hattı 2 / Pres Makinesi"></div>
+              <div class="f-row compact"><label>Olay Anı Yapılan İş</label><input id="kTask" placeholder="Örn: Sac yükleme / bakım"></div>
+              <div class="f-row compact"><label>KKD Durumu</label>
+                <select id="kPpe">
+                  <option value="">Seçiniz</option>
+                  <option>Uygun KKD kullanıyordu</option>
+                  <option>KKD kısmen kullanılıyordu</option>
+                  <option>KKD kullanmıyordu</option>
+                  <option>Belirlenemedi</option>
+                </select>
+              </div>
+            </div>
+            <div id="kSearchMsg" class="message"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="sec-head" style="cursor:default">
+            <h2>02. Olayın Oluş Şekli ve İlk Müdahale (AI Destekli)</h2>
+            <button type="button" class="ai-btn" id="btnAiKazaAll" style="margin-left:auto" onclick="aiPolishKaza()">✨ AI ile Resmi Tutanak Paragrafı Oluştur</button>
+          </div>
+          <div class="sec-body">
+            <div class="grid-3" style="margin-bottom:12px">
+              <div class="f-row compact"><label>Etkilenen Bölge *</label><input id="kBodyPart" placeholder="Örn: Sağ el işaret parmağı"></div>
+              <div class="f-row compact"><label>Uzuv Kaybı</label>
+                <select id="kLimbLoss"><option>Yok</option><option>Var</option><option>Şüpheli</option></select>
+              </div>
+              <div class="f-row compact"><label>İlk Yardım / Saat</label><input id="kFirstAid" placeholder="Örn: Revirde pansuman (10:15)"></div>
+              <div class="f-row compact"><label>112 Çağrı Saati</label><input id="k112Time" placeholder="Varsa saat"></div>
+              <div class="f-row compact" style="grid-column: span 2"><label>Sevk Edilen Hastane</label><input id="kHospital" placeholder="Örn: Gebze Fatih Devlet Hastanesi Acil Servis"></div>
+            </div>
+
+            <div class="f-row top" style="margin-bottom:12px">
+              <label>Olayın Oluş Şekli *</label>
+              <div class="ai-field-wrap">
+                <textarea id="kNarrative" rows="4" placeholder="Kısa notlar yazıp yukarıdaki 'AI ile Resmi Tutanak Paragrafı Oluştur' butonuna basabilirsiniz. (Örn: 10:10 da pres makinesinde sac düzeltirken sağ el işaret parmağı sıkıştı, kesik oluştu, revirde ilk pansuman yapılıp devlet hastanesine sevk edildi.)"></textarea>
+              </div>
+            </div>
+
+            <div class="f-row top">
+              <label>Yapılan İlk Müdahale & Tıbbi Durum</label>
+              <div class="ai-field-wrap">
+                <textarea id="kMedical" rows="3" placeholder="Görünür bulgular, kanama kontrolü, vital bulgular, sevk şekli..."></textarea>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="sec-head" style="cursor:default"><h2>03. Tanıklar, Hekim Görüşü ve Ekler</h2></div>
+          <div class="sec-body">
+            <div class="grid-2" style="margin-bottom:12px">
+              <div class="f-row"><label>1. Tanık (Ad / Görev)</label><input id="kWit1" placeholder="İsteğe bağlı"></div>
+              <div class="f-row"><label>2. Tanık (Ad / Görev)</label><input id="kWit2" placeholder="İsteğe bağlı"></div>
+            </div>
+            <div class="f-row top" style="margin-bottom:12px">
+              <label>Hekim / İSG Görüşü & Önlem</label>
+              <textarea id="kOpinion" rows="2" placeholder="İsteğe bağlı (ör. İşe dönüş muayenesi sonrası görevlendirme yapılması uygundur.)"></textarea>
+            </div>
+            <div style="margin-bottom:12px">
+              <b class="note" style="display:block;margin-bottom:6px">Tutanak Ekleri:</b>
+              <label class="e3-opt"><input type="checkbox" id="kAttPhoto"> Olay yeri fotoğrafı</label>
+              <label class="e3-opt"><input type="checkbox" id="kAttCam"> Kamera kaydı</label>
+              <label class="e3-opt"><input type="checkbox" id="kAttPpe"> KKD zimmet formu</label>
+              <label class="e3-opt"><input type="checkbox" id="kAttEdu"> İSG eğitim belgesi</label>
+              <label class="e3-opt"><input type="checkbox" id="kAttSketch"> Kroki</label>
+            </div>
+
+            <div style="display:flex;gap:10px;padding-top:12px;border-top:1px solid var(--border-soft)">
+              <button type="button" class="secondary" onclick="kazaPreview()">👁 PDF Önizle</button>
+              <button type="button" class="success-btn" onclick="kazaSave()">💾 Kaydet + PDF Oluştur + Arşivle</button>
+            </div>
+            <div id="kMsg" class="message"></div>
+            <div id="kResult"></div>
+            <div id="kPreview" style="margin-top:12px"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ==================== MOD 6: HASTA SEVK / KONSÜLTASYON FORMU (AI DESTEKLİ) ==================== -->
+    <div id="viewSevk" class="mode-view">
+      <div class="ctx-bar">
+        <button type="button" class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="ctx-field">
+          <label>İşyeri</label>
+          <select id="sCompany" style="display:none"></select>
+          <div class="srch-wrap">
+            <input id="sCompanySearch" class="ctx-co" placeholder="İşyeri ara veya seç..." autocomplete="off">
+            <div id="sCompanyDd" class="srch-dd"></div>
+          </div>
+        </div>
+        <div class="ctx-field"><label>Tarih</label><input id="sDate" type="date" class="ctx-date"></div>
+        <div class="ctx-field"><label>Öncelik</label>
+          <select id="sUrgency" style="width:115px">
+            <option>Rutin</option>
+            <option>Öncelikli</option>
+            <option>Acil</option>
+          </select>
+        </div>
+        <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:0;cursor:pointer">
+          <input type="checkbox" id="sStamp" checked style="width:auto"> Kaşe & İmza
+        </label>
+        <button type="button" class="danger-btn" style="margin-left:auto" onclick="confirmAction(this, sevkClearAll)">Formu Temizle</button>
+      </div>
+
+      <div class="content">
+        <div id="carry_sevk" class="carry-bar"></div>
+        <section class="card">
+          <div class="sec-head" style="cursor:default"><h2>01. Çalışan ve Sevk Edilen Branş Bilgileri</h2></div>
+          <div class="sec-body">
+            <div class="grid-3">
+              <div class="f-row compact"><label>T.C. / Ad Soyad</label>
+                <div style="display:flex;gap:5px">
+                  <div class="srch-wrap" style="flex:1"><input id="sTc" maxlength="40" placeholder="T.C. veya Ad Soyad" autocomplete="off"><div id="sTcDd" class="srch-dd"></div></div>
+                  <button type="button" class="ctx-btn" onclick="sevkSearch()">Doldur</button>
+                </div>
+              </div>
+              <div class="f-row compact"><label>Adı Soyadı *</label><input id="sName"></div>
+              <div class="f-row compact"><label>Görevi / Bölümü</label><input id="sJob"></div>
+
+              <div class="f-row compact"><label>Doğum Tarihi</label><input id="sBirth" type="date"></div>
+              <div class="f-row compact"><label>Cinsiyet</label><select id="sGender"><option value="">Seçiniz</option><option>Kadın</option><option>Erkek</option></select></div>
+              <div class="f-row compact"><label>Telefon</label><input id="sPhone"></div>
+
+              <div class="f-row compact"><label>Sevk Branşı *</label>
+                <select id="sBranch">
+                  <option value="">Seçiniz</option>
+                  <option>Kardiyoloji</option>
+                  <option>Göğüs Hastalıkları</option>
+                  <option>Göz Hastalıkları</option>
+                  <option>Kulak Burun Boğaz (KBB)</option>
+                  <option>Ortopedi ve Travmatoloji</option>
+                  <option>Nöroloji</option>
+                  <option>İç Hastalıkları (Dahiliye)</option>
+                  <option>Psikiyatri</option>
+                  <option>Dermatoloji</option>
+                  <option>Fizik Tedavi ve Rehabilitasyon</option>
+                  <option>Meslek Hastalıkları Polikliniği</option>
+                  <option>Acil Servis</option>
+                </select>
+              </div>
+              <div class="f-row compact"><label>Sevk Nedeni *</label>
+                <select id="sReason">
+                  <option>İşe Giriş Muayenesi</option>
+                  <option>Periyodik Muayene</option>
+                  <option>Poliklinik / Yakınma</option>
+                  <option>İşe Dönüş Değerlendirmesi</option>
+                  <option>Meslek Hastalığı Şüphesi</option>
+                </select>
+              </div>
+              <div class="f-row compact"><label>Kurum / Hastane</label><input id="sHospital" placeholder="İsteğe bağlı (ör. Devlet Hastanesi)"></div>
+            </div>
+            <div id="sSearchMsg" class="message"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="sec-head" style="cursor:default">
+            <h2>02. Klinik Özet, Bulgular ve Uzman Hekime Soru (AI Destekli)</h2>
+            <button type="button" class="ai-btn" id="btnAiSevk" style="margin-left:auto" onclick="aiPolishSevk()">✨ AI ile Resmi Sevk Metni Oluştur</button>
+          </div>
+          <div class="sec-body">
+            <div class="vital-grid-5" style="margin-bottom:14px">
+              <div><label>TA Büyük</label><input id="sBpSys" inputmode="numeric" placeholder="120"></div>
+              <div><label>TA Küçük</label><input id="sBpDia" inputmode="numeric" placeholder="80"></div>
+              <div><label>Nabız /dk</label><input id="sPulse" inputmode="numeric" placeholder="72"></div>
+              <div><label>Ateş °C</label><input id="sTemp" inputmode="decimal" placeholder="36.6"></div>
+              <div><label>SpO₂ %</label><input id="sSpo2" inputmode="numeric" placeholder="98"></div>
+            </div>
+
+            <div class="f-row top" style="margin-bottom:12px">
+              <label>Klinik Özet / Bulgular *</label>
+              <textarea id="sClinical" rows="3" placeholder="Örn: Periyodik muayenede TA 165/100 ölçüldü, EKG'de sol ventrikül hipertrofisi şüphesi mevcut. Yüksekte çalışıyor."></textarea>
+            </div>
+            <div class="f-row top" style="margin-bottom:12px">
+              <label>Ön Tanı / İstenen Değerlendirme *</label>
+              <div class="ai-field-wrap">
+                <input id="sIcdQuick" list="dl_icd10" placeholder="Hızlı ICD-10 seçip ekle (isteğe bağlı, ör. I10, J06.9)..." onchange="appendIcdToSevk(this)">
+                <textarea id="sQuestion" rows="2" placeholder="Örn: Hipertansiyon yönünden ileri tetkik, tedavi düzenlenmesi ve yüksekte/gece çalışmaya uygunluk açısından görüşünüz rica olunur."></textarea>
+              </div>
+            </div>
+
+            <div class="note" style="margin-bottom:12px">
+              ℹ️ Üretilen A4 PDF belgesinin <b>üst yarısı</b> sizin sevk isteminizi (kaşe & imzanızla), <b>alt yarısı</b> ise hastanedeki uzman hekimin doldurup geri göndereceği <b>Konsültasyon Yanıtı ve Kanaat</b> bölümünü içerir.
+            </div>
+
+            <div style="display:flex;gap:10px;padding-top:12px;border-top:1px solid var(--border-soft)">
+              <button type="button" class="secondary" onclick="sevkPreview()">👁 PDF Önizle</button>
+              <button type="button" class="success-btn" onclick="sevkSave()">💾 Kaydet + PDF Oluştur + Arşivle</button>
+            </div>
+            <div id="sMsg" class="message"></div>
+            <div id="sResult"></div>
+            <div id="sPreview" style="margin-top:12px"></div>
+          </div>
+        </section>
+      </div>
+    </div>

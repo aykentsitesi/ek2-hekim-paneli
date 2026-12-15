@@ -1,0 +1,89 @@
+<div id="toastHost" class="toast-host"></div>
+<!--LOCAL_ONLY_START-->
+<!-- YEREL PIN KİLİT EKRANI (v1.2.0) -->
+<div id="pinLockOverlay" class="pin-lock-overlay">
+  <div class="pin-lock-card">
+    <div style="font-size:34px;margin-bottom:6px">🔐</div>
+    <h2>EK-2 Hekim Paneli Kilitli</h2>
+    <p>Yerel sağlık verilerinize erişmek için belirlediğiniz PIN kodunu giriniz.</p>
+    <input id="pinUnlockInput" type="password" placeholder="PIN kodunuz" autocomplete="off" style="text-align:center;font-size:17px;letter-spacing:0.18em;margin-bottom:10px">
+    <button type="button" id="btnPinUnlock" class="success-btn" style="width:100%;padding:10px" onclick="submitPinUnlock()">🔓 Kilidi Aç</button>
+    <div id="pinUnlockMsg" class="message" style="text-align:left"></div>
+  </div>
+</div>
+<!--LOCAL_ONLY_END-->
+
+
+
+<div class="app-shell">
+  <!-- SOL SABİT MENÜ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-brand">
+      <h1>EK-2 Hekim Paneli</h1>
+      <p>İşyeri Hekimliği Kayıt Sistemi</p>
+    </div>
+
+    <div class="sb-modes">
+      <button type="button" class="sb-mode-btn" data-mode="dash" onclick="setMode('dash')">📊 Özet Pano</button>
+      <div class="sb-grp-lbl">Sağlık Gözetimi</div>
+      <button type="button" class="sb-mode-btn on" data-mode="ek2" onclick="setMode('ek2')">🩺 EK-2 Muayene</button>
+      <button type="button" class="sb-mode-btn" data-mode="ek3" onclick="setMode('ek3')">📋 EK-3 Sonuç Belgesi</button>
+      <button type="button" class="sb-mode-btn" data-mode="ret" onclick="setMode('ret')">🔄 İşe Dönüş Formu</button>
+      <button type="button" class="sb-mode-btn" data-mode="fl" onclick="setMode('fl')">🚜 Forklift / Sürücü Olur</button>
+      <div class="sb-grp-lbl">Revir & İSGB</div>
+      <button type="button" class="sb-mode-btn" data-mode="polk" onclick="setMode('polk')">📖 Poliklinik & Defter</button>
+      <button type="button" class="sb-mode-btn" data-mode="kaza" onclick="setMode('kaza')">🚑 İş Kazası Tutanağı</button>
+      <button type="button" class="sb-mode-btn" data-mode="sevk" onclick="setMode('sevk')">🏥 Hasta Sevk Formu</button>
+      <div class="sb-grp-lbl">Yönetim</div>
+      <button type="button" class="sb-mode-btn" data-mode="emp" onclick="setMode('emp')">👥 Personel & Excel Aktar</button>
+    </div>
+
+    <nav class="sb-nav" id="sbNavEk2">
+      <div class="sb-nav-title">EK-2 Bölümleri</div>
+      <button type="button" class="sb-step" data-target="secEmp" onclick="jumpSec('secEmp')"><span class="sb-dot" id="dotEmp"></span>1. Çalışan Kimlik</button>
+      <button type="button" class="sb-step" data-target="secHist" onclick="jumpSec('secHist')"><span class="sb-dot" id="dotHist"></span>2. Özgeçmiş & Aşı</button>
+      <button type="button" class="sb-step" data-target="secAnam" onclick="jumpSec('secAnam')"><span class="sb-dot" id="dotAnam"></span>3. Tıbbi Anamnez</button>
+      <button type="button" class="sb-step" data-target="secVital" onclick="jumpSec('secVital')"><span class="sb-dot" id="dotVital"></span>4. Vital & Fizik Muayene</button>
+      <button type="button" class="sb-step" data-target="secLab" onclick="jumpSec('secLab')"><span class="sb-dot" id="dotLab"></span>5. Laboratuvar</button>
+      <button type="button" class="sb-step" data-target="secConcl" onclick="jumpSec('secConcl')"><span class="sb-dot" id="dotConcl"></span>6. Kanaat & PDF</button>
+    </nav>
+
+    <div class="sb-foot">
+      <button type="button" class="sb-tool-btn" onclick="openDrawer('archive')">🗂 Arşiv & Günlük Sıra</button>
+      <button type="button" class="sb-tool-btn" onclick="openModal('settingsModal')">⚙️ Ayarlar & Kaşe/İmza</button>
+      <button type="button" class="sb-tool-btn" onclick="openModal('pwaGuideModal')">📱 Telefona / Masaüstüne Ekle</button>
+      <button type="button" class="sb-tool-btn" onclick="openFeedbackModal()">💬 Geri Bildirim & Talep</button>
+      <!--LOCAL_ONLY_START-->
+      <button type="button" class="sb-tool-btn" id="btnSidebarDemo" style="border-color:#fbbf24" onclick="toggleDemoMode()">🧪 1 Tıkla Demo Modu</button>
+      <button type="button" class="sb-tool-btn" id="btnSidebarLock" style="display:none;border-color:#f4d47c" onclick="lockLocalSession()">🔒 Oturumu Kilitle</button>
+      <button type="button" class="sb-tool-btn" id="btnSidebarShutdown" style="border-color:#f87171;color:#fecaca" onclick="confirmAction(this, shutdownLocalServer)">⏻ Sunucuyu Kapat</button>
+      <!--LOCAL_ONLY_END-->
+    </div>
+  </aside>
+
+  <!-- ANA ÇALIŞMA ALANI -->
+  <div class="workspace">
+    <!--LOCAL_ONLY_START-->
+    <div id="demoBanner" class="demo-banner">
+      <span>🧪 <b>DEMO MODU AKTİF</b> — İzole demo veritabanında çalışıyorsunuz; gerçek kayıtlarınıza hiçbir değişiklik yazılmaz.</span>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button type="button" class="secondary" style="padding:4px 10px;font-size:12px" onclick="resetDemoMode()">🔄 Demoyu Sıfırla</button>
+        <button type="button" class="upd-btn" style="background:#fef08a;color:#78350f" onclick="exitDemoMode()">🚪 Gerçek Verilere Dön</button>
+      </div>
+    </div>
+    <div id="updateBanner" class="upd-banner">
+      <span id="updateBannerText"></span>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button type="button" class="upd-btn" id="btnApplyUpdate" onclick="runAppUpdate()">⬇ Şimdi Güncelle</button>
+        <button type="button" class="secondary" style="padding:4px 9px;font-size:12px" onclick="$('updateBanner').classList.remove('show')">✕</button>
+      </div>
+    </div>
+    <!--LOCAL_ONLY_END-->
+    <div id="mobInstallBar" class="mob-install-bar">
+      <span>📱 <b>Uygulama Gibi Kullanın:</b> Bu paneli telefonunuzun ana ekranına veya bilgisayarınıza tek tıkla ekleyebilirsiniz.</span>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button type="button" class="ctx-btn" id="btnPwaDirectInstall" style="display:none;padding:5px 11px;font-size:12px" onclick="triggerPwaInstall()">⬇ Şimdi Yükle</button>
+        <button type="button" class="secondary" style="padding:5px 10px;font-size:12px" onclick="openModal('pwaGuideModal')">Nasıl Eklenir?</button>
+        <button type="button" class="secondary" style="padding:4px 8px;font-size:12px" onclick="dismissMobInstallBar()">✕</button>
+      </div>
+    </div>

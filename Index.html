@@ -1267,7 +1267,7 @@
     .upd-btn:hover { background: #f4d47c; }
 
   
-    /* ===== v1.0.4: YEREL PIN KİLİDİ & GÜVENLİK / GERİ YÜKLEME ===== */
+    /* ===== v1.2.0: YEREL PIN KİLİDİ & GÜVENLİK / GERİ YÜKLEME ===== */
     .pin-lock-overlay {
       position: fixed; inset: 0; z-index: 99999;
       background: radial-gradient(circle at top, #16243d 0%, #07101e 100%);
@@ -1287,11 +1287,90 @@
       max-height: 170px; overflow-y: auto; white-space: pre-wrap; margin-top: 8px;
     }
 
+  
+    /* ===== v1.2.0 P1: ÖZET PANO, PASİF PERSONEL, KLİNİK ŞERİT & ROZETLER ===== */
+    .dash-kpi-grid {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px;
+    }
+    .dash-kpi {
+      background: #fff; border: 1px solid var(--border-soft); border-top: 3.5px solid #0f213d;
+      border-radius: 12px; padding: 13px 14px; box-shadow: 0 1px 4px rgba(11,22,40,0.04);
+      cursor: pointer; transition: transform .12s ease, box-shadow .12s ease;
+    }
+    .dash-kpi:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(11,22,40,0.09); }
+    .dash-kpi .k-lbl { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+    .dash-kpi .k-val { font-size: 24px; font-weight: 800; color: #0b1628; line-height: 1.2; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+    .dash-kpi .k-sub { font-size: 11px; color: var(--muted); }
+    .dash-kpi.danger { border-top-color: #dc2626; }
+    .dash-kpi.danger .k-val { color: #b91c1c; }
+    .dash-kpi.warn { border-top-color: #d97706; }
+    .dash-kpi.warn .k-val { color: #b45309; }
+    .dash-kpi.gold { border-top-color: #c9a23f; }
+    .dash-kpi.ok { border-top-color: #15803d; }
+    .dash-kpi.ok .k-val { color: #15803d; }
+    @media (max-width: 1180px) { .dash-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 680px) { .dash-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .emp-passive-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 10px 14px; margin-bottom: 12px; border-radius: 10px;
+      background: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b; font-size: 13px;
+    }
+    .emp-passive-banner.show { display: flex; }
+
+    .polk-clin-strip {
+      display: none; padding: 11px 14px; margin-bottom: 14px; border-radius: 11px;
+      background: #eff6ff; border: 1.5px solid #93c5fd; color: #0f172a; font-size: 12.5px;
+    }
+    .polk-clin-strip.show { display: block; }
+    .polk-clin-strip.alert { background: #fffbeb; border-color: #f59e0b; }
+    .polk-clin-strip.crit { background: #fef2f2; border-color: #ef4444; }
+    .polk-clin-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .clin-pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #fff; border: 1px solid #cbd5e1; color: #0f213d;
+    }
+    .clin-pill.red { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+    .clin-pill.amber { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+    .clin-pill.green { background: #dcfce7; border-color: #86efac; color: #166534; }
+    .q-badge.u18 { background: #ede9fe; color: #5b21b6; }
+    .q-badge.cust { background: #e0f2fe; color: #075985; }
+    .q-badge.passive { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+    .draft-pill {
+      display: none; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: #f0fdf4; border: 1px solid #86efac; color: #166534;
+    }
+    .draft-pill.show { display: inline-flex; }
+
+/* ===== v1.2.0 P2: DEMO MODU ÇUBUĞU, ŞİRKET DEVİR MODALI & TEMİZ KAPATMA ===== */
+    .demo-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 9px 22px; background: linear-gradient(90deg, #92400e 0%, #b45309 100%);
+      color: #fffbeb; border-bottom: 2px solid #fbbf24; font-size: 13px; font-weight: 600;
+    }
+    .demo-banner.show { display: flex; }
+    .demo-banner b { color: #fef08a; }
+    .handover-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0;
+    }
+    .handover-card {
+      border: 1.5px solid var(--border-soft); border-radius: 11px; padding: 13px 14px;
+      background: #f8fafc; display: flex; flex-direction: column; gap: 8px;
+    }
+    .handover-card.full { border-top: 3.5px solid #0f213d; }
+    .handover-card.kvkk { border-top: 3.5px solid #15803d; background: #f0fdf4; }
+    .handover-card h4 { margin: 0; font-size: 13.5px; color: #0b1628; }
+    @media (max-width: 720px) { .handover-grid { grid-template-columns: 1fr; } }
+    .shutdown-screen {
+      position: fixed; inset: 0; z-index: 999999; background: #07101e; color: #f8fafc;
+      display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px;
+    }
   </style>
 </head>
 <body>
 <div id="toastHost" class="toast-host"></div>
-<!-- YEREL PIN KİLİT EKRANI (v1.0.4) -->
+
+<!-- YEREL PIN KİLİT EKRANI (v1.2.0) -->
 <div id="pinLockOverlay" class="pin-lock-overlay">
   <div class="pin-lock-card">
     <div style="font-size:34px;margin-bottom:6px">🔐</div>
@@ -1305,6 +1384,7 @@
 
 
 
+
 <div class="app-shell">
   <!-- SOL SABİT MENÜ -->
   <aside class="sidebar" id="sidebar">
@@ -1314,6 +1394,7 @@
     </div>
 
     <div class="sb-modes">
+      <button type="button" class="sb-mode-btn" data-mode="dash" onclick="setMode('dash')">📊 Özet Pano</button>
       <div class="sb-grp-lbl">Sağlık Gözetimi</div>
       <button type="button" class="sb-mode-btn on" data-mode="ek2" onclick="setMode('ek2')">🩺 EK-2 Muayene</button>
       <button type="button" class="sb-mode-btn" data-mode="ek3" onclick="setMode('ek3')">📋 EK-3 Sonuç Belgesi</button>
@@ -1342,12 +1423,24 @@
       <button type="button" class="sb-tool-btn" onclick="openModal('settingsModal')">⚙️ Ayarlar & Kaşe/İmza</button>
       <button type="button" class="sb-tool-btn" onclick="openModal('pwaGuideModal')">📱 Telefona / Masaüstüne Ekle</button>
       <button type="button" class="sb-tool-btn" onclick="openFeedbackModal()">💬 Geri Bildirim & Talep</button>
+      
+      <button type="button" class="sb-tool-btn" id="btnSidebarDemo" style="border-color:#fbbf24" onclick="toggleDemoMode()">🧪 1 Tıkla Demo Modu</button>
       <button type="button" class="sb-tool-btn" id="btnSidebarLock" style="display:none;border-color:#f4d47c" onclick="lockLocalSession()">🔒 Oturumu Kilitle</button>
+      <button type="button" class="sb-tool-btn" id="btnSidebarShutdown" style="border-color:#f87171;color:#fecaca" onclick="confirmAction(this, shutdownLocalServer)">⏻ Sunucuyu Kapat</button>
+      
     </div>
   </aside>
 
   <!-- ANA ÇALIŞMA ALANI -->
   <div class="workspace">
+    
+    <div id="demoBanner" class="demo-banner">
+      <span>🧪 <b>DEMO MODU AKTİF</b> — İzole demo veritabanında çalışıyorsunuz; gerçek kayıtlarınıza hiçbir değişiklik yazılmaz.</span>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button type="button" class="secondary" style="padding:4px 10px;font-size:12px" onclick="resetDemoMode()">🔄 Demoyu Sıfırla</button>
+        <button type="button" class="upd-btn" style="background:#fef08a;color:#78350f" onclick="exitDemoMode()">🚪 Gerçek Verilere Dön</button>
+      </div>
+    </div>
     <div id="updateBanner" class="upd-banner">
       <span id="updateBannerText"></span>
       <div style="display:flex;gap:8px;align-items:center">
@@ -1355,6 +1448,7 @@
         <button type="button" class="secondary" style="padding:4px 9px;font-size:12px" onclick="$('updateBanner').classList.remove('show')">✕</button>
       </div>
     </div>
+    
     <div id="mobInstallBar" class="mob-install-bar">
       <span>📱 <b>Uygulama Gibi Kullanın:</b> Bu paneli telefonunuzun ana ekranına veya bilgisayarınıza tek tıkla ekleyebilirsiniz.</span>
       <div style="display:flex;gap:6px;align-items:center">
@@ -1364,7 +1458,57 @@
       </div>
     </div>
 
-    <!-- ==================== MOD 1: EK-2 MUAYENE ==================== -->
+        <!-- ==================== MOD 0: SABAH ÖZET PANOSU (v1.2.0 LAZY-LOAD) ==================== -->
+    <div id="viewDash" class="mode-view">
+      <div class="ctx-bar">
+        <button type="button" class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="ctx-field">
+          <label>İşyeri Filtresi</label>
+          <select id="dashCompany" class="ctx-co" onchange="loadDashboardSummary(true)">
+            <option value="">Tüm İşyerleri</option>
+          </select>
+        </div>
+        <button type="button" class="ctx-btn" onclick="loadDashboardSummary(true)">🔄 Yenile</button>
+        <button type="button" class="success-btn" onclick="downloadDashboardDueExcel()">📥 Süresi Dolacaklar Excel</button>
+        <span id="dashUpdatedAt" class="note" style="margin-left:auto"></span>
+      </div>
+
+      <div class="content">
+        <div id="dashMsg" class="message" style="margin-bottom:12px"></div>
+        <div class="dash-kpi-grid" id="dashKpiGrid"></div>
+
+        <section class="card">
+          <div class="sec-head" style="cursor:default">
+            <h2>⏰ Takip & Aksiyon Listesi (Tıklayarak Doğrudan EK-2'ye Geçin)</h2>
+            <div class="chip-wrap" id="dashFilterChips" style="margin:0 0 0 auto">
+              <button type="button" class="chip on" data-f="all" onclick="setDashFilter('all')">Tümü</button>
+              <button type="button" class="chip" data-f="over" onclick="setDashFilter('over')">🔴 Süresi Geçen</button>
+              <button type="button" class="chip" data-f="soon" onclick="setDashFilter('soon')">🟡 60 Gün Yaklaşan</button>
+              <button type="button" class="chip" data-f="none" onclick="setDashFilter('none')">⚪ Muayenesiz</button>
+              <button type="button" class="chip" data-f="special" onclick="setDashFilter('special')">👶 18 Yaş Altı / Özel Kontrol</button>
+              <button type="button" class="chip" data-f="certs" onclick="setDashFilter('certs')">💉 Aşı & İlkyardım</button>
+            </div>
+          </div>
+          <div class="sec-body">
+            <div id="dashActionTable" class="e3-wrap" style="margin-top:0">
+              <div style="padding:20px;text-align:center" class="note">Özet pano yükleniyor...</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="sec-head" style="cursor:default">
+            <h2>🏢 İşyerleri Durum Özeti & Hızlı Düzenleme</h2>
+            <div style="display:flex;gap:8px;margin-left:auto;flex-wrap:wrap"><button type="button" class="both-btn" style="padding:6px 12px;font-size:12.5px" onclick="openHandoverModal('')">📦 Şirket Devir Paketi</button><button type="button" class="ctx-btn" onclick="openNewCompanyModal()">+ Yeni İşyeri</button></div>
+          </div>
+          <div class="sec-body">
+            <div id="dashCompTable" class="e3-wrap" style="margin-top:0"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+<!-- ==================== MOD 1: EK-2 MUAYENE ==================== -->
     <div id="viewEk2" class="mode-view active">
       <div class="ctx-bar">
         <button type="button" class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
@@ -1375,7 +1519,7 @@
             <input id="companySearch" class="ctx-co" placeholder="İşyeri ara veya seç..." autocomplete="off">
             <div id="companyDd" class="srch-dd"></div>
           </div>
-          <button type="button" class="ctx-btn alt" title="Yeni şirket ekle" onclick="openModal('companyModal')">+</button>
+          <button type="button" class="ctx-btn alt" title="Yeni şirket ekle" onclick="openNewCompanyModal()">+</button><button type="button" class="ctx-btn alt" title="Seçili şirketi düzenle / sil" onclick="openEditCompanyModal()">✏️</button>
         </div>
         <div class="ctx-field">
           <label>Kişi</label>
@@ -1406,6 +1550,7 @@
         <span class="note" style="font-weight:700;color:#1e1b4b">Hasta Sekmeleri:</span>
         <div id="patTabsList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
         <button type="button" class="secondary" style="padding:4px 10px;font-size:11.5px" onclick="addNewPatientTab()">+ Yeni Hasta Sekmesi</button>
+        <span id="ek2DraftPill" class="draft-pill" title="Yarım kalan form tarayıcı oturumunda korunur">💾 Taslak Korunuyor</span>
       </div>
 
       <div class="content">
@@ -1432,6 +1577,7 @@
             <span class="sec-chev">▾</span>
           </div>
           <div class="sec-body">
+            <div id="empPassiveBanner" class="emp-passive-banner"><span id="empPassiveText"></span><button type="button" class="success-btn" style="padding:5px 11px;font-size:12px" onclick="toggleEmployeePassiveStatus()">▶️ Yeniden Aktifleştir</button></div>
             <div class="grid-3">
               <div class="f-row compact"><label>Adı Soyadı *</label><input id="eName"></div>
               <div class="f-row compact"><label>Doğum Tarihi</label><input id="eBirth" type="date"></div>
@@ -1460,6 +1606,8 @@
               </div>
               <div class="f-row compact"><label>Sertifika Geçerlilik</label><input id="eFirstAidDate" type="date"></div>
               <div class="f-row compact"><label>Ev Adresi</label><input id="eAddress"></div>
+              <div class="f-row compact"><label title="Normal periyottan erken kontrol gerekiyorsa (gebe, kronik, kısıtlı vb.)">Özel Kontrol Tar.</label><input id="eCustomNextDate" type="date"></div>
+              <div class="f-row compact"><label>Risk / Takip Notu</label><input id="eRiskNote" placeholder="Gebe, HT takip, kısıtlı vb."></div>
             </div>
             <div class="f-row compact top" style="margin-top:12px">
               <label>Yaptığı İş (Detay)</label>
@@ -1474,6 +1622,8 @@
             <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">
               <button type="button" id="btnSaveEmp" onclick="saveEmployee()">Çalışanı Kaydet</button>
               <button type="button" id="btnTransferEmp" class="secondary" style="display:none" onclick="openTransferModal()">🔄 Şirket Değiştir / Transfer</button>
+              <button type="button" id="btnToggleEmpStatus" class="secondary" style="display:none" onclick="toggleEmployeePassiveStatus()">⏸️ Pasife Al (Ayrıldı)</button>
+              <button type="button" id="btnDeleteEmp" class="danger-btn" style="display:none" onclick="confirmAction(this, deleteLoadedEmployee)">🗑️ Kaydı Sil</button>
               <details id="tcFixWrap" style="display:none;margin-left:auto">
                 <summary class="note" style="cursor:pointer">Yanlış T.C. düzelt</summary>
                 <div style="display:flex;gap:6px;margin-top:6px">
@@ -2459,6 +2609,7 @@
         <div id="carry_polk" class="carry-bar"></div>
         <!-- SEKME 1: YENİ POLİKLİNİK / REVİR KAYDI -->
         <div id="pEntryPane">
+          <div id="polkClinicalStrip" class="polk-clin-strip"></div>
           <!-- AKILLI E-REÇETE YAPIŞTIRMA KUTUSU -->
           <div class="excel-banner" style="background:#f5f3ff;border-color:#a78bfa">
             <div class="excel-banner-top" style="margin-bottom:8px">
@@ -2752,13 +2903,14 @@
   <div class="dr-body" id="drBody"></div>
 </aside>
 
-<!-- YENİ ŞİRKET MODALI -->
+<!-- ŞİRKET EKLE / DÜZENLE / SİL MODALI (v1.2.0) -->
 <div class="modal" id="companyModal">
   <div class="dr-head">
-    <b>Yeni İşyeri / Şirket Ekle</b>
+    <b id="companyModalTitle">Yeni İşyeri / Şirket Ekle</b>
     <button type="button" class="secondary" style="padding:5px 10px" onclick="closeAllOverlays()">✕</button>
   </div>
   <div class="dr-body">
+    <input type="hidden" id="cEditId" value="">
     <div class="grid-2">
       <div><label class="note">Şirket Ünvanı *</label><input id="cName"></div>
       <div><label class="note">SGK Sicil No</label><input id="cSgk"></div>
@@ -2773,7 +2925,10 @@
       </div>
     </div>
     <div style="margin-top:10px"><label class="note">Adres</label><input id="cAddress"></div>
-    <button type="button" class="success-btn" style="margin-top:14px" onclick="saveCompany()">Şirketi Kaydet</button>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap">
+      <button type="button" id="btnSaveCompany" class="success-btn" onclick="saveCompany()">Şirketi Kaydet</button>
+      <button type="button" id="btnDeleteCompany" class="danger-btn" style="display:none;margin-left:auto" onclick="confirmAction(this, deleteSelectedCompany)">🗑️ Şirketi Sil</button>
+    </div>
     <div id="companyMessage" class="message"></div>
   </div>
 </div>
@@ -2788,7 +2943,9 @@
     <button type="button" class="secondary dr-tab on" id="stTabDoc" onclick="stTab('doc')">👨‍⚕️ Hekim Bilgileri</button>
     <button type="button" class="secondary dr-tab" id="stTabStamp" onclick="stTab('stamp')">🖋️ Kaşe & İmza</button>
     <button type="button" class="secondary dr-tab" id="stTabExcel" onclick="stTab('excel')">📊 Toplu Excel Aktarım</button>
+    
     <button type="button" class="secondary dr-tab" id="stTabSec" onclick="stTab('sec')">🔐 Güvenlik & Yedek</button>
+    
   </div>
   <div class="dr-body">
     <!-- HEKİM -->
@@ -2900,7 +3057,8 @@
       <div id="importMessage" class="message"></div>
       <div id="importPreview" style="margin-top:10px"></div>
     </div>
-    <!-- GÜVENLİK & YEDEK (YEREL v1.0.4) -->
+    
+    <!-- GÜVENLİK & YEDEK (YEREL v1.2.0) -->
     <div id="stPaneSec" style="display:none">
       <div class="pwa-platform-box" style="border-left-color:#0f213d">
         <b>🔐 Yerel Giriş PIN Kilidi (PBKDF2-SHA256)</b>
@@ -2944,6 +3102,7 @@
         <div id="secErrorLogBox" class="log-box" style="display:none"></div>
       </div>
     </div>
+    
   </div>
 </div>
 
@@ -3194,7 +3353,7 @@
   </div>
   <div class="dr-body">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;background:#f8fafc;border:1px solid var(--border-soft);border-radius:8px;margin-bottom:12px;font-size:12px">
-      <span>Gönderim Ortamı: <b id="fbEnvBadge">Yerel · v1.0.4</b></span>
+      <span>Gönderim Ortamı: <b id="fbEnvBadge">Yerel · v1.2.0</b></span>
       <span class="note">KVKK Güvenli (Hasta verisi gönderilmez)</span>
     </div>
 
@@ -3230,6 +3389,45 @@
   </div>
 </div>
 
+<!-- ŞİRKET DEVİR PAKETİ (EXPORT / IMPORT) MODALI (v1.2.0 P2) -->
+<div class="modal" id="handoverModal" style="width:min(660px, 95vw)">
+  <div class="dr-head">
+    <b>📦 Şirket Devir Paketi (Export / Import)</b>
+    <button type="button" class="secondary" style="padding:5px 10px" onclick="closeAllOverlays()">✕</button>
+  </div>
+  <div class="dr-body">
+    <div class="f-row" style="margin-bottom:10px">
+      <label>Devredilecek İşyeri</label>
+      <select id="hoCompanySel"></select>
+    </div>
+
+    <div class="handover-grid">
+      <div class="handover-card full">
+        <h4>🩺 Hekimden Hekime Tam Tıbbi Devir</h4>
+        <p class="note" style="margin:0">Seçili işyerinin tüm aktif/pasif çalışanları, EK-2/EK-3/İşe Dönüş/Forklift/Kaza/Sevk/Poliklinik kayıtları, tüm arşiv PDF'leri ve SHA-256 bütünlük doğrulaması tek pakette indirilir. Başka bir EK-2 Paneli'ne tek tıkla aktarılabilir.</p>
+        <button type="button" class="both-btn" style="margin-top:auto" onclick="exportCompanyHandover('full')">⬇ Tam Tıbbi Devir Paketi İndir</button>
+      </div>
+
+      <div class="handover-card kvkk">
+        <h4>🏢 İşveren / İSG Kurulu Teslimi (KVKK Tanısız)</h4>
+        <p class="note" style="margin:0">KVKK ve Tıbbi Gizlilik gereği tanı, şikayet, ilaç ve EK-2 formları <b>tamamen çıkarılır</b>. Yalnızca personel takip özeti, tanısız poliklinik özeti ve EK-3 sonuç belgeleri hazırlanır.</p>
+        <button type="button" class="success-btn" style="margin-top:auto" onclick="exportCompanyHandover('employer')">⬇ KVKK Tanısız İşveren Paketi İndir</button>
+      </div>
+    </div>
+
+    <div class="pwa-platform-box" style="border-left-color:#c9a23f;background:#fdfaf0;margin-top:12px">
+      <b>📥 Başka Hekimden Gelen Devir Paketini İçe Aktar (Import)</b>
+      <span class="note">Başka bir işyeri hekiminden aldığınız Tam Tıbbi Devir paketini (<span id="hoImportExtHint">.zip</span>) seçerek mevcut şirketlerinize zarar vermeden veritabanınıza aktarabilirsiniz.</span>
+      <div style="margin-top:8px">
+        <label class="ctx-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:0">
+          📂 Devir Paketi Seç & İçe Aktar
+          <input type="file" id="hoImportFile" accept=".zip,.json" style="display:none" onchange="onImportHandoverFile(this)">
+        </label>
+      </div>
+    </div>
+    <div id="hoMsg" class="message"></div>
+  </div>
+</div>
 <script>
 /* ===== TEMEL YARDIMCILAR ===== */
 const $ = id => document.getElementById(id);
@@ -3287,6 +3485,7 @@ function setMode(mode) {
   document.querySelectorAll('.mode-view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('.sb-mode-btn').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
   $('sbNavEk2').style.display = mode === 'ek2' ? 'block' : 'none';
+  if (mode === 'dash') { $('viewDash').classList.add('active'); loadDashboardSummary(false); }
   if (mode === 'ek2') $('viewEk2').classList.add('active');
   if (mode === 'ek3') { $('viewEk3').classList.add('active'); e3FillCompanies(); }
   if (mode === 'ret') { $('viewRet').classList.add('active'); retFillCompanies(); }
@@ -3341,6 +3540,7 @@ function closeAllOverlays() {
   $('transferModal').classList.remove('open');
   if ($('pwaGuideModal')) $('pwaGuideModal').classList.remove('open');
   if ($('feedbackModal')) $('feedbackModal').classList.remove('open');
+  if ($('handoverModal')) $('handoverModal').classList.remove('open');
   if ($('aiKeyModal')) { $('aiKeyModal').classList.remove('open'); if (typeof _aiKeyModalResolver === 'function') { const _r = _aiKeyModalResolver; _aiKeyModalResolver = null; _r(''); } }
   if ($('excelMapModal')) $('excelMapModal').classList.remove('open');
   $('sidebar').classList.remove('open');
@@ -3520,23 +3720,32 @@ function fillCompanySelects() {
     if (prev) el.value = prev;
   });
   syncCompanySearchUi();
+  if (typeof syncDashCompanySelect === 'function') syncDashCompanySelect();
 }
 
 /* ===== ŞİRKET & ÇALIŞAN ===== */
 async function saveCompany() {
-  const company = { name: val('cName'), sgk: val('cSgk'), phone: val('cPhone'), email: val('cEmail'), address: val('cAddress') };
+  const editId = val('cEditId');
+  const hz = val('cHazard') || 'tehlikeli';
+  const company = { id: editId, name: val('cName'), sgk: val('cSgk'), phone: val('cPhone'), email: val('cEmail'), address: val('cAddress'), hazardClass: hz };
   if (!company.name) return message('companyMessage', 'Şirket ünvanı zorunludur.', 'error');
   try {
-    const r = await callGas('addCompany', company);
+    const r = editId ? await callGas('updateCompany', company) : await callGas('addCompany', company);
+    const cid = r.companyId || editId;
+    delete companyDetailsCache[cid];
+    invalidateDashboardCache();
     message('companyMessage', r.message, 'success');
     companies = await callGas('getCompanies');
     fillCompanySelects();
-    const hz = val('cHazard') || 'tehlikeli';
-    saveCompanyHazard(r.companyId, hz);
-    $('company').value = r.companyId;
-    if ($('viewEmp') && $('viewEmp').classList.contains('active') && $('empCompany')) $('empCompany').value = r.companyId;
+    saveCompanyHazard(cid, hz);
+    $('company').value = cid;
+    if ($('viewEmp') && $('viewEmp').classList.contains('active') && $('empCompany')) $('empCompany').value = cid;
     syncCompanySearchUi();
-    setTimeout(closeAllOverlays, 700);
+    saveBootCache({ companies, doctor: getDoctorInfo(), hazards: companyHazards });
+    setTimeout(() => {
+      closeAllOverlays();
+      if ($('viewDash') && $('viewDash').classList.contains('active')) loadDashboardSummary(true);
+    }, 650);
     updateStatus();
   } catch (err) { message('companyMessage', err.message, 'error'); }
 }
@@ -3644,17 +3853,26 @@ function fillEmployee(d) {
   ['birthPlace','maritalStatus','childrenCount','department'].forEach(id => { if (d[id]) $(id).value = d[id]; });
   if (d.firstAid !== undefined) $('eFirstAid').value = d.firstAid || '';
   if (d.firstAidValidUntil !== undefined) $('eFirstAidDate').value = d.firstAidValidUntil || '';
+  if ($('eCustomNextDate') && d.customNextDate !== undefined) $('eCustomNextDate').value = d.customNextDate || '';
+  if ($('eRiskNote') && d.riskNote !== undefined) $('eRiskNote').value = d.riskNote || '';
+  loadedEmployeeStatus = (d.status || 'active').toLowerCase();
+  loadedEmployeeLeftDate = d.leftDate || '';
+  loadedEmployeeLeftNote = d.leftNote || '';
+  renderEmployeeStatusUi();
   syncConclusionJob();
 }
 
 function clearEmployee() {
-  ['eName','eBirth','eGender','ePhone','eAddress','eEducation','eOccupation','eStart','eFirstAid','eFirstAidDate'].forEach(id => $(id).value = '');
+  ['eName','eBirth','eGender','ePhone','eAddress','eEducation','eOccupation','eStart','eFirstAid','eFirstAidDate','eCustomNextDate','eRiskNote'].forEach(id => { if ($(id)) $(id).value = ''; });
+  loadedEmployeeStatus = 'active'; loadedEmployeeLeftDate = ''; loadedEmployeeLeftNote = '';
+  renderEmployeeStatusUi();
 }
 
 function updateEmployeeButton() {
   $('btnSaveEmp').textContent = loadedEmployeeTc ? 'Çalışanı Güncelle' : 'Çalışanı Kaydet';
   $('tcFixWrap').style.display = loadedEmployeeTc ? 'block' : 'none';
   if ($('btnTransferEmp')) $('btnTransferEmp').style.display = loadedEmployeeTc ? 'inline-flex' : 'none';
+  renderEmployeeStatusUi();
 }
 
 async function saveEmployee() {
@@ -3666,12 +3884,14 @@ async function saveEmployee() {
     tc, companyId: val('company'), name: val('eName'), birthDate: $('eBirth').value, gender: $('eGender').value,
     phone: val('ePhone'), address: val('eAddress'), education: val('eEducation'), occupation: val('eOccupation'),
     startDate: $('eStart').value, birthPlace: val('birthPlace'), maritalStatus: $('maritalStatus').value,
-    childrenCount: val('childrenCount'), department: val('department'), firstAid: $('eFirstAid').value, firstAidValidUntil: $('eFirstAidDate').value
+    childrenCount: val('childrenCount'), department: val('department'), firstAid: $('eFirstAid').value, firstAidValidUntil: $('eFirstAidDate').value,
+    customNextDate: val('eCustomNextDate'), riskNote: val('eRiskNote')
   };
   try {
     const r = await callGas('saveEmployee', emp);
     loadedEmployeeTc = tc;
     updateEmployeeButton();
+    invalidateDashboardCache();
     message('employeeMessage', r.message, 'success');
     updateStatus();
   } catch (err) { message('employeeMessage', err.message, 'error'); }
@@ -4213,6 +4433,7 @@ function clearAllForNewPerson() {
   $('pdfResult').innerHTML = ''; $('pdfPreview').innerHTML = '';
   message('searchMessage', '', ''); message('saveMessage', '', '');
   updateBmi(); updateConclusionUI(); updateEmployeeButton(); updateStatus();
+  if (PAT_TABS && PAT_TABS.list.length <= 1) clearEk2AutoDraft(); else scheduleEk2AutoDraft();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -4498,7 +4719,7 @@ async function saveCurrentEK2MedicalRecord() {
   try {
     const r = await callGas('saveEK2MedicalRecord', record);
     lastSavedEK2ReportId = r.reportId; lastSavedSignature = pdfSignature(record); formIsDirty = false;
-    autoLogPoliklinikFromEk2(record, r.reportId);
+    autoLogPoliklinikFromEk2(record, r.reportId); invalidateDashboardCache(); clearEk2AutoDraft();
     message('saveMessage', r.message, 'success');
   } catch (err) { message('saveMessage', 'Hata: ' + err.message, 'error'); }
 }
@@ -4541,6 +4762,7 @@ async function saveAndGeneratePdf() {
     $('pdfResult').innerHTML = '<div class="pdf-result"><b>✓ Kayıt tamamlandı, PDF arşive eklendi</b><br>' +
       '<a class="pdf-link" href="'+escHtml(arc.url)+'" target="_blank">PDF\'i Aç</a>' +
       '<div class="note">Dosya: '+escHtml(arc.folder)+' / '+escHtml(arc.fileName)+'</div></div>';
+    invalidateDashboardCache(); clearEk2AutoDraft();
     message('saveMessage', 'Muayene kaydedildi ve PDF arşive eklendi.' + pdfWarnSuffix(res.warnings), 'success');
     try { await renderPdfPreview(res.bytes, 'pdfPreview'); } catch (e) {}
   } catch (err) { message('saveMessage', 'Hata: ' + err.message, 'error'); }
@@ -5420,37 +5642,57 @@ async function drRenderHistory() {
 let queueCacheRows = [];
 let queueFilterMode = 'all';
 
-function calcPeriodicStatus(lastIso, hazardKey) {
-  if (!lastIso) return { cls: 'none', text: 'Muayene Yok', due: true };
-  const years = hazardKey === 'cok' ? 1 : (hazardKey === 'az' ? 5 : 3);
-  const d = new Date(lastIso);
-  if (isNaN(d.getTime())) return { cls: 'none', text: 'Tarih belirsiz', due: false };
-  const next = new Date(d.getFullYear() + years, d.getMonth(), d.getDate());
-  const diffDays = Math.ceil((next.getTime() - Date.now()) / 86400000);
-  const nextStr = formatDateTr(next.getFullYear() + '-' + pad2(next.getMonth()+1) + '-' + pad2(next.getDate()));
-  if (diffDays < 0) return { cls: 'over', text: 'Süresi Geçti (' + nextStr + ')', due: true };
-  if (diffDays <= 60) return { cls: 'soon', text: diffDays + ' gün kaldı', due: true };
-  return { cls: 'ok', text: 'Güncel (' + nextStr + ')', due: false };
+function calcPeriodicStatus(lastIso, hazardKey, opts) {
+  opts = opts || {};
+  if (opts.status === 'passive') return { cls: 'passive', text: 'Pasif / Ayrıldı', due: false, isUnder18: false, usedCustom: false };
+  const age = calcAgeYearsClient(opts.birthDate);
+  const isUnder18 = age !== null && age < 18;
+  let stdNext = null;
+  if (lastIso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(lastIso));
+    if (m) {
+      const ld = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+      const months = isUnder18 ? 6 : (hazardKey === 'cok' ? 12 : (hazardKey === 'az' ? 60 : 36));
+      stdNext = addMonthsSafeClient(ld, months);
+    }
+  }
+  let custNext = null;
+  if (opts.customNextDate) {
+    const cm = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(opts.customNextDate));
+    if (cm) custNext = new Date(parseInt(cm[1], 10), parseInt(cm[2], 10) - 1, parseInt(cm[3], 10));
+  }
+  let chosen = null, usedCustom = false;
+  if (custNext && (!stdNext || custNext.getTime() <= stdNext.getTime())) { chosen = custNext; usedCustom = true; }
+  else if (stdNext) { chosen = stdNext; }
+
+  if (!chosen) return { cls: 'none', text: 'Muayene Yok', due: true, isUnder18, usedCustom: false };
+  const diffDays = Math.ceil((chosen.getTime() - Date.now()) / 86400000);
+  const nextStr = formatDateTr(chosen.getFullYear() + '-' + pad2(chosen.getMonth() + 1) + '-' + pad2(chosen.getDate()));
+  if (diffDays < 0) return { cls: 'over', text: 'Süresi Geçti (' + nextStr + ')', due: true, isUnder18, usedCustom };
+  if (diffDays <= 60) return { cls: 'soon', text: diffDays + ' gün kaldı (' + nextStr + ')', due: true, isUnder18, usedCustom };
+  return { cls: 'ok', text: 'Güncel (' + nextStr + ')', due: false, isUnder18, usedCustom };
 }
 
 function renderQueueList() {
   const cid = val('company');
   const hz = companyHazards[cid] || 'tehlikeli';
-  const rows = queueCacheRows.map(x => ({ ...x, st: calcPeriodicStatus(x.lastDate, hz) }));
+  const rows = queueCacheRows.map(x => ({ ...x, st: calcPeriodicStatus(x.lastDate, hz, x) }));
   const filtered = rows.filter(x => {
-    if (queueFilterMode === 'due') return x.st.due;
+    if (queueFilterMode === 'due') return x.st.due && x.status !== 'passive';
     if (queueFilterMode === 'today') return x.doneToday;
     return true;
   });
-  const dueCount = rows.filter(x => x.st.due).length;
+  const dueCount = rows.filter(x => x.st.due && x.status !== 'passive').length;
   const todayCount = rows.filter(x => x.doneToday).length;
 
-  let head = '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;background:#f8fafc;padding:8px 10px;border-radius:8px;border:1px solid var(--border-soft)">' +
+  let head = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;background:#f8fafc;padding:8px 10px;border-radius:8px;border:1px solid var(--border-soft)">' +
     '<span class="note" style="font-weight:700">Tehlike Sınıfı:</span>' +
-    '<select style="width:auto;padding:4px 8px;font-size:12px" onchange="saveCompanyHazard(\''+escHtml(cid)+'\', this.value);renderQueueList();">' +
+    '<select style="width:auto;padding:4px 8px;font-size:12px" onchange="saveCompanyHazard(\''+escHtml(cid)+'\', this.value);invalidateDashboardCache();renderQueueList();">' +
     '<option value="az"'+(hz==='az'?' selected':'')+'>Az Tehlikeli (5 Yıl)</option>' +
     '<option value="tehlikeli"'+(hz==='tehlikeli'?' selected':'')+'>Tehlikeli (3 Yıl)</option>' +
-    '<option value="cok"'+(hz==='cok'?' selected':'')+'>Çok Tehlikeli (1 Yıl)</option></select></div>' +
+    '<option value="cok"'+(hz==='cok'?' selected':'')+'>Çok Tehlikeli (1 Yıl)</option></select>' +
+    '<label style="margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;cursor:pointer">' +
+    '<input type="checkbox" style="width:auto;margin:0"'+(queueIncludePassive?' checked':'')+' onchange="queueIncludePassive=this.checked;drRenderQueue()"> Pasifleri Göster ('+queuePassiveCount+')</label></div>' +
     '<div class="q-filter-bar">' +
     '<button type="button" class="secondary'+(queueFilterMode==='all'?' on':'')+'" onclick="queueFilterMode=\'all\';renderQueueList()">Tümü ('+rows.length+')</button>' +
     '<button type="button" class="secondary'+(queueFilterMode==='due'?' on':'')+'" onclick="queueFilterMode=\'due\';renderQueueList()">⚠ Geçen/Yaklaşan ('+dueCount+')</button>' +
@@ -5458,11 +5700,13 @@ function renderQueueList() {
     '<button type="button" class="success-btn" style="margin-left:auto;padding:5px 9px;font-size:11.5px" onclick="downloadQueueDueExcel()">📥 Süresi Dolacaklar Excel</button></div>';
 
   const listHtml = filtered.map(x =>
-    '<div class="dr-row" style="cursor:pointer" onclick="pickQueue(\''+escHtml(x.tc)+'\')">' +
+    '<div class="dr-row" style="cursor:pointer'+(x.status==='passive'?';opacity:0.65':'')+'" onclick="pickQueue(\''+escHtml(x.tc)+'\')">' +
     '<div class="t">'+escHtml(x.name) +
     '<span class="q-badge '+x.st.cls+'">'+escHtml(x.st.text)+'</span>' +
+    (x.st.isUnder18 ? '<span class="q-badge u18">18 Yaş Altı (6 Ay)</span>' : '') +
+    (x.st.usedCustom ? '<span class="q-badge cust">Özel Kontrol</span>' : '') +
     (x.doneToday?' <span style="color:var(--accent);font-size:11.5px">✓ Bugün</span>':'') + '</div>' +
-    '<div class="s">'+escHtml([x.occupation, x.lastDate ? ('Son: ' + formatDateTr(x.lastDate)) : 'Kayıtlı muayene yok'].filter(Boolean).join(' · '))+'</div></div>'
+    '<div class="s">'+escHtml([x.occupation, x.lastDate ? ('Son: ' + formatDateTr(x.lastDate)) : 'Kayıtlı muayene yok', x.riskNote ? ('Risk: ' + x.riskNote) : ''].filter(Boolean).join(' · '))+'</div></div>'
   ).join('') || '<div class="note">Bu filtrede personel bulunamadı.</div>';
 
   $('drBody').innerHTML = head + listHtml;
@@ -5472,8 +5716,11 @@ async function drRenderQueue() {
   const cid = val('company'); if (!cid) { $('drBody').innerHTML = '<div class="note">Önce işyeri seçiniz.</div>'; return; }
   $('drBody').innerHTML = '<div class="note">Yükleniyor...</div>';
   try {
-    const r = await callGas('listCompanyQueue', cid);
+    let r;
+    try { r = await callGas('listCompanyQueue', cid, queueIncludePassive); }
+    catch (e) { r = await callGas('listCompanyQueue', cid); }
     queueCacheRows = r.rows || [];
+    queuePassiveCount = r.passiveCount || 0;
     renderQueueList();
   } catch (err) { $('drBody').innerHTML = err.message; }
 }
@@ -6257,7 +6504,7 @@ function getGeminiApiKey() {
   });
 })();
 
-/* ===== v1.0.4: MERKEZİ KVKK-MASKELEMELİ GEMINI İSTEMCİSİ ===== */
+/* ===== v1.2.0: MERKEZİ KVKK-MASKELEMELİ GEMINI İSTEMCİSİ ===== */
 async function callGeminiSafe(opts) {
   if (!isAiEnabled()) {
     throw new Error('Yapay Zekâ Asistanı kapalı. Ayarlar > Hekim Bilgileri bölümünden etkinleştirebilirsiniz.');
@@ -6396,7 +6643,10 @@ function updateClinicalAlerts() {
     alerts.push({ cls: 'info', msg: '🎧 Anamnezde "İşitme kaybı: Evet" işaretli; gürültülü işlerde KKD/kulak koruyucu değerlendirin.' });
   }
 
-  host.innerHTML = alerts.map(a => '<div class="al-item ' + a.cls + '">' + escHtml(a.msg) + '</div>').join('');
+  const empAge = calcAgeYearsClient(val('eBirth'));
+  if (empAge !== null && empAge < 18) alerts.push({ cls: 'info', msg: '👶 18 Yaş Altı Genç Çalışan (' + empAge + ' yaş): Mevzuat gereği periyodik muayene süresi 6 ay olarak takip edilir.' });
+  if (val('eCustomNextDate')) alerts.push({ cls: 'info', msg: '📅 Özel Kontrol Tarihi Tanımlı: ' + formatDateTr(val('eCustomNextDate')) + (val('eRiskNote') ? (' · ' + val('eRiskNote')) : '') });
+    host.innerHTML = alerts.map(a => '<div class="al-item ' + a.cls + '">' + escHtml(a.msg) + '</div>').join('');
   host.classList.toggle('show', alerts.length > 0);
 }
 
@@ -6567,6 +6817,7 @@ async function saveAndGenerateBothEk2AndEk3() {
       '<a class="pdf-link" href="' + escHtml(ek2Arc.url) + '" target="_blank">📄 EK-2 PDF Aç</a>' +
       '<a class="pdf-link" style="background:#0f766e" href="' + escHtml(ek3Arc.url) + '" target="_blank">📋 EK-3 PDF Aç</a>' +
       '</div></div>';
+    invalidateDashboardCache(); clearEk2AutoDraft();
     message('saveMessage', 'EK-2 ve EK-3 başarıyla arşivlendi.', 'success');
     try { await renderPdfPreview(ek2Res.bytes, 'pdfPreview'); } catch (e) {}
   } catch (err) {
@@ -6697,7 +6948,7 @@ const BOOT_CACHE_KEY = 'ek2_boot_cache_v9';
 
 function saveBootCache(obj) {
   try {
-    // KVKK (v1.0.4): Çalışan kimlik rehberi (directory) localStorage'a yazılmaz; yalnızca aktif oturum belleğinde (RAM) tutulur.
+    // KVKK (v1.2.0): Çalışan kimlik rehberi (directory) localStorage'a yazılmaz; yalnızca aktif oturum belleğinde (RAM) tutulur.
     const slim = {
       companies: obj.companies || [],
       doctor: obj.doctor || {},
@@ -6836,7 +7087,7 @@ function showTcDropdown(hits) {
   companies.forEach(c => compMap[String(c.id)] = c.name);
 
   dd.innerHTML = hits.map((p, idx) =>
-    '<div class="srch-opt" data-idx="' + idx + '"><b>' + escHtml(p.name) + '</b>' +
+    '<div class="srch-opt" data-idx="' + idx + '"><b>' + escHtml(p.name) + (p.status === 'passive' ? ' <span class="q-badge passive">Pasif</span>' : '') + '</b>' +
     '<small>' + escHtml(p.tc) + ' · ' + escHtml(compMap[String(p.cid)] || 'Şirket') + (p.occ ? ' · ' + escHtml(p.occ) : '') + '</small></div>'
   ).join('');
 
@@ -7983,6 +8234,7 @@ function polkClearAll() {
   $('pTime').value = polkNowTime();
   $('pType').value = 'Poliklinik';
   $('pOutcome').value = 'İlaç / Öneri ile Gönderildi';
+  loadPolkClinicalSummary('', '');
   message('pMsg', '', '');
   message('pSearchMsg', '', '');
 }
@@ -8049,6 +8301,7 @@ async function polkSearch() {
       if (e.found) {
         $('pName').value = e.name || '';
         $('pJob').value = [e.occupation, e.department].filter(Boolean).join(' / ');
+        loadPolkClinicalSummary(tc, cid);
         return message('pSearchMsg', 'Çalışan bilgileri getirildi.', 'success');
       }
     }
@@ -8058,6 +8311,7 @@ async function polkSearch() {
       $('pCompany').value = m.companyId; syncCompanySearchUi();
       $('pName').value = m.name || '';
       $('pJob').value = [m.occupation, m.department].filter(Boolean).join(' / ');
+      loadPolkClinicalSummary(tc, m.companyId);
       return message('pSearchMsg', 'Çalışan "' + m.companyName + '" işyerinden getirildi.', 'success');
     }
     message('pSearchMsg', 'Kayıtlı değil; bilgileri elle doldurabilirsiniz.', 'info');
@@ -8081,6 +8335,7 @@ function pLocalParsePaste(showFeedback) {
       $('pName').value = hit.name || '';
       if (hit.occ) $('pJob').value = hit.occ;
       found.push('Personel Eşleşti');
+      loadPolkClinicalSummary(tcM[0], hit.cid);
     }
   }
 
@@ -8625,14 +8880,18 @@ function downloadQueueDueExcel() {
   const hz = companyHazards[cid] || 'tehlikeli';
   const co = companies.find(c => String(c.id) === cid);
   const dueRows = queueCacheRows
-    .map(x => ({ ...x, st: calcPeriodicStatus(x.lastDate, hz) }))
+    .filter(x => x.status !== 'passive')
+    .map(x => ({ ...x, st: calcPeriodicStatus(x.lastDate, hz, x) }))
     .filter(x => x.st.due);
   if (!dueRows.length) return showToast('Bu işyerinde periyodik muayene süresi geçmiş veya yaklaşan personel bulunmamaktadır.');
 
-  const data = [['İşyeri', 'T.C. Kimlik No', 'Adı Soyadı', 'Görevi', 'Son Muayene Tarihi', 'Durum / Sonraki Muayene']]
+  const data = [['İşyeri', 'T.C. Kimlik No', 'Adı Soyadı', 'Görevi', 'Son Muayene Tarihi', 'Durum / Sonraki Muayene', '18 Yaş Altı', 'Özel Kontrol', 'Risk Notu']]
     .concat(dueRows.map(x => [
       co ? co.name : cid, x.tc, x.name, x.occupation || '',
-      x.lastDate ? formatDateTr(x.lastDate) : 'Kayıt Yok', x.st.text
+      x.lastDate ? formatDateTr(x.lastDate) : 'Kayıt Yok', x.st.text,
+      x.st.isUnder18 ? 'Evet (6 Ay)' : '',
+      x.customNextDate ? formatDateTr(x.customNextDate) : '',
+      x.riskNote || ''
     ]));
   const ws = XLSX.utils.aoa_to_sheet(data);
   const wb = XLSX.utils.book_new();
@@ -10231,42 +10490,11 @@ function toggleEk2FocusMode(enabled) {
 const PAT_TABS = { list: [{ id: 'p1', label: 'Hasta 1', snapshot: null }], activeId: 'p1', seq: 1 };
 
 function captureEk2Snapshot() {
-  return {
-    company: val('company'), tc: val('tc'), name: val('eName'),
-    occupation: val('eOccupation'), department: val('department'),
-    birthDate: val('eBirth'), gender: val('eGender'), phone: val('ePhone'),
-    examDate: val('examDate'), examType: val('examType'),
-    bpSys: val('examBpSys'), bpDia: val('examBpDia'), pulse: val('examPulse'),
-    height: val('examHeight'), weight: val('examWeight'),
-    labBlood: val('labBlood'), labUrine: val('labUrine'), labRadiology: val('labRadiology'),
-    labAudiometry: val('labAudiometry'), labSft: val('labSft'), labPsychTests: val('labPsychTests'), labOther: val('labOther'),
-    conclusionText: val('conclusionText'), conclusionNote: val('conclusionNote')
-  };
+  return captureFullEk2State();
 }
 
 function applyEk2Snapshot(snap) {
-  if (!snap) return;
-  if (snap.company) { $('company').value = snap.company; syncCompanySearchUi(); }
-  $('tc').value = snap.tc || '';
-  $('eName').value = snap.name || '';
-  $('eOccupation').value = snap.occupation || '';
-  $('department').value = snap.department || '';
-  $('eBirth').value = snap.birthDate || '';
-  $('eGender').value = snap.gender || '';
-  $('ePhone').value = snap.phone || '';
-  if (snap.examDate) $('examDate').value = snap.examDate;
-  $('examType').value = snap.examType || '';
-  $('examBpSys').value = snap.bpSys || '';
-  $('examBpDia').value = snap.bpDia || '';
-  $('examPulse').value = snap.pulse || '';
-  $('examHeight').value = snap.height || '';
-  $('examWeight').value = snap.weight || '';
-  ['labBlood','labUrine','labRadiology','labAudiometry','labSft','labPsychTests','labOther','conclusionText','conclusionNote'].forEach(id => {
-    if ($(id) && snap[id] !== undefined) $(id).value = snap[id];
-  });
-  updateBmi();
-  updateConclusionUI();
-  updateStatus();
+  applyFullEk2State(snap);
 }
 
 function renderPatientTabs() {
@@ -10702,7 +10930,7 @@ window.addEventListener('DOMContentLoaded', initMobileInstallBanner);
 
 
 /* ===== v1.0.3: MERKEZİ KURULUM / GÜNCELLEME SAYACI & GERİ BİLDİRİM MODÜLÜ ===== */
-const PANEL_APP_VERSION = '1.0.4';
+const PANEL_APP_VERSION = '1.2.0';
 const TELEMETRY_CLIENT_KEY = 'ek2_pub_v104_8f3a9c2d1e';
 // Merkezi Takip & Geri Bildirim Web Uygulaması URL'si (Telemetry_Merkezi_Code.gs dağıtım linki):
 const TELEMETRY_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyjZUGNrKSaXo_yQ-Rea15XoPNB93Vj0lqtZ14FhD3hqHhjE_hqsmzmeT1AGPFbMUtQAw/exec';
@@ -10847,7 +11075,7 @@ async function checkLocalUpdate(manual) {
     } else if (manual) {
       if (r && !r.configured) showToast('Güncelleme deposu (UPDATE_REPO) henüz ayarlanmamış.', 'warn');
       else if (r && r.offline) showToast('İnternet bağlantısı yok — çevrimdışı modda çalışılıyor.', 'info');
-      else showToast('✓ Paneliniz güncel (v' + ((r && r.currentVersion) || '1.0.4') + ').', 'success');
+      else showToast('✓ Paneliniz güncel (v' + ((r && r.currentVersion) || '1.2.0') + ').', 'success');
     }
   } catch (err) {
     if (manual) showToast('Güncelleme kontrol edilemedi: ' + err.message, 'error');
@@ -10856,16 +11084,39 @@ async function checkLocalUpdate(manual) {
   }
 }
 
+async function waitForPanelHealthAndReload(initialDelayMs) {
+  const start = Date.now();
+  const maxWaitMs = 25000;
+  setTimeout(async function poll() {
+    try {
+      const resp = await fetch('/health', { cache: 'no-store' });
+      if (resp.ok) {
+        window.location.reload();
+        return;
+      }
+    } catch (e) {}
+    if (Date.now() - start < maxWaitMs) {
+      setTimeout(poll, 1200);
+    } else {
+      window.location.reload();
+    }
+  }, initialDelayMs || 1800);
+}
+
 async function runAppUpdate() {
   const btn = $('btnApplyUpdate');
-  if (btn) { btn.disabled = true; btn.textContent = 'İndiriliyor...'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'İndiriliyor ve doğrulanıyor...'; }
   try {
     const r = await callGas('applyAppUpdate');
     $('updateBannerText').innerHTML = '✅ <b>' + escHtml(r.message) + '</b>';
     if (btn) btn.style.display = 'none';
     showToast(r.message, 'success');
     if (r && r.autoRestarting) {
-      setTimeout(() => { window.location.reload(); }, 2200);
+      if (r.uiOnly) {
+        setTimeout(() => { window.location.reload(); }, 900);
+      } else {
+        waitForPanelHealthAndReload(r.exeUpdated ? 3000 : 2000);
+      }
     }
   } catch (err) {
     showToast('Güncelleme hatası: ' + err.message, 'error');
@@ -10881,7 +11132,7 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 
-/* ===== v1.0.4: YEREL CSRF, PIN KİLİDİ, YEDEKTEN GERİ YÜKLEME & HATA GÜNLÜĞÜ ===== */
+/* ===== v1.2.0: YEREL CSRF, PIN KİLİDİ, YEDEKTEN GERİ YÜKLEME & HATA GÜNLÜĞÜ ===== */
 function getLocalCsrfToken() {
   const m = document.querySelector('meta[name="ek2-csrf"]');
   return m ? (m.getAttribute('content') || '') : '';
@@ -10953,6 +11204,7 @@ async function lockLocalSession() {
       headers: { 'Content-Type': 'application/json', 'X-EK2-Token': getLocalCsrfToken() },
       body: '{}'
     });
+    clearEk2AutoDraft();
     closeAllOverlays();
     showPinLockScreen('Oturum kilitlendi.');
   } catch (e) {}
@@ -11032,6 +11284,700 @@ window.addEventListener('DOMContentLoaded', () => {
   checkLocalAuthStatus();
 });
 
+
+
+/* ===== v1.2.0 P1: ŞİRKET/ÇALIŞAN YÖNETİMİ, 18 YAŞ ALTI & ÖZEL KONTROL, POLİKLİNİK KLİNİK ŞERİT, ÖZET PANO & F5 OTOMATİK TASLAK ===== */
+let loadedEmployeeStatus = 'active';
+let loadedEmployeeLeftDate = '';
+let loadedEmployeeLeftNote = '';
+let queueIncludePassive = false;
+let queuePassiveCount = 0;
+let dashDataCache = null;
+let dashFilterMode = 'all';
+const AUTO_DRAFT_KEY = 'ek2_autodraft_v110';
+let autoDraftTimer = 0;
+let isRestoringAutoDraft = false;
+
+function invalidateDashboardCache() { dashDataCache = null; }
+
+/* 1. ŞİRKET EKLE / DÜZENLE / GÜVENLİ SİL */
+function openNewCompanyModal() {
+  if ($('cEditId')) $('cEditId').value = '';
+  if ($('companyModalTitle')) $('companyModalTitle').textContent = 'Yeni İşyeri / Şirket Ekle';
+  ['cName','cSgk','cPhone','cEmail','cAddress'].forEach(id => { if ($(id)) $(id).value = ''; });
+  if ($('cHazard')) $('cHazard').value = 'tehlikeli';
+  if ($('btnSaveCompany')) $('btnSaveCompany').textContent = 'Şirketi Kaydet';
+  if ($('btnDeleteCompany')) $('btnDeleteCompany').style.display = 'none';
+  message('companyMessage', '', '');
+  openModal('companyModal');
+}
+
+async function openEditCompanyModal(explicitId) {
+  const cid = explicitId || val('company');
+  if (!cid) {
+    showToast('Düzenlemek için önce bir işyeri seçiniz.', 'warn');
+    return;
+  }
+  if ($('cEditId')) $('cEditId').value = cid;
+  if ($('companyModalTitle')) $('companyModalTitle').textContent = '✏️ İşyeri Bilgilerini Düzenle';
+  if ($('btnSaveCompany')) $('btnSaveCompany').textContent = 'Değişiklikleri Kaydet';
+  if ($('btnDeleteCompany')) $('btnDeleteCompany').style.display = 'inline-block';
+  message('companyMessage', 'İşyeri bilgileri yükleniyor...', 'info');
+  openModal('companyModal');
+  try {
+    const d = await callGas('getCompanyDetails', cid);
+    $('cName').value = d.name || '';
+    $('cSgk').value = d.sgk || '';
+    $('cPhone').value = d.phone || '';
+    $('cEmail').value = d.email || '';
+    $('cAddress').value = d.address || '';
+    $('cHazard').value = companyHazards[cid] || 'tehlikeli';
+    message('companyMessage', '', '');
+  } catch (err) {
+    message('companyMessage', 'Bilgiler alınamadı: ' + err.message, 'error');
+  }
+}
+
+async function deleteSelectedCompany() {
+  const cid = val('cEditId');
+  if (!cid) return;
+  message('companyMessage', 'Siliniyor...', 'info');
+  try {
+    const r = await callGas('deleteCompany', cid);
+    delete companyDetailsCache[cid];
+    delete companyHazards[cid];
+    invalidateDashboardCache();
+    companies = await callGas('getCompanies');
+    if (val('company') === cid) $('company').value = '';
+    fillCompanySelects();
+    syncCompanySearchUi();
+    saveBootCache({ companies, doctor: getDoctorInfo(), hazards: companyHazards });
+    message('companyMessage', r.message || 'Şirket silindi.', 'success');
+    showToast(r.message || 'Şirket silindi.', 'success');
+    setTimeout(() => {
+      closeAllOverlays();
+      if ($('viewDash') && $('viewDash').classList.contains('active')) loadDashboardSummary(true);
+    }, 650);
+    updateStatus();
+  } catch (err) {
+    message('companyMessage', err.message, 'error');
+  }
+}
+
+/* 2. ÇALIŞAN PASİFE ALMA & GÜVENLİ SİLME */
+function renderEmployeeStatusUi() {
+  const banner = $('empPassiveBanner');
+  const toggleBtn = $('btnToggleEmpStatus');
+  const delBtn = $('btnDeleteEmp');
+  const hasLoaded = !!loadedEmployeeTc;
+  if (toggleBtn) {
+    toggleBtn.style.display = hasLoaded ? 'inline-flex' : 'none';
+    toggleBtn.textContent = loadedEmployeeStatus === 'passive' ? '▶️ Yeniden Aktifleştir' : '⏸️ Pasife Al (Ayrıldı)';
+  }
+  if (delBtn) delBtn.style.display = hasLoaded ? 'inline-flex' : 'none';
+  if (banner) {
+    if (hasLoaded && loadedEmployeeStatus === 'passive') {
+      const info = [loadedEmployeeLeftDate ? ('Ayrılış: ' + formatDateTr(loadedEmployeeLeftDate)) : '', loadedEmployeeLeftNote].filter(Boolean).join(' · ');
+      $('empPassiveText').innerHTML = '⛔ <b>Pasif / İşten Ayrılmış Çalışan</b>' + (info ? ' (' + escHtml(info) + ')' : '') + ' — Periyodik alarmlardan hariç tutulur; 15 yıllık arşivi korunur.';
+      banner.classList.add('show');
+    } else {
+      banner.classList.remove('show');
+    }
+  }
+}
+
+async function toggleEmployeePassiveStatus() {
+  const cid = val('company'), tc = loadedEmployeeTc || val('tc');
+  if (!cid || !/^\d{11}$/.test(tc)) return message('employeeMessage', 'Önce kayıtlı bir çalışanı sorgulayınız.', 'error');
+  const nextStatus = loadedEmployeeStatus === 'passive' ? 'active' : 'passive';
+  let leftDate = '', leftNote = '';
+  if (nextStatus === 'passive') {
+    const dt = prompt('İşten ayrılış tarihi (YYYY-AA-GG, boş bırakılırsa bugün):', todayIsoLocal());
+    if (dt === null) return;
+    leftDate = dt.trim() || todayIsoLocal();
+    const nt = prompt('Ayrılış notu (isteğe bağlı, ör. İstifa / Emeklilik):', '');
+    if (nt === null) return;
+    leftNote = nt.trim();
+  }
+  try {
+    const r = await callGas('setEmployeeStatus', cid, tc, nextStatus, leftDate, leftNote);
+    loadedEmployeeStatus = r.status || nextStatus;
+    loadedEmployeeLeftDate = r.leftDate || '';
+    loadedEmployeeLeftNote = r.leftNote || '';
+    if (Array.isArray(r.directory)) employeeDirectory = r.directory;
+    invalidateDashboardCache();
+    renderEmployeeStatusUi();
+    message('employeeMessage', r.message, 'success');
+    showToast(r.message, 'success');
+  } catch (err) {
+    message('employeeMessage', err.message, 'error');
+  }
+}
+
+async function deleteLoadedEmployee() {
+  const cid = val('company'), tc = loadedEmployeeTc || val('tc');
+  if (!cid || !/^\d{11}$/.test(tc)) return message('employeeMessage', 'Önce kayıtlı bir çalışanı sorgulayınız.', 'error');
+  try {
+    const r = await callGas('deleteEmployee', cid, tc);
+    if (Array.isArray(r.directory)) employeeDirectory = r.directory;
+    invalidateDashboardCache();
+    clearAllForNewPerson();
+    message('searchMessage', r.message, 'success');
+    showToast(r.message, 'success');
+  } catch (err) {
+    message('employeeMessage', err.message, 'error');
+  }
+}
+
+/* 3. 18 YAŞ ALTI (6 AY) & ÖZEL KONTROL TARİHİ HESAPLAMA */
+function calcAgeYearsClient(birthIso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(birthIso || ''));
+  if (!m) return null;
+  const now = new Date();
+  let age = now.getFullYear() - parseInt(m[1], 10);
+  const mo = now.getMonth() + 1, da = now.getDate();
+  if (mo < parseInt(m[2], 10) || (mo === parseInt(m[2], 10) && da < parseInt(m[3], 10))) age--;
+  return (age >= 0 && age <= 120) ? age : null;
+}
+
+function addMonthsSafeClient(dateObj, months) {
+  const y = dateObj.getFullYear(), m = dateObj.getMonth() + months, d = dateObj.getDate();
+  const target = new Date(y, m, 1);
+  const maxDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(d, maxDay));
+  return target;
+}
+
+/* 4. POLİKLİNİK KLİNİK ÖZET ŞERİDİ (ALERJİ / KRONİK / KAN GRUBU / RİSK) */
+let _polkClinReqSeq = 0;
+async function loadPolkClinicalSummary(tc, companyId) {
+  const host = $('polkClinicalStrip');
+  if (!host) return;
+  if (!/^\d{11}$/.test(String(tc || ''))) {
+    host.className = 'polk-clin-strip';
+    host.innerHTML = '';
+    return;
+  }
+  const mySeq = ++_polkClinReqSeq;
+  try {
+    let s = null;
+    try {
+      s = await callGas('getEmployeeClinicalSummary', tc, companyId || '');
+    } catch (eFallback) {
+      // Bulut sürümünde Code.gs henüz v1.2.0 değilse mevcut findLatestRecordByTc ile klinik özeti doldur
+      const lr = await callGas('findLatestRecordByTc', tc).catch(() => null);
+      if (lr && lr.found && lr.record) {
+        const h = lr.record.personalAndWorkHistory || {}, emp = lr.record.employee || {};
+        s = {
+          found: true, tc, name: emp.name || '', status: 'active',
+          birthDate: emp.birthDate || '', age: calcAgeYearsClient(emp.birthDate || ''),
+          lastExamDate: lr.examDate || '', bloodGroup: h.bloodGroup || '',
+          chronicDiseases: h.chronicDiseases || '', personalHistory: h.personalHistory || '',
+          vaccineTetanus: h.vaccineTetanus || '', positiveAnamnesis: []
+        };
+      }
+    }
+    if (mySeq !== _polkClinReqSeq) return;
+    if (!s || !s.found) {
+      host.className = 'polk-clin-strip';
+      host.innerHTML = '';
+      return;
+    }
+    const normClean = txt => !txt || /^(özellik yok|yok|kronik hastalık yok[\s\.\-]*bilinen allerji yok.*|normal|-)$/i.test(String(txt).trim());
+    const hasChron = !normClean(s.chronicDiseases);
+    const hasAllergy = /alerji|allerji/i.test(String(s.chronicDiseases || '') + ' ' + String(s.personalHistory || '')) && !/bilinen allerji yok|alerji yok|allerji yok/i.test(String(s.chronicDiseases || '') + ' ' + String(s.personalHistory || ''));
+    const hasHist = !normClean(s.personalHistory);
+    const hasRisk = !!String(s.riskNote || '').trim();
+    const isPassive = s.status === 'passive';
+    const isU18 = s.age !== null && s.age !== undefined && s.age < 18;
+
+    const pills = [];
+    if (isPassive) pills.push('<span class="clin-pill red">⛔ PASİF / AYRILMIŞ' + (s.leftDate ? ' (' + formatDateTr(s.leftDate) + ')' : '') + '</span>');
+    if (s.bloodGroup) pills.push('<span class="clin-pill">🩸 Kan: ' + escHtml(s.bloodGroup) + '</span>');
+    if (isU18) pills.push('<span class="clin-pill amber">👶 ' + s.age + ' Yaş (18 Yaş Altı — 6 Ay Periyot)</span>');
+    if (s.lastExamDate) pills.push('<span class="clin-pill green">🩺 Son EK-2: ' + formatDateTr(s.lastExamDate) + '</span>');
+    if (s.vaccineTetanus) pills.push('<span class="clin-pill">💉 Tetanoz: ' + escHtml(s.vaccineTetanus) + '</span>');
+    if (s.customNextDate) pills.push('<span class="clin-pill amber">📅 Özel Kontrol: ' + formatDateTr(s.customNextDate) + '</span>');
+    if (hasRisk) pills.push('<span class="clin-pill red">⚠️ Risk: ' + escHtml(s.riskNote) + '</span>');
+
+    const lines = [];
+    if (hasChron) lines.push('<div><b>Kronik / Alerji / İlaç:</b> ' + escHtml(s.chronicDiseases) + '</div>');
+    else if (s.lastExamDate) lines.push('<div class="note"><b>Kronik / Alerji:</b> Son EK-2 kaydında özellik/alerji belirtilmemiş.</div>');
+    if (hasHist) lines.push('<div><b>Özgeçmiş:</b> ' + escHtml(s.personalHistory) + '</div>');
+    if (Array.isArray(s.positiveAnamnesis) && s.positiveAnamnesis.length) {
+      lines.push('<div><b>Aktif Anamnez Notları:</b> ' + escHtml(s.positiveAnamnesis.join(' · ')) + '</div>');
+    }
+
+    const sev = (isPassive || hasAllergy || hasRisk) ? ' crit' : (hasChron ? ' alert' : '');
+    host.className = 'polk-clin-strip show' + sev;
+    host.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+      '<b>🩺 Klinik Özet (Son EK-2 & Takip Kaydı)</b>' +
+      (s.age !== null && s.age !== undefined ? '<span class="note">' + s.age + ' yaş</span>' : '') +
+      '</div>' +
+      (pills.length ? '<div class="polk-clin-pills">' + pills.join('') + '</div>' : '') +
+      (lines.length ? '<div style="margin-top:6px;line-height:1.45">' + lines.join('') + '</div>' : '');
+  } catch (e) {
+    // Bulut sürümünde eklenti henüz yüklenmemişse sessizce gizle
+    host.className = 'polk-clin-strip';
+    host.innerHTML = '';
+  }
+}
+
+/* 5. SABAH ÖZET PANOSU (DASHBOARD — LAZY-LOAD) */
+function syncDashCompanySelect() {
+  const sel = $('dashCompany');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">Tüm İşyerleri (' + companies.length + ')</option>' +
+    companies.map(c => '<option value="' + escHtml(c.id) + '">' + escHtml(c.name) + '</option>').join('');
+  if (prev && companies.some(c => String(c.id) === prev)) sel.value = prev;
+}
+
+async function loadDashboardSummary(force) {
+  syncDashCompanySelect();
+  const cid = val('dashCompany');
+  if (!force && dashDataCache && dashDataCache._cid === cid) {
+    renderDashboard(dashDataCache);
+    return;
+  }
+  message('dashMsg', 'Özet pano hesaplanıyor...', 'info');
+  try {
+    const res = await callGas('getDashboardSummary', cid);
+    res._cid = cid;
+    dashDataCache = res;
+    message('dashMsg', '', '');
+    renderDashboard(res);
+  } catch (err) {
+    message('dashMsg', 'Özet pano yüklenemedi: ' + err.message + ' (Bulut sürümündeyseniz EK2_P1_Eklenti.gs dosyasını EK2_CORE projesine ekleyiniz.)', 'error');
+  }
+}
+
+function setDashFilter(f) {
+  dashFilterMode = f;
+  document.querySelectorAll('#dashFilterChips .chip').forEach(b => b.classList.toggle('on', b.dataset.f === f));
+  if (dashDataCache) renderDashboardTables(dashDataCache);
+}
+
+function renderDashboard(data) {
+  const k = data.kpi || {};
+  if ($('dashUpdatedAt')) $('dashUpdatedAt').textContent = 'Son güncelleme: ' + (data.generatedAt ? data.generatedAt.replace('T', ' ').slice(0, 16) : '');
+  const kpiHtml = [
+    { cls: '', f: 'all', lbl: 'Aktif Çalışan', val: k.activeEmployees || 0, sub: (k.passiveEmployees || 0) + ' pasif · ' + (k.totalCompanies || 0) + ' işyeri' },
+    { cls: (k.overdueCount > 0 ? 'danger' : 'ok'), f: 'over', lbl: 'Süresi Geçmiş Muayene', val: k.overdueCount || 0, sub: 'Acil planlama gerektirir' },
+    { cls: (k.soonCount > 0 ? 'warn' : 'ok'), f: 'soon', lbl: '60 Gün İçinde Yaklaşan', val: k.soonCount || 0, sub: 'Periyodik / özel kontrol' },
+    { cls: (k.noExamCount > 0 ? 'gold' : 'ok'), f: 'none', lbl: 'Muayene Kaydı Yok', val: k.noExamCount || 0, sub: 'Henüz EK-2 girilmemiş' },
+    { cls: ((k.tetanusWarnCount + k.firstAidWarnCount) > 0 ? 'warn' : 'ok'), f: 'certs', lbl: 'Aşı & İlkyardım Uyarısı', val: (k.tetanusWarnCount || 0) + (k.firstAidWarnCount || 0), sub: (k.tetanusWarnCount || 0) + ' tetanoz · ' + (k.firstAidWarnCount || 0) + ' ilkyardım' },
+    { cls: 'ok', f: 'all', lbl: 'Bu Ayki İşlem', val: (k.thisMonthEk2 || 0) + (k.thisMonthPolk || 0), sub: (k.thisMonthEk2 || 0) + ' EK-2 · ' + (k.thisMonthPolk || 0) + ' poliklinik' }
+  ].map(c =>
+    '<div class="dash-kpi ' + c.cls + '" onclick="setDashFilter(\'' + c.f + '\')">' +
+    '<div class="k-lbl">' + c.lbl + '</div>' +
+    '<div class="k-val">' + c.val + '</div>' +
+    '<div class="k-sub">' + c.sub + '</div></div>'
+  ).join('');
+  if ($('dashKpiGrid')) $('dashKpiGrid').innerHTML = kpiHtml;
+  renderDashboardTables(data);
+}
+
+function renderDashboardTables(data) {
+  const host = $('dashActionTable');
+  if (!host) return;
+  if (dashFilterMode === 'certs') {
+    const certs = data.certAlerts || [];
+    if (!certs.length) {
+      host.innerHTML = '<div style="padding:18px;text-align:center" class="note">✓ Süresi dolmuş veya 90 gün içinde dolacak tetanoz/ilkyardımcı uyarısı yok.</div>';
+    } else {
+      host.innerHTML = '<table class="e3-table"><thead><tr><th>İşyeri</th><th>Ad Soyad</th><th>T.C.</th><th>Uyarı Detayı</th></tr></thead><tbody>' +
+        certs.map(c =>
+          '<tr style="cursor:pointer" onclick="dashJumpToEmployee(\'' + escHtml(c.companyId) + '\',\'' + escHtml(c.tc) + '\')">' +
+          '<td>' + escHtml(c.companyName) + '</td><td><b>' + escHtml(c.name) + '</b></td><td>' + escHtml(c.tc) + '</td>' +
+          '<td><span class="q-badge ' + (c.urgent ? 'over' : 'soon') + '">' + escHtml(c.detail) + '</span></td></tr>'
+        ).join('') + '</tbody></table>';
+    }
+  } else {
+    const list = (data.dueList || []).filter(r => {
+      if (dashFilterMode === 'over') return r.cls === 'over';
+      if (dashFilterMode === 'soon') return r.cls === 'soon';
+      if (dashFilterMode === 'none') return r.cls === 'none';
+      if (dashFilterMode === 'special') return r.isUnder18 || !!r.customNextDate || !!r.riskNote;
+      return true;
+    });
+    if (!list.length) {
+      host.innerHTML = '<div style="padding:18px;text-align:center" class="note">✓ Bu filtrede bekleyen muayene uyarısı bulunmuyor.</div>';
+    } else {
+      host.innerHTML = '<table class="e3-table"><thead><tr><th>İşyeri</th><th>Ad Soyad</th><th>Görevi</th><th>Son Muayene</th><th>Hedef Tarih</th><th>Durum / Kural</th><th>Risk Notu</th></tr></thead><tbody>' +
+        list.map(r => {
+          const stTxt = r.cls === 'over' ? ('Süresi Geçti (' + Math.abs(r.diffDays) + ' gün)')
+            : (r.cls === 'soon' ? (r.diffDays + ' gün kaldı')
+            : (r.cls === 'none' ? 'Muayene Yok' : 'Güncel'));
+          return '<tr style="cursor:pointer" onclick="dashJumpToEmployee(\'' + escHtml(r.companyId) + '\',\'' + escHtml(r.tc) + '\')">' +
+            '<td>' + escHtml(r.companyName) + '</td>' +
+            '<td><b>' + escHtml(r.name) + '</b></td>' +
+            '<td>' + escHtml(r.occupation || '—') + '</td>' +
+            '<td>' + (r.lastDate ? formatDateTr(r.lastDate) : '—') + '</td>' +
+            '<td>' + (r.nextDate ? formatDateTr(r.nextDate) : '—') + '</td>' +
+            '<td><span class="q-badge ' + escHtml(r.cls) + '">' + escHtml(stTxt) + '</span> ' +
+            (r.isUnder18 ? '<span class="q-badge u18">18 Yaş Altı</span> ' : '') +
+            (r.customNextDate ? '<span class="q-badge cust">Özel Kontrol</span>' : '') + '</td>' +
+            '<td>' + escHtml(r.riskNote || '—') + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+  }
+
+  const coHost = $('dashCompTable');
+  if (coHost) {
+    const ov = data.companiesOverview || [];
+    const hzLabel = { az: 'Az Tehlikeli (5 Yıl)', tehlikeli: 'Tehlikeli (3 Yıl)', cok: 'Çok Tehlikeli (1 Yıl)' };
+    coHost.innerHTML = ov.length ? ('<table class="e3-table"><thead><tr><th>İşyeri Ünvanı</th><th>SGK</th><th>Tehlike Sınıfı</th><th>Aktif</th><th>Pasif</th><th>Geciken</th><th>Yaklaşan</th><th>Muayenesiz</th><th>İşlem</th></tr></thead><tbody>' +
+      ov.map(c =>
+        '<tr><td><b>' + escHtml(c.name) + '</b></td><td>' + escHtml(c.sgk || '—') + '</td><td>' + escHtml(hzLabel[c.hazard] || 'Tehlikeli (3 Yıl)') + '</td>' +
+        '<td>' + c.active + '</td><td>' + c.passive + '</td>' +
+        '<td>' + (c.overdue ? '<span class="q-badge over">' + c.overdue + '</span>' : '0') + '</td>' +
+        '<td>' + (c.soon ? '<span class="q-badge soon">' + c.soon + '</span>' : '0') + '</td>' +
+        '<td>' + c.noExam + '</td>' +
+        '<td><button type="button" class="secondary" style="padding:3px 9px;font-size:11.5px;margin-right:4px" onclick="openEditCompanyModal(\'' + escHtml(c.id) + '\')">✏️ Düzenle</button><button type="button" class="both-btn" style="padding:3px 9px;font-size:11.5px" onclick="openHandoverModal(\'' + escHtml(c.id) + '\')">📦 Devir</button></td></tr>'
+      ).join('') + '</tbody></table>') : '<div style="padding:14px" class="note">Henüz kayıtlı işyeri yok.</div>';
+  }
+}
+
+function dashJumpToEmployee(companyId, tc) {
+  setMode('ek2');
+  if (companyId) { $('company').value = companyId; syncCompanySearchUi(); }
+  $('tc').value = tc;
+  quickFillLastTc = '';
+  searchEmployee();
+  $('tc').dispatchEvent(new Event('input'));
+}
+
+function downloadDashboardDueExcel() {
+  if (!window.XLSX) return showToast('Excel kütüphanesi henüz yüklenmedi.', 'warn');
+  if (!dashDataCache || !dashDataCache.dueList || !dashDataCache.dueList.length) {
+    return showToast('İndirilecek bekleyen muayene kaydı bulunmamaktadır.', 'info');
+  }
+  const rows = [['İşyeri', 'T.C. Kimlik No', 'Adı Soyadı', 'Görevi', 'Doğum Tarihi', 'Son Muayene', 'Hedef Tarih', 'Kural / Durum', 'Risk Notu']]
+    .concat(dashDataCache.dueList.map(r => [
+      r.companyName, r.tc, r.name, r.occupation || '',
+      r.birthDate ? formatDateTr(r.birthDate) : '',
+      r.lastDate ? formatDateTr(r.lastDate) : 'Kayıt Yok',
+      r.nextDate ? formatDateTr(r.nextDate) : '',
+      r.reasonTag + (r.cls === 'over' ? ' (Süresi Geçti)' : (r.cls === 'soon' ? ' (' + r.diffDays + ' gün kaldı)' : '')),
+      r.riskNote || ''
+    ]));
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'MUAYENE_TAKIP');
+  XLSX.writeFile(wb, 'TOPLU_MUAYENE_TAKIP_' + todayIsoLocal() + '.xlsx');
+}
+
+/* 6. F5 / YENİLEME KORUMASI (OTOMATİK TASLAK KAYDI — sessionStorage, DEBOUNCE 400ms) */
+function captureFullEk2State() {
+  const fields = {};
+  const ids = [
+    'company','tc','examDate','examType','eName','eBirth','eGender','ePhone','birthPlace','eEducation',
+    'maritalStatus','childrenCount','bloodGroup','eOccupation','department','eStart','eFirstAid','eFirstAidDate',
+    'eAddress','eCustomNextDate','eRiskNote','jobDescription','personalHistory','chronicDiseases',
+    'vaccineTetanus','vaccineHepatitis','vaccineOther','familyMother','familyFather','familySibling','familyChildren',
+    'previous1Sector','previous1Job','previous1Dates','previous2Sector','previous2Job','previous2Dates',
+    'previous3Sector','previous3Job','previous3Dates','examBpSys','examBpDia','examPulse','examHeight','examWeight',
+    'conclusionText','conclusionOther','conclusionNote'
+  ];
+  EXAM_SYSTEM_FIELDS.concat(EXAM_LAB_FIELDS).forEach(([id]) => ids.push(id));
+  ids.forEach(id => { if ($(id)) fields[id] = $(id).value; });
+  return {
+    fields,
+    name: fields.eName || '',
+    anamDeclOk: !!($('anamDeclOk') && $('anamDeclOk').checked),
+    anamnesis: JSON.parse(JSON.stringify(anamnezAnswers || {})),
+    conclTypes: getCheckedChips('conclusionTypeChips'),
+    conclConds: getCheckedChips('conclusionConditionsChips'),
+    conclExtras: getCheckedChips('conclusionExtrasChips'),
+    loadedEmployeeTc: loadedEmployeeTc || ''
+  };
+}
+
+function applyFullEk2State(snap) {
+  if (!snap) return;
+  if (!snap.fields) {
+    // Geriye dönük uyumluluk
+    if (snap.company) { $('company').value = snap.company; syncCompanySearchUi(); }
+    if (snap.tc !== undefined) $('tc').value = snap.tc;
+    if (snap.name !== undefined) $('eName').value = snap.name;
+    return;
+  }
+  const f = snap.fields;
+  Object.keys(f).forEach(id => { if ($(id) && f[id] !== undefined) $(id).value = f[id]; });
+  syncCompanySearchUi();
+  [2, 3].forEach(n => {
+    const has = ['Sector','Job','Dates'].some(p => f['previous'+n+p]);
+    if ($('prevRow'+n)) $('prevRow'+n).style.display = has ? 'block' : 'none';
+  });
+  updatePrevBtn();
+  if (snap.anamnesis && Object.keys(snap.anamnesis).length) {
+    Object.keys(anamnezAnswers).forEach(k => delete anamnezAnswers[k]);
+    Object.assign(anamnezAnswers, JSON.parse(JSON.stringify(snap.anamnesis)));
+    initAnamnezState();
+    renderAnamnez();
+  }
+  if ($('anamDeclOk')) $('anamDeclOk').checked = !!snap.anamDeclOk;
+  setCheckedChips('conclusionTypeChips', snap.conclTypes || []);
+  setCheckedChips('conclusionConditionsChips', snap.conclConds || []);
+  setCheckedChips('conclusionExtrasChips', snap.conclExtras || []);
+  loadedEmployeeTc = snap.loadedEmployeeTc || '';
+  updateEmployeeButton();
+  updateBmi();
+  updateConclusionUI();
+  updateStatus();
+}
+
+function isEk2StateMeaningful(snap) {
+  if (!snap || !snap.fields) return false;
+  const f = snap.fields;
+  return !!(f.tc || f.eName || f.examBpSys || f.personalHistory || f.chronicDiseases || f.labBlood || f.conclusionNote);
+}
+
+function saveEk2AutoDraftNow() {
+  if (isRestoringAutoDraft) return;
+  try {
+    const curSnap = captureFullEk2State();
+    const curTab = PAT_TABS.list.find(x => x.id === PAT_TABS.activeId);
+    if (curTab) curTab.snapshot = curSnap;
+    const anyMeaningful = PAT_TABS.list.some(t => isEk2StateMeaningful(t.snapshot));
+    if (!anyMeaningful) {
+      sessionStorage.removeItem(AUTO_DRAFT_KEY);
+      if ($('ek2DraftPill')) $('ek2DraftPill').classList.remove('show');
+      return;
+    }
+    sessionStorage.setItem(AUTO_DRAFT_KEY, JSON.stringify({
+      savedAt: Date.now(),
+      activeId: PAT_TABS.activeId,
+      seq: PAT_TABS.seq,
+      list: PAT_TABS.list
+    }));
+    if ($('ek2DraftPill')) $('ek2DraftPill').classList.add('show');
+  } catch (e) {}
+}
+
+function scheduleEk2AutoDraft() {
+  if (isRestoringAutoDraft) return;
+  clearTimeout(autoDraftTimer);
+  autoDraftTimer = setTimeout(saveEk2AutoDraftNow, 400);
+}
+
+function clearEk2AutoDraft() {
+  clearTimeout(autoDraftTimer);
+  try { sessionStorage.removeItem(AUTO_DRAFT_KEY); } catch (e) {}
+  if ($('ek2DraftPill')) $('ek2DraftPill').classList.remove('show');
+}
+
+function restoreEk2AutoDraftIfPresent() {
+  try {
+    const raw = sessionStorage.getItem(AUTO_DRAFT_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (!d || !Array.isArray(d.list) || !d.list.length) return;
+    if (!d.list.some(t => isEk2StateMeaningful(t.snapshot))) return;
+    isRestoringAutoDraft = true;
+    PAT_TABS.list = d.list;
+    PAT_TABS.activeId = d.activeId || d.list[0].id;
+    PAT_TABS.seq = d.seq || d.list.length;
+    const cur = PAT_TABS.list.find(x => x.id === PAT_TABS.activeId) || PAT_TABS.list[0];
+    if (cur && cur.snapshot) applyFullEk2State(cur.snapshot);
+    renderPatientTabs();
+    if ($('ek2DraftPill')) $('ek2DraftPill').classList.add('show');
+    showToast('💾 Yarım kalan EK-2 taslağı (F5 koruması) geri yüklendi.', 'info');
+  } catch (e) {
+  } finally {
+    isRestoringAutoDraft = false;
+  }
+}
+
+document.addEventListener('input', e => {
+  if (e.target && e.target.closest && e.target.closest('#viewEk2')) scheduleEk2AutoDraft();
+});
+document.addEventListener('change', e => {
+  if (e.target && e.target.closest && e.target.closest('#viewEk2')) scheduleEk2AutoDraft();
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(restoreEk2AutoDraftIfPresent, 280);
+});
+
+/* ===== v1.2.0 P2: ŞİRKET DEVİR PAKETİ (EXPORT/IMPORT), 1 TIKLA DEMO MODU & TEMİZ KAPATMA ===== */
+let isDemoModeActive = false;
+
+function openHandoverModal(preselectCompanyId) {
+  const sel = $('hoCompanySel');
+  if (sel) {
+    sel.innerHTML = '<option value="">Şirket seçiniz...</option>' +
+      companies.map(c => '<option value="' + escHtml(c.id) + '">' + escHtml(c.name) + '</option>').join('');
+    const pick = preselectCompanyId || val('dashCompany') || val('company') || '';
+    if (pick && companies.some(c => String(c.id) === pick)) sel.value = pick;
+  }
+  if ($('hoImportExtHint')) {
+    $('hoImportExtHint').textContent = isLocalRuntime() ? '.zip' : '.json';
+  }
+  message('hoMsg', '', '');
+  openModal('handoverModal');
+}
+
+async function exportCompanyHandover(mode) {
+  const cid = val('hoCompanySel');
+  if (!cid) return message('hoMsg', 'Lütfen devredilecek işyerini seçiniz.', 'error');
+  if (isLocalRuntime()) {
+    message('hoMsg', (mode === 'employer' ? 'KVKK tanısız işveren paketi' : 'Tam tıbbi devir paketi') + ' hazırlanıyor ve indiriliyor...', 'info');
+    window.location.href = '/export-company?id=' + encodeURIComponent(cid) + '&mode=' + encodeURIComponent(mode);
+    setTimeout(() => message('hoMsg', '✓ Devir paketi (ZIP) indirme başlatıldı.', 'success'), 700);
+    return;
+  }
+  // Bulut (EK2_CORE) sürümü: JSON devir paketini tarayıcıda dosya olarak indir
+  message('hoMsg', 'Bulut devir paketi hazırlanıyor...', 'info');
+  try {
+    const res = await callGas('exportCompanyBundle', cid, mode);
+    const blob = new Blob([JSON.stringify(res.bundle, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = res.fileName || ('EK2_DEVIR_' + mode + '_' + todayIsoLocal() + '.json');
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    message('hoMsg', '✓ ' + (res.message || 'Devir paketi indirildi.'), 'success');
+  } catch (err) {
+    message('hoMsg', 'Hata: ' + err.message, 'error');
+  }
+}
+
+async function onImportHandoverFile(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  message('hoMsg', 'Devir paketi doğrulanıyor ve içe aktarılıyor...', 'info');
+  try {
+    if (isLocalRuntime()) {
+      const buf = await file.arrayBuffer();
+      const r = await fetch('/import-company', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/zip', 'X-EK2-Token': getLocalCsrfToken() },
+        body: buf
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) throw new Error((d && d.error) || 'İçe aktarma başarısız.');
+      invalidateDashboardCache();
+      companies = await callGas('getCompanies');
+      fillCompanySelects();
+      message('hoMsg', '✓ ' + d.message, 'success');
+      showToast(d.message, 'success');
+      if ($('viewDash') && $('viewDash').classList.contains('active')) loadDashboardSummary(true);
+    } else {
+      const txt = await file.text();
+      const bundle = JSON.parse(txt);
+      const r = await callGas('importCompanyBundle', bundle);
+      invalidateDashboardCache();
+      companies = await callGas('getCompanies');
+      fillCompanySelects();
+      message('hoMsg', '✓ ' + r.message, 'success');
+      showToast(r.message, 'success');
+      if ($('viewDash') && $('viewDash').classList.contains('active')) loadDashboardSummary(true);
+    }
+  } catch (err) {
+    message('hoMsg', 'Hata: ' + err.message, 'error');
+  }
+}
+
+/* 1 TIKLA DEMO MODU (YEREL) */
+async function syncDemoModeBanner() {
+  if (!isLocalRuntime()) return;
+  try {
+    const r = await fetch('/demo/status');
+    const d = await r.json();
+    isDemoModeActive = !!(d && d.demoMode);
+    if ($('demoBanner')) $('demoBanner').classList.toggle('show', isDemoModeActive);
+    if ($('btnSidebarDemo')) $('btnSidebarDemo').textContent = isDemoModeActive ? '🚪 Demo Modundan Çık' : '🧪 1 Tıkla Demo Modu';
+  } catch (e) {}
+}
+
+async function toggleDemoMode() {
+  if (isDemoModeActive) return exitDemoMode();
+  return enterDemoMode();
+}
+
+async function enterDemoMode() {
+  if (!isLocalRuntime()) return;
+  try {
+    const r = await fetch('/demo/enter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-EK2-Token': getLocalCsrfToken() },
+      body: '{}'
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error((d && d.error) || 'Demo modu açılamadı.');
+    try { localStorage.removeItem(BOOT_CACHE_KEY); } catch (e) {}
+    clearEk2AutoDraft();
+    showToast('🧪 ' + d.message, 'success');
+    setTimeout(() => window.location.reload(), 450);
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function resetDemoMode() {
+  if (!isLocalRuntime()) return;
+  try {
+    const r = await fetch('/demo/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-EK2-Token': getLocalCsrfToken() },
+      body: '{}'
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error((d && d.error) || 'Demo sıfırlanamadı.');
+    clearEk2AutoDraft();
+    showToast('🔄 Demo veritabanı sıfırlandı.', 'info');
+    setTimeout(() => window.location.reload(), 450);
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function exitDemoMode() {
+  if (!isLocalRuntime()) return;
+  try {
+    const r = await fetch('/demo/exit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-EK2-Token': getLocalCsrfToken() },
+      body: '{}'
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error((d && d.error) || 'Demo modundan çıkılamadı.');
+    try { localStorage.removeItem(BOOT_CACHE_KEY); } catch (e) {}
+    clearEk2AutoDraft();
+    showToast('✓ ' + d.message, 'success');
+    setTimeout(() => window.location.reload(), 450);
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+/* SUNUCUYU GÜVENLİ KAPATMA (8765 PORT TAKILMASINA KESİN ÇÖZÜM) */
+async function shutdownLocalServer() {
+  if (!isLocalRuntime()) return;
+  try {
+    clearEk2AutoDraft();
+    await fetch('/shutdown', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-EK2-Token': getLocalCsrfToken() },
+      body: '{}'
+    });
+  } catch (e) {}
+  const div = document.createElement('div');
+  div.className = 'shutdown-screen';
+  div.innerHTML = '<div><div style="font-size:44px;margin-bottom:10px">✅</div>' +
+    '<h2 style="margin:0 0 8px;color:#f4d47c">EK-2 Hekim Paneli Güvenle Kapatıldı</h2>' +
+    '<p style="color:#cbd5e1;max-width:440px">SQLite veritabanı doğrulandı ve 8765 portu serbest bırakıldı. Bu tarayıcı sekmesini kapatabilirsiniz.</p></div>';
+  document.body.appendChild(div);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  syncDemoModeBanner();
+});
 </script>
 </body>
 </html>

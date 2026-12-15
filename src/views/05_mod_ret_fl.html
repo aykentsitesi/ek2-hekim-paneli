@@ -1,0 +1,264 @@
+    <!-- ==================== MOD 3: İŞE DÖNÜŞ FORMU ==================== -->
+    <div id="viewRet" class="mode-view">
+      <div class="ctx-bar">
+        <button type="button" class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="ctx-field"><label>İşyeri</label><select id="rCompany" style="display:none"></select>
+          <div class="srch-wrap">
+            <input id="rCompanySearch" class="ctx-co" placeholder="İşyeri ara veya seç..." autocomplete="off">
+            <div id="rCompanyDd" class="srch-dd"></div>
+          </div></div>
+        <div class="ctx-field"><label>Tarih</label><input id="rDate" type="date" class="ctx-date"></div>
+        <div class="ctx-field"><label>Form No</label><input id="rFormNo" style="width:110px" placeholder="İsteğe bağlı"></div>
+        <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:0;cursor:pointer">
+          <input type="checkbox" id="rStamp" checked style="width:auto"> Kaşe & İmza
+        </label>
+        <button type="button" class="danger-btn" style="margin-left:auto" onclick="confirmAction(this, retClearAll)">Formu Temizle</button>
+      </div>
+
+      <div class="content">
+        <div id="carry_ret" class="carry-bar"></div>
+        <section class="card">
+          <div class="sec-head" style="cursor:default"><h2>01. Çalışan Bilgileri</h2></div>
+          <div class="sec-body">
+            <div class="grid-3">
+              <div class="f-row compact"><label>T.C. Kimlik No</label>
+                <div style="display:flex;gap:5px">
+                  <div class="srch-wrap" style="flex:1"><input id="rTc" maxlength="40" placeholder="T.C. veya Ad Soyad" autocomplete="off"><div id="rTcDd" class="srch-dd"></div></div>
+                  <button type="button" id="rSearchBtn" class="ctx-btn" onclick="retSearch()">Doldur</button>
+                </div>
+              </div>
+              <div class="f-row compact"><label>Adı Soyadı *</label><input id="rName"></div>
+              <div class="f-row compact"><label>İşyeri / Bölüm</label><input id="rWorkplace"></div>
+              <div class="f-row compact"><label>Görevi</label><input id="rJob"></div>
+              <div class="f-row compact"><label>Doğum Tarihi</label><input id="rBirth" type="date"></div>
+              <div class="f-row compact"><label>Cinsiyet</label><select id="rGender"><option value="">Seçiniz</option><option>Kadın</option><option>Erkek</option></select></div>
+              <div class="f-row compact"><label>Telefon</label><input id="rPhone"></div>
+            </div>
+            <div id="rSearchMsg" class="message"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="sec-head" style="cursor:default"><h2>02. İşten Uzak Kalma Bilgileri</h2></div>
+          <div class="sec-body">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:12px">
+              <b style="color:var(--primary);font-size:12.5px">Muayene Nedeni:</b>
+              <div id="rReasonBox"></div>
+            </div>
+            <div class="grid-3">
+              <div class="f-row compact"><label>İstirahat Başlangıcı</label><input id="rRestStart" type="date" onchange="retRestDays()"></div>
+              <div class="f-row compact"><label>İstirahat Bitişi</label><input id="rRestEnd" type="date" onchange="retRestDays()"></div>
+              <div class="f-row compact"><label>Süre (gün)</label><input id="rRestDays" placeholder="Otomatik"></div>
+              <div class="f-row compact"><label>İşe Dönüş Tarihi</label><input id="rReturn" type="date"></div>
+              <div class="f-row compact" style="grid-column: span 2"><label>Sağlık Kuruluşu</label><input id="rFacility"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="sec-head" style="cursor:default"><h2>03–04. Klinik Değerlendirme, Tanı ve Tedavi</h2></div>
+          <div class="sec-body">
+            <div class="vital-grid-5" style="margin-bottom:14px">
+              <div><label>TA Büyük</label><input id="rBpSys" inputmode="numeric" placeholder="120"></div>
+              <div><label>TA Küçük</label><input id="rBpDia" inputmode="numeric" placeholder="80"></div>
+              <div><label>Nabız /dk</label><input id="rPulse" inputmode="numeric" placeholder="72"></div>
+              <div><label>Ateş °C</label><input id="rTemp" inputmode="decimal" placeholder="36.6"></div>
+              <div><label>SpO₂ %</label><input id="rSpo2" inputmode="numeric" placeholder="98"></div>
+            </div>
+            <div class="grid-2">
+              <div class="f-row top"><label>Öykü / Yakınma</label><div class="ai-field-wrap"><textarea id="rHistory" rows="2"></textarea><div class="ai-inline-bar"><button type="button" class="ai-btn" id="btnAiRetH" onclick="aiPolishText('rHistory', 'ret', 'btnAiRetH')">✨ AI Düzenle</button></div></div></div>
+              <div class="f-row top"><label>Fizik Muayene</label><div class="ai-field-wrap"><textarea id="rPhysical" rows="2"></textarea><div class="ai-inline-bar"><button type="button" class="ai-btn" id="btnAiRetP" onclick="aiPolishText('rPhysical', 'ret', 'btnAiRetP')">✨ AI Düzenle</button></div></div></div>
+              <div class="f-row top"><label>Tetkik / Belgeler</label><div class="ai-field-wrap"><textarea id="rTests" rows="2"></textarea><div class="ai-inline-bar"><button type="button" class="ai-btn" id="btnAiRetTs" onclick="aiPolishText('rTests', 'ret', 'btnAiRetTs')">✨ AI Düzenle</button></div></div></div>
+              <div class="f-row top"><label>Tanı</label><div class="ai-field-wrap"><textarea id="rDiagnosis" rows="2"></textarea><div class="ai-inline-bar"><button type="button" class="ai-btn" id="btnAiRetD" onclick="aiPolishText('rDiagnosis', 'ret', 'btnAiRetD')">✨ AI Düzenle</button></div></div></div>
+            </div>
+            <div class="f-row top" style="margin-top:12px"><label>Tedavi / Öneri</label><div class="ai-field-wrap"><textarea id="rTreatment" rows="2"></textarea><div class="ai-inline-bar"><button type="button" class="ai-btn" id="btnAiRetT" onclick="aiPolishText('rTreatment', 'ret', 'btnAiRetT')">✨ AI Düzenle</button></div></div></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="sec-head" style="cursor:default"><h2>05. İşe Dönüş Kararı & Eşzamanlı EK-3</h2><button type="button" class="ai-btn safe" id="btnAiRetAuto" style="margin-left:auto" onclick="aiSuggestRetDecisionAndEk3()">✨ Klinik Özetten Kısıtlama + Güvenli EK-3 Öner</button></div>
+          <div class="sec-body">
+            <div id="rDecisionBox" style="margin-bottom:12px"></div>
+            <div class="grid-2">
+              <div class="f-row top">
+                <label>Kısıtlama / Öneri</label>
+                <div>
+                  <textarea id="rRestrictions" rows="2"></textarea>
+                  <div style="margin-top:5px"><button type="button" class="ai-btn" id="btnAiRetR" onclick="aiPolishText('rRestrictions', 'ret', 'btnAiRetR')">✨ AI ile Düzenle</button></div>
+                </div>
+              </div>
+              <div class="f-row"><label>Kontrol Tarihi</label><input id="rControl" type="date"></div>
+            </div>
+
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid #eef2f6">
+              <label style="display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer">
+                <input type="checkbox" id="rEk3" style="width:auto" onchange="$('rEk3Box').style.display=this.checked?'block':'none'">
+                Aynı anda EK-3 de üret ("İşe Dönüş" işaretli)
+              </label>
+              <div id="rEk3Box" style="display:none;margin-top:10px">
+                <div id="rEk3RowsBox"></div>
+                <div style="margin:8px 0">
+                  <label class="e3-opt"><input type="checkbox" id="rGlasses" onchange="retDraft()"> Gözlük</label>
+                  <label class="e3-opt"><input type="checkbox" id="rEar" onchange="retDraft()"> Kulak koruyucu</label>
+                </div>
+                <textarea id="rE3Expl" rows="2" placeholder="EK-3 açıklaması (tanı/ilaç yazmayın)"></textarea>
+                <div style="margin-top:6px"><button type="button" class="ai-btn" id="btnAiRetE3" onclick="aiPolishText('rE3Expl', 'ek3', 'btnAiRetE3')">✨ AI ile Düzenle</button></div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;margin-top:14px">
+              <button type="button" id="rPreviewBtn" class="secondary" onclick="retPreview()">👁 Önizle</button>
+              <button type="button" id="rSaveBtn" class="success-btn" onclick="retSave()">💾 Kaydet + PDF Oluştur + Arşivle</button>
+            </div>
+            <div id="rMsg" class="message"></div>
+            <div id="rResult"></div>
+            <div id="rPreview" style="margin-top:12px"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+
+    <!-- ==================== MOD 4: FORKLİFT / SÜRÜCÜ OLUR (EK-1) ==================== -->
+    <div id="viewFl" class="mode-view">
+      <div class="ctx-bar">
+        <button type="button" class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="ctx-field"><label>İşyeri</label><select id="flCompany" style="display:none"></select>
+          <div class="srch-wrap">
+            <input id="flCompanySearch" class="ctx-co" placeholder="İşyeri ara veya seç..." autocomplete="off">
+            <div id="flCompanyDd" class="srch-dd"></div>
+          </div></div>
+        <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:0;cursor:pointer">
+          <input type="checkbox" id="flStamp" checked style="width:auto"> Kaşe & İmza
+        </label>
+        <div class="e3-tabs" style="margin:0 0 0 auto">
+          <button type="button" id="flTabSingle" class="secondary on" onclick="flTab('single')">Tek Kişi</button>
+          <button type="button" id="flTabBulk" class="secondary" onclick="flTab('bulk')">📊 Toplu Tablo & Excel</button>
+        </div>
+      </div>
+
+      <div class="content">
+        <div id="carry_fl" class="carry-bar"></div>
+        <!-- TEK KİŞİ FORKLİFT / SÜRÜCÜ OLUR -->
+        <section class="card" id="flSingle">
+          <div class="sec-head" style="cursor:default">
+            <h2>Sürücü / Forklift Operatörü Sağlık Raporu (EK-1) — Tek Kişi</h2>
+            <button type="button" class="danger-btn" style="margin-left:auto" onclick="confirmAction(this, flClearAll)">Formu Temizle</button>
+          </div>
+          <div class="sec-body">
+            <div class="grid-3">
+              <div class="f-row compact"><label>T.C. Kimlik No *</label>
+                <div style="display:flex;gap:5px">
+                  <div class="srch-wrap" style="flex:1"><input id="flTc" maxlength="40" placeholder="T.C. veya Ad Soyad" autocomplete="off"><div id="flTcDd" class="srch-dd"></div></div>
+                  <button type="button" class="ctx-btn" onclick="flSearch()">Sorgula</button>
+                </div>
+              </div>
+              <div class="f-row compact"><label>Adı Soyadı *</label><input id="flName"></div>
+              <div class="f-row compact"><label>Baba Adı</label><input id="flFather" placeholder="İsteğe bağlı"></div>
+
+              <div class="f-row compact"><label>Doğum Tarihi</label><input id="flBirth" type="date"></div>
+              <div class="f-row compact"><label>Kan Grubu</label><select id="flBlood"><option value="">Seçiniz</option></select></div>
+              <div class="f-row compact"><label>Rapor Tarihi *</label><input id="flDate" type="date"></div>
+
+              <div class="f-row compact"><label>Rapor No</label><input id="flNo" placeholder="Örn: 2026/001"></div>
+              <div class="f-row compact" style="grid-column: span 2"><label>Düzenleyen Kuruluş</label><input id="flOrg" placeholder="Örn: İşyeri Sağlık ve Güvenlik Birimi / OSGB Adı"></div>
+            </div>
+            <div id="flSearchMsg" class="message" style="margin-bottom:8px"></div>
+
+            <div class="grid-2" style="padding-top:12px;margin-top:12px;border-top:1px solid var(--border-soft)">
+              <div>
+                <b style="color:var(--primary);display:block;margin-bottom:8px">II. Tabip Muayene Kararı *</b>
+                <div style="margin-bottom:10px">
+                  <label class="e3-opt"><input type="radio" name="flDecision" value="ok" checked onchange="flSyncDecisionText()"> Sürücü olabilir</label>
+                  <label class="e3-opt"><input type="radio" name="flDecision" value="refer" onchange="flSyncDecisionText()"> Uzman tabip muayenesi gerekir</label>
+                </div>
+                <div class="f-row compact top" style="margin-bottom:10px">
+                  <label>TANI</label>
+                  <div style="display:flex;gap:6px;align-items:flex-start">
+                    <textarea id="flDiag" rows="2" placeholder="OPERATÖRLÜK İŞİNDE BEDENEN VE RUHEN ÇALIŞMAYA ELVERİŞLİDİR."></textarea>
+                    <button type="button" class="secondary" style="white-space:nowrap;padding:6px 10px;font-size:12px" onclick="flFillNormal('diag')">Normal</button>
+                  </div>
+                </div>
+                <div class="f-row compact top">
+                  <label>KARAR Metni</label>
+                  <div style="display:flex;gap:6px;align-items:flex-start">
+                    <textarea id="flDecisionText" rows="2" placeholder="KİŞİSEL KORUYUCU DONANIM KULLANMAK ŞARTIYLA ÇALIŞMAYA ELVERİŞLİDİR."></textarea>
+                    <button type="button" class="secondary" style="white-space:nowrap;padding:6px 10px;font-size:12px" onclick="flFillNormal('dec')">Normal</button>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <b style="color:var(--primary);display:block;margin-bottom:8px">Varsa Sürücü Kısıtlama Kodları</b>
+                <div class="chip-wrap" style="margin-bottom:8px">
+                  <button type="button" class="chip" onclick="flToggleCode('01.01 (Gözlük)')">👓 01.01 Gözlük</button>
+                  <button type="button" class="chip" onclick="flToggleCode('01.06 (Gözlük/Kontakt Lens)')">👁 01.06 Gözlük/Lens</button>
+                  <button type="button" class="chip" onclick="$('flCodes').value='Yok'">✓ Yok</button>
+                </div>
+                <input id="flCodes" placeholder="Örn: 01.01 (Gözlük) veya boş bırakınız">
+                <div class="note" style="margin-top:6px">Not: EK-1 raporu daha kısa kontrol süresi belirtilmedikçe düzenlendiği tarihten itibaren <b>2 yıl</b> geçerlidir.</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border-soft)">
+              <button type="button" class="secondary" onclick="flPreview()">👁 PDF Önizle</button>
+              <button type="button" class="success-btn" onclick="flSave()">💾 Kaydet + PDF Oluştur + Arşivle</button>
+            </div>
+            <div id="flMsg" class="message"></div>
+            <div id="flResult"></div>
+            <div id="flPreview" style="margin-top:12px"></div>
+          </div>
+        </section>
+
+        <!-- TOPLU FORKLİFT & EXCEL UPLOAD -->
+        <section class="card" id="flBulk" style="display:none">
+          <div class="sec-head" style="cursor:default">
+            <h2>Forklift / Sürücü Olur (EK-1) Toplu Üretim & Excel Yükleme</h2>
+          </div>
+          <div class="sec-body">
+            <div class="excel-banner">
+              <div class="excel-banner-top">
+                <div>
+                  <b style="color:var(--primary);font-size:13.5px">📥 Excel'den Toplu Forklift / Sürücü Olur (EK-1) Üret</b>
+                  <div class="note" style="margin-top:2px">
+                    Sadece <b>T.C. ve Ad Soyad</b> olan bir Excel bile yeterlidir — eksik kalan Doğum Tarihi ve Kan Grubu veritabanından otomatik tamamlanır; Baba Adı, Kuruluş, Karar ve Kısıtlama Kodu toplu doldurulabilir.
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                  <button type="button" class="secondary" onclick="downloadFlExcelTemplate()">📄 Örnek Forklift Excel Şablonu İndir</button>
+                  <label class="ctx-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:0">
+                    📂 Excel Seç (.xlsx / .csv)
+                    <input type="file" id="flExcelInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="onFlExcelFile(this)">
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div id="flBulkInfo" class="note"></div>
+
+            <div id="flBulkTools" class="bulk-toolbar" style="display:none">
+              <button type="button" class="secondary" onclick="flRows.forEach(r=>r.sel=true);flRender();">Tümünü Seç</button>
+              <button type="button" class="secondary" onclick="flRows.forEach(r=>r.sel=false);flRender();">Seçimi Kaldır</button>
+              <input id="flBulkOrg" placeholder="Toplu Düzenleyen Kuruluş" style="width:200px">
+              <button type="button" class="secondary" onclick="flBulkApplyOrg()">Kuruluşu Uygula</button>
+              <input type="date" id="flBulkDate" style="width:132px" title="Toplu rapor tarihi">
+              <button type="button" class="secondary" onclick="flBulkApplyDate()">Tarihi Uygula</button>
+              <button type="button" class="success-btn" onclick="flBulkAllOk()">⚡ Seçililer: Sürücü Olabilir</button>
+            </div>
+
+            <div id="flTable" class="e3-wrap"></div>
+
+            <div style="display:flex;gap:10px;align-items:center;margin-top:14px">
+              <button type="button" id="flRunBtn" class="success-btn" style="display:none" onclick="flBulkRun()">
+                💾 Çalışanları Kaydet + Seçililere Forklift (EK-1) PDF Üret ve Arşivle
+              </button>
+              <button type="button" id="flMergeBtn" class="both-btn" style="display:none" onclick="openMergedBulkPdf('fl')">
+                🖨️ Üretilenleri Tek PDF'te Birleştir (Yazdır)
+              </button>
+            </div>
+            <div id="flBulkMsg" class="message"></div>
+            <div id="flBulkLinks" style="margin-top:10px"></div>
+          </div>
+        </section>
+      </div>
+    </div>

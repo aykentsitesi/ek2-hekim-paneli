@@ -1,0 +1,23 @@
+/* ===== v1.2.0 P2: DEMO MODU ÇUBUĞU, ŞİRKET DEVİR MODALI & TEMİZ KAPATMA ===== */
+    .demo-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 9px 22px; background: linear-gradient(90deg, #92400e 0%, #b45309 100%);
+      color: #fffbeb; border-bottom: 2px solid #fbbf24; font-size: 13px; font-weight: 600;
+    }
+    .demo-banner.show { display: flex; }
+    .demo-banner b { color: #fef08a; }
+    .handover-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0;
+    }
+    .handover-card {
+      border: 1.5px solid var(--border-soft); border-radius: 11px; padding: 13px 14px;
+      background: #f8fafc; display: flex; flex-direction: column; gap: 8px;
+    }
+    .handover-card.full { border-top: 3.5px solid #0f213d; }
+    .handover-card.kvkk { border-top: 3.5px solid #15803d; background: #f0fdf4; }
+    .handover-card h4 { margin: 0; font-size: 13.5px; color: #0b1628; }
+    @media (max-width: 720px) { .handover-grid { grid-template-columns: 1fr; } }
+    .shutdown-screen {
+      position: fixed; inset: 0; z-index: 999999; background: #07101e; color: #f8fafc;
+      display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px;
+    }

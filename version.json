@@ -1,8 +1,10 @@
 {
-  "version": "1.0.4",
-  "notes": "P0 Güvenlik Zırhı: Merkezi KVKK AI maskeleme, CSRF/Host/Origin koruması, isteğe bağlı yerel PIN kilidi, SHA-256 yedek/geri yükleme ve güncelleme doğrulaması, SQLite WAL + hata günlüğü, akıllı port yönetimi ve kod temizliği.",
+  "version": "1.2.0",
+  "notes": "P2 Dağıtım, Devir ve Mimari Olgunluk: Şirket Devir Paketi (Tam Tıbbi ZIP Export/Import + KVKK Tanısız İşveren Paketi), 1 Tıkla İzole Demo Modu, Windows Tek Tık .exe Altyapısı ve Güvenli Kapatma (8765 port çözümü), Modüler src/ + build.py mimarisi ve tam EK2_CORE v1.2.0 Bulut uyumu.",
+  "exeUrl": "",
   "sha256": {
-    "app.py": "b3db900a289d613988f76eb826a927986660658a79607759e3cbb78498c1fc39",
-    "Index.html": "59c86d2630bf3b830c04fc6b40e61c43907c2ba74f8ff587f0848ad398cf3db4"
+    "app.py": "bdd47b1debe43bdd67bb50b6524d3fcc72ecf0e228149fc18b91894d6f8767de",
+    "Index.html": "9c62bf583c15741a4b0918cb93b4d9d0e161a978166e39d02fb880053b8d6252",
+    "EK2_Hekim_Paneli.exe": ""
   }
 }

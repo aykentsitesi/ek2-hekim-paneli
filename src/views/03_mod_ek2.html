@@ -1,0 +1,379 @@
+<!-- ==================== MOD 1: EK-2 MUAYENE ==================== -->
+    <div id="viewEk2" class="mode-view active">
+      <div class="ctx-bar">
+        <button type="button" class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="ctx-field">
+          <label>İşyeri</label>
+          <select id="company" style="display:none"><option value="">Yükleniyor...</option></select>
+          <div class="srch-wrap">
+            <input id="companySearch" class="ctx-co" placeholder="İşyeri ara veya seç..." autocomplete="off">
+            <div id="companyDd" class="srch-dd"></div>
+          </div>
+          <button type="button" class="ctx-btn alt" title="Yeni şirket ekle" onclick="openNewCompanyModal()">+</button><button type="button" class="ctx-btn alt" title="Seçili şirketi düzenle / sil" onclick="openEditCompanyModal()">✏️</button>
+        </div>
+        <div class="ctx-field">
+          <label>Kişi</label>
+          <div class="srch-wrap">
+            <input id="tc" class="ctx-tc-wide" maxlength="40" placeholder="T.C. veya Ad Soyad" autocomplete="off">
+            <div id="tcSearchDd" class="srch-dd"></div>
+          </div>
+          <button type="button" class="ctx-btn" onclick="searchEmployee()">Sorgula</button>
+          <button type="button" class="ctx-btn quick" id="btnQuickFill" onclick="applyQuickFill()">⚡ Hızlı Doldur</button>
+        </div>
+        <div class="ctx-field">
+          <label>Tarih</label>
+          <input id="examDate" type="date" class="ctx-date">
+        </div>
+        <div class="ctx-field">
+          <label>Tür</label>
+          <select id="examType" class="ctx-type">
+            <option value="">Seçiniz</option>
+            <option>İşe Giriş</option>
+            <option>Periyodik</option>
+          </select>
+        </div>
+        <span class="hz-pill" id="ctxHazardBadge" style="display:none"></span>
+        <div class="ctx-badge" id="ctxBadge">Çalışan seçilmedi</div>
+      </div>
+
+      <div class="pat-tabs-bar" id="patTabsBar">
+        <span class="note" style="font-weight:700;color:#1e1b4b">Hasta Sekmeleri:</span>
+        <div id="patTabsList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+        <button type="button" class="secondary" style="padding:4px 10px;font-size:11.5px" onclick="addNewPatientTab()">+ Yeni Hasta Sekmesi</button>
+        <span id="ek2DraftPill" class="draft-pill" title="Yarım kalan form tarayıcı oturumunda korunur">💾 Taslak Korunuyor</span>
+      </div>
+
+      <div class="content">
+        <div id="searchMessage" class="message" style="margin-bottom:12px"></div>
+        <div class="wizard-bar" id="ek2WizardBar">
+          <span class="note" style="font-weight:700;color:#1e1b4b;margin-right:2px">Adım:</span>
+          <button type="button" class="wiz-step on" data-sec="secEmp" onclick="wizSelectStep('secEmp')">1. Kimlik</button>
+          <button type="button" class="wiz-step" data-sec="secHist" onclick="wizSelectStep('secHist')">2. Özgeçmiş & Aşı</button>
+          <button type="button" class="wiz-step" data-sec="secAnam" onclick="wizSelectStep('secAnam')">3. Anamnez</button>
+          <button type="button" class="wiz-step" data-sec="secVital" onclick="wizSelectStep('secVital')">4. Vital & Fizik</button>
+          <button type="button" class="wiz-step" data-sec="secLab" onclick="wizSelectStep('secLab')">5. Laboratuvar</button>
+          <button type="button" class="wiz-step" data-sec="secConcl" onclick="wizSelectStep('secConcl')">6. Kanaat & PDF</button>
+          <label class="wiz-focus-toggle" title="Yalnızca seçili adımı gösterir, ekranı sadeleştirir">
+            <input type="checkbox" id="chkEk2FocusMode" style="width:auto;margin:0" onchange="toggleEk2FocusMode(this.checked)"> Odak Modu
+          </label>
+        </div>
+        <div id="clinicalAlerts" class="alert-strip"></div>
+
+        <!-- 1. ÇALIŞAN KİMLİK -->
+        <section class="card" id="secEmp">
+          <div class="sec-head" onclick="toggleCard('secEmp')">
+            <h2>1. Çalışan Kimlik ve İş Bilgileri</h2>
+            <span class="sec-sum" id="sumEmp">Boş</span>
+            <span class="sec-chev">▾</span>
+          </div>
+          <div class="sec-body">
+            <div id="empPassiveBanner" class="emp-passive-banner"><span id="empPassiveText"></span><button type="button" class="success-btn" style="padding:5px 11px;font-size:12px" onclick="toggleEmployeePassiveStatus()">▶️ Yeniden Aktifleştir</button></div>
+            <div class="grid-3">
+              <div class="f-row compact"><label>Adı Soyadı *</label><input id="eName"></div>
+              <div class="f-row compact"><label>Doğum Tarihi</label><input id="eBirth" type="date"></div>
+              <div class="f-row compact"><label>Cinsiyeti</label>
+                <select id="eGender"><option value="">Seçiniz</option><option>Kadın</option><option>Erkek</option></select>
+              </div>
+              <div class="f-row compact"><label>Telefon</label><input id="ePhone"></div>
+              <div class="f-row compact"><label>Doğum Yeri</label><input id="birthPlace"></div>
+              <div class="f-row compact"><label>Eğitim Durumu</label><input id="eEducation"></div>
+              <div class="f-row compact"><label>Medeni Durum</label>
+                <select id="maritalStatus"><option value="">Seçiniz</option><option>Bekâr</option><option>Evli</option><option>Diğer</option></select>
+              </div>
+              <div class="f-row compact"><label>Çocuk Sayısı</label><input id="childrenCount" type="number" min="0"></div>
+              <div class="f-row compact"><label>Kan Grubu</label>
+                <select id="bloodGroup">
+                  <option value="">Seçiniz</option>
+                  <option>A Rh+</option><option>A Rh-</option><option>B Rh+</option><option>B Rh-</option>
+                  <option>AB Rh+</option><option>AB Rh-</option><option>0 Rh+</option><option>0 Rh-</option><option>Bilinmiyor</option>
+                </select>
+              </div>
+              <div class="f-row compact"><label>Mesleği</label><input id="eOccupation"></div>
+              <div class="f-row compact"><label>Çalıştığı Bölüm</label><input id="department"></div>
+              <div class="f-row compact"><label>İşe Başlama</label><input id="eStart" type="date"></div>
+              <div class="f-row compact"><label>İlkyardımcı</label>
+                <select id="eFirstAid"><option value="">—</option><option>Var</option><option>Yok</option></select>
+              </div>
+              <div class="f-row compact"><label>Sertifika Geçerlilik</label><input id="eFirstAidDate" type="date"></div>
+              <div class="f-row compact"><label>Ev Adresi</label><input id="eAddress"></div>
+              <div class="f-row compact"><label title="Normal periyottan erken kontrol gerekiyorsa (gebe, kronik, kısıtlı vb.)">Özel Kontrol Tar.</label><input id="eCustomNextDate" type="date"></div>
+              <div class="f-row compact"><label>Risk / Takip Notu</label><input id="eRiskNote" placeholder="Gebe, HT takip, kısıtlı vb."></div>
+            </div>
+            <div class="f-row compact top" style="margin-top:12px">
+              <label>Yaptığı İş (Detay)</label>
+              <div class="ai-field-wrap">
+                <textarea id="jobDescription" rows="2"></textarea>
+                <div class="ai-inline-bar">
+                  <button type="button" class="ai-btn" id="btnAiJob" onclick="aiPolishText('jobDescription', 'job', 'btnAiJob')">✨ AI ile Görev Tanımı Düzenle</button>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">
+              <button type="button" id="btnSaveEmp" onclick="saveEmployee()">Çalışanı Kaydet</button>
+              <button type="button" id="btnTransferEmp" class="secondary" style="display:none" onclick="openTransferModal()">🔄 Şirket Değiştir / Transfer</button>
+              <button type="button" id="btnToggleEmpStatus" class="secondary" style="display:none" onclick="toggleEmployeePassiveStatus()">⏸️ Pasife Al (Ayrıldı)</button>
+              <button type="button" id="btnDeleteEmp" class="danger-btn" style="display:none" onclick="confirmAction(this, deleteLoadedEmployee)">🗑️ Kaydı Sil</button>
+              <details id="tcFixWrap" style="display:none;margin-left:auto">
+                <summary class="note" style="cursor:pointer">Yanlış T.C. düzelt</summary>
+                <div style="display:flex;gap:6px;margin-top:6px">
+                  <input id="tcFixNew" maxlength="11" inputmode="numeric" placeholder="Yeni 11 hane" style="width:140px">
+                  <button type="button" class="secondary" onclick="fixEmployeeTc()">Düzelt</button>
+                </div>
+              </details>
+            </div>
+            <div id="employeeMessage" class="message"></div>
+          </div>
+        </section>
+
+        <!-- 2. ÖZGEÇMİŞ, AŞI, SOYGEÇMİŞ, ÖNCEKİ İŞYERLERİ -->
+        <section class="card" id="secHist">
+          <div class="sec-head" onclick="toggleCard('secHist')">
+            <h2>2. Özgeçmiş, Bağışıklama ve Soygeçmiş</h2>
+            <span class="sec-sum" id="sumHist">Boş</span>
+            <button type="button" class="danger-btn" style="padding:4px 10px;font-size:11.5px" onclick="event.stopPropagation();confirmAction(this, clearHistorySection)">Temizle</button>
+            <span class="sec-chev">▾</span>
+          </div>
+          <div class="sec-body">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+              <button type="button" class="secondary" onclick="applyHistoryTemplate()">⚡ Özgeçmiş & Soygeçmiş Hazır Şablon</button>
+              <button type="button" class="secondary" onclick="fillFamilyAll()">Soygeçmiş: Tümü Sağ-Sağlıklı</button>
+              <button type="button" class="secondary" onclick="$('personalHistory').value='Özellik yok';updateStatus();">Özgeçmiş: Özellik yok</button>
+            </div>
+
+            <div class="grid-2">
+              <div class="f-row top">
+                <label>Özgeçmiş</label>
+                <div class="ai-field-wrap">
+                  <textarea id="personalHistory" rows="2" placeholder="Özellik yok"></textarea>
+                  <div class="ai-inline-bar"><button type="button" class="ai-btn" id="btnAiHist" onclick="aiPolishText('personalHistory', 'medical', 'btnAiHist')">✨ AI Düzenle</button></div>
+                </div>
+              </div>
+              <div class="f-row top">
+                <label>Kronik Hastalık</label>
+                <div class="ai-field-wrap">
+                  <textarea id="chronicDiseases" rows="2"></textarea>
+                  <div class="ai-inline-bar"><button type="button" class="ai-btn" id="btnAiChron" onclick="aiPolishText('chronicDiseases', 'medical', 'btnAiChron')">✨ AI Düzenle</button></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-3" style="margin-top:12px">
+              <div>
+                <label class="note"><b>Tetanoz Aşısı</b></label>
+                <div style="display:flex;gap:4px;margin-top:4px">
+                  <input id="vaccineTetanus" placeholder="Tarih / Doz">
+                  <select id="tetQuick" style="width:90px" onchange="if(this.value){$('vaccineTetanus').value=this.value;this.value='';updateStatus();}"></select>
+                </div>
+              </div>
+              <div>
+                <label class="note"><b>Hepatit Aşısı</b></label>
+                <div style="display:flex;gap:4px;margin-top:4px">
+                  <input id="vaccineHepatitis" placeholder="Doz bilgisi">
+                  <select style="width:90px" onchange="if(this.value){$('vaccineHepatitis').value=this.value;this.value='';updateStatus();}">
+                    <option value="">Seç</option>
+                    <option>Hepatit B tam doz</option><option>Hepatit A+B tam doz</option><option>Yok</option><option>Bilinmiyor</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="note"><b>Diğer Aşılar</b></label>
+                <div style="display:flex;gap:4px;margin-top:4px">
+                  <input id="vaccineOther" placeholder="Varsa yazınız">
+                  <button type="button" class="secondary" style="padding:6px 10px" onclick="$('vaccineOther').value='Yok';updateStatus();">Yok</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:12px">
+              <div class="f-row"><label>Anne</label><input id="familyMother" placeholder="SAĞ- SAĞLIKLI"></div>
+              <div class="f-row"><label>Baba</label><input id="familyFather" placeholder="SAĞ- SAĞLIKLI"></div>
+              <div class="f-row"><label>Kardeş</label><input id="familySibling" placeholder="SAĞ- SAĞLIKLI"></div>
+              <div class="f-row"><label>Çocuk</label><input id="familyChildren" placeholder="SAĞ- SAĞLIKLI"></div>
+            </div>
+
+            <details style="margin-top:14px">
+              <summary style="cursor:pointer;font-weight:600;color:var(--primary)">Önceki Çalıştığı Yerler (isteğe bağlı, en fazla 3)</summary>
+              <div id="previousWorkplaces" style="margin-top:10px">
+                <div class="prev-box" id="prevRow1">
+                  <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px">
+                    <input id="previous1Sector" placeholder="1. İşkolu">
+                    <input id="previous1Job" placeholder="Yaptığı İş">
+                    <input id="previous1Dates" placeholder="Giriş / Çıkış Tarihi">
+                    <button type="button" class="secondary" onclick="removePreviousWorkplace(1)" title="Temizle">✕</button>
+                  </div>
+                </div>
+                <div class="prev-box" id="prevRow2" style="display:none">
+                  <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px">
+                    <input id="previous2Sector" placeholder="2. İşkolu">
+                    <input id="previous2Job" placeholder="Yaptığı İş">
+                    <input id="previous2Dates" placeholder="Giriş / Çıkış Tarihi">
+                    <button type="button" class="secondary" onclick="removePreviousWorkplace(2)" title="Kaldır">✕</button>
+                  </div>
+                </div>
+                <div class="prev-box" id="prevRow3" style="display:none">
+                  <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px">
+                    <input id="previous3Sector" placeholder="3. İşkolu">
+                    <input id="previous3Job" placeholder="Yaptığı İş">
+                    <input id="previous3Dates" placeholder="Giriş / Çıkış Tarihi">
+                    <button type="button" class="secondary" onclick="removePreviousWorkplace(3)" title="Kaldır">✕</button>
+                  </div>
+                </div>
+                <button type="button" class="secondary" id="addPrevBtn" onclick="addPreviousWorkplace()">+ Önceki İşyeri Ekle</button>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <!-- 3. TIBBİ ANAMNEZ -->
+        <section class="card" id="secAnam">
+          <div class="sec-head" onclick="toggleCard('secAnam')">
+            <h2>3. Tıbbi Anamnez</h2>
+            <span class="sec-sum ok" id="sumAnam">✓ Tümü Hayır</span>
+            <button type="button" class="danger-btn" style="padding:4px 10px;font-size:11.5px" onclick="event.stopPropagation();confirmAction(this, clearAnamnezSection)">Temizle</button>
+            <span class="sec-chev">▾</span>
+          </div>
+          <div class="sec-body">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+              <button type="button" class="success-btn" onclick="resetAnamAllNo()">✓ Yakınma & Hastalık Yok (Tümü Hayır)</button>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#1e1b4b;background:#eef2ff;padding:5px 11px;border-radius:999px;border:1px solid #c7d2fe;cursor:pointer;margin:0">
+                <input type="checkbox" id="anamDeclOk" style="width:auto;margin:0" onchange="updateStatus()"> Çalışan beyanı alındı
+              </label>
+              <button type="button" class="secondary" id="btnAnamMode" onclick="toggleAnamMode()">Liste Görünümü</button>
+              <span class="note">Varsayılan tümü Hayır'dır; yalnızca <b>Evet</b> olanlara dokunun.</span>
+            </div>
+
+            <div id="anamChipArea"></div>
+            <div id="anamListArea" style="display:none"></div>
+
+            <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border-soft)">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+                <span class="note" style="font-weight:700">3–10. Hastane Yatışı, Ameliyat, İş Kazası, Tedavi, Sigara ve Alkol</span>
+                <button type="button" class="ai-btn" id="btnAiAnamExtra" onclick="aiPolishAnamnezBatch('extra', 'btnAiAnamExtra')">✨ 3–8 Açıklamalarını Toparla</button>
+              </div>
+              <div id="anamExtraArea"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. VİTAL BULGULAR VE FİZİK MUAYENE -->
+        <section class="card" id="secVital">
+          <div class="sec-head" onclick="toggleCard('secVital')">
+            <h2>4. Vital Bulgular ve Fizik Muayene</h2>
+            <span class="sec-sum" id="sumVital">Boş</span>
+            <button type="button" class="danger-btn" style="padding:4px 10px;font-size:11.5px" onclick="event.stopPropagation();confirmAction(this, clearVitalPhysSection)">Temizle</button>
+            <span class="sec-chev">▾</span>
+          </div>
+          <div class="sec-body">
+            <div class="vital-grid">
+              <div><label>TA Sistolik</label><input id="examBpSys" type="number" min="0" inputmode="numeric" placeholder="120"></div>
+              <div><label>TA Diyastolik</label><input id="examBpDia" type="number" min="0" inputmode="numeric" placeholder="80"></div>
+              <div><label>Nabız /dk</label><input id="examPulse" type="number" min="0" inputmode="numeric" placeholder="72"></div>
+              <div><label>Boy (cm)</label><input id="examHeight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="175"></div>
+              <div><label>Kilo (kg)</label><input id="examWeight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="75"></div>
+              <div><label>BKİ (Oto)</label><input id="examBmi" readonly></div>
+            </div>
+            <div id="bmiClass" style="display:none"></div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px">
+              <b style="color:var(--primary)">Sistem Muayeneleri</b>
+              <button type="button" class="secondary" onclick="fillAllNormal()">⚡ Boş Sistemleri Normal Yap</button>
+            </div>
+            <div id="examSystems"></div>
+          </div>
+        </section>
+
+        <!-- 5. LABORATUVAR -->
+        <section class="card" id="secLab">
+          <div class="sec-head" onclick="toggleCard('secLab')">
+            <h2>5. Laboratuvar Bulguları</h2>
+            <span class="sec-sum" id="sumLab">Boş</span>
+            <button type="button" class="danger-btn" style="padding:4px 10px;font-size:11.5px" onclick="event.stopPropagation();confirmAction(this, clearLabSection)">Temizle</button>
+            <span class="sec-chev">▾</span>
+          </div>
+          <div class="sec-body">
+            <div class="prof-bar">
+              <span class="note" style="font-weight:700;color:var(--primary)">⚡ Meslek Profili:</span>
+              <button type="button" class="prof-btn" onclick="applyJobProfile('ofis')">💻 Ofis / Büro</button>
+              <button type="button" class="prof-btn" onclick="applyJobProfile('sofor')">🚚 Şoför / Forklift</button>
+              <button type="button" class="prof-btn" onclick="applyJobProfile('asci')">🍳 Aşçı / Gıda</button>
+              <button type="button" class="prof-btn" onclick="applyJobProfile('kaynak')">🔥 Kaynakçı / Metal</button>
+              <button type="button" class="prof-btn" onclick="applyJobProfile('yuksek')">🪜 Yüksekte Çalışan</button>
+
+              <button type="button" class="secondary" style="margin-left:auto;padding:5px 10px;font-size:12px" onclick="fillLabsNormal()">Boşları Normal Yap</button>
+            </div>
+            <div id="examLabs"></div>
+          </div>
+        </section>
+
+        <!-- 6. KANAAT VE PDF -->
+        <section class="card" id="secConcl">
+          <div class="sec-head" onclick="toggleCard('secConcl')">
+            <h2>6. Kanaat, Sonuç ve PDF</h2>
+            <span class="sec-sum" id="sumConcl">Seçilmedi</span>
+            <button type="button" class="danger-btn" style="padding:4px 10px;font-size:11.5px" onclick="event.stopPropagation();confirmAction(this, clearConclusionSection)">Temizle</button>
+            <span class="sec-chev">▾</span>
+          </div>
+          <div class="sec-body">
+            <input type="hidden" id="conclusionType">
+            <label class="note"><b>Sonuç (biri veya ikisi seçilebilir)</b></label>
+            <div id="conclusionTypeChips" class="chip-wrap"></div>
+            <div id="conclPreview" class="concl-preview" style="display:none"></div>
+
+            <div id="conclusionJobBox" style="display:none;margin-top:8px" class="f-row">
+              <label>1- İş Adı</label>
+              <input id="conclusionText" placeholder="Örn: Yazılım geliştirici">
+            </div>
+
+            <div id="conclusionConditionsBox" style="display:none;margin-top:10px">
+              <label class="note"><b>2- Çalışma Şartları</b></label>
+              <div id="conclusionConditionsChips" class="chip-wrap"></div>
+              <div id="conclusionOtherBox" style="display:none;margin-top:6px" class="f-row">
+                <label>Diğer Şart</label>
+                <div style="display:flex;gap:6px;align-items:center">
+                  <input id="conclusionOther" placeholder="Şartı yazınız">
+                  <button type="button" class="ai-btn" id="btnAiCond" style="white-space:nowrap" onclick="aiPolishText('conclusionOther', 'short_cond', 'btnAiCond')">✨ Kısalt</button>
+                </div>
+              </div>
+              <div id="conclusionFitWarning" class="field-error" style="display:none">Şartlar PDF'teki iki satıra sığmıyor. Lütfen kısaltınız.</div>
+            </div>
+
+            <div style="margin-top:10px">
+              <label class="note"><b>Ek Hususlar</b> (PDF'te başlık yanına yazılır)</label>
+              <div id="conclusionExtrasChips" class="chip-wrap"></div>
+            </div>
+            <div class="f-row top" style="margin-top:8px">
+              <label>Ek Not</label>
+              <div class="ai-field-wrap">
+                <textarea id="conclusionNote" rows="2"></textarea>
+                <div class="ai-inline-bar"><button type="button" class="ai-btn" id="btnAiNote" onclick="aiPolishText('conclusionNote', 'short_note', 'btnAiNote')">✨ AI ile Özetle / Düzenle</button></div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center">
+              <button type="button" id="btnSavePdf" class="success-btn" onclick="saveAndGeneratePdf()">💾 KAYDET VE PDF OLUŞTUR</button>
+              <button type="button" id="btnSaveBoth" class="both-btn" onclick="saveAndGenerateBothEk2AndEk3()">💾+📋 EK-2 & EK-3 Birlikte Üret</button>
+              <button type="button" id="btnPreview" class="secondary" onclick="previewPdfOnly()">👁 Sadece PDF Önizle</button>
+              <button type="button" id="btnSaveOnly" class="secondary" onclick="saveCurrentEK2MedicalRecord()">Sadece Kaydet</button>
+              <button type="button" class="secondary" onclick="ek3FromExam()" style="margin-left:auto">EK-3 Oluştur →</button>
+            </div>
+
+            <div id="saveMessage" class="message"></div>
+            <div id="pdfResult"></div>
+            <div id="pdfPreview" style="margin-top:12px"></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="bottom-bar">
+        <div class="bb-left">
+          <button type="button" class="secondary" onclick="fillStandardExam()">⚡ Boşları Normal Doldur</button>
+          <button type="button" class="danger-btn" onclick="confirmAction(this, clearAllForNewPerson)">Yeni Kişi (Temizle)</button>
+        </div>
+        <div class="bb-right">
+          <button type="button" class="secondary" onclick="previewPdfOnly()">👁 Önizle</button>
+          <button type="button" class="success-btn" onclick="saveAndGeneratePdf()">💾 Kaydet + PDF Oluştur</button>
+          <button type="button" class="both-btn" onclick="saveAndGenerateBothEk2AndEk3()">💾+📋 EK-2 & EK-3</button>
+        </div>
+      </div>
+    </div>

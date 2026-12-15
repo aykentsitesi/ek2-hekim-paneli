@@ -1,0 +1,301 @@
+    <!-- ==================== MOD 7: BİRLEŞİK POLİKLİNİK & PROTOKOL DEFTERİ (v18) ==================== -->
+    <div id="viewPolk" class="mode-view">
+      <div class="ctx-bar">
+        <button type="button" class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="ctx-field">
+          <label>İşyeri</label>
+          <select id="pCompany" style="display:none"></select>
+          <div class="srch-wrap">
+            <input id="pCompanySearch" class="ctx-co" placeholder="İşyeri ara veya seç..." autocomplete="off">
+            <div id="pCompanyDd" class="srch-dd"></div>
+          </div>
+        </div>
+        <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:0;cursor:pointer">
+          <input type="checkbox" id="pStamp" checked style="width:auto"> Kaşe & İmza (PDF Defter)
+        </label>
+        <div class="e3-tabs" style="margin:0 0 0 auto">
+          <button type="button" id="pTabEntry" class="secondary on" onclick="polkTab('entry')">📝 Yeni Poliklinik Kaydı</button>
+          <button type="button" id="pTabLedger" class="secondary" onclick="polkTab('ledger')">📖 Protokol Defteri & İndir</button>
+        </div>
+      </div>
+
+      <div class="content">
+        <div id="carry_polk" class="carry-bar"></div>
+        <!-- SEKME 1: YENİ POLİKLİNİK / REVİR KAYDI -->
+        <div id="pEntryPane">
+          <div id="polkClinicalStrip" class="polk-clin-strip"></div>
+          <!-- AKILLI E-REÇETE YAPIŞTIRMA KUTUSU -->
+          <div class="excel-banner" style="background:#f5f3ff;border-color:#a78bfa">
+            <div class="excel-banner-top" style="margin-bottom:8px">
+              <div>
+                <b style="color:#4c1d95;font-size:13.5px">📋 Akıllı E-Reçete / Muayene Yapıştırma Kutusu (KVKK Maskeli)</b>
+                <div class="note" style="margin-top:2px">
+                  MEDULA, E-Reçetem veya başka bir sistemden kopyaladığınız reçete/muayene bilgilerini aşağıya yapıştırın.
+                  <b>Yerel Tarama</b> T.C., tarih, ICD-10 ve E-Reçete No'yu anında yakalar; <b>AI Ayrıştır</b> kimlik bilgilerini <code>[HASTA]</code> olarak maskeleyip klinik verileri kutulara dağıtır.
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" class="mic-btn" id="btnPolkMic" onclick="togglePolkVoiceDictation()">🎙️ Sesli Dikte</button>
+                <button type="button" class="ctx-btn" onclick="polkPasteFromClipboardAndParse()">📋 Panodan Yapıştır & Tara</button>
+                <button type="button" class="secondary" onclick="pLocalParsePaste(true)">⚡ Yerel Tara</button>
+                <button type="button" class="ai-btn" id="btnAiPolkParse" onclick="aiParsePolkPaste()">✨ AI ile Ayrıştır</button>
+              </div>
+            </div>
+            <textarea id="pPasteRaw" rows="3" placeholder="Örn: 12345678901 Ahmet Yılmaz - 10.12.2026 - J06.9 Akut ÜSYE - E-Reçete: A1B2C3 - Parol 500 mg 3x1, Kloroben sprey 3x2..." oninput="pLocalParsePaste(false)"></textarea>
+          </div>
+
+          <!-- HIZLI KLİNİK ŞABLONLAR -->
+          <div class="prof-bar">
+            <span class="note" style="font-weight:700;color:var(--primary)">⚡ Hızlı Şablon:</span>
+            <button type="button" class="prof-btn" onclick="polkQuickTpl('ta')">🩺 Tansiyon Ölçümü</button>
+            <button type="button" class="prof-btn" onclick="polkQuickTpl('pansuman')">🩹 Pansuman / Küçük Müdahale</button>
+            <button type="button" class="prof-btn" onclick="polkQuickTpl('usye')">🤧 ÜSYE / İlaç</button>
+            <button type="button" class="prof-btn" onclick="polkQuickTpl('kas')">🦴 Kas-İskelet / Ağrı</button>
+            <button type="button" class="prof-btn" onclick="polkQuickTpl('istirahat')">🛏️ Revir İstirahati</button>
+            <button type="button" class="danger-btn" style="margin-left:auto;padding:4px 10px;font-size:12px" onclick="confirmAction(this, polkClearAll)">Formu Temizle</button>
+          </div>
+
+          <section class="card">
+            <div class="sec-head" style="cursor:default"><h2>01. Çalışan ve Başvuru Bilgileri</h2></div>
+            <div class="sec-body">
+              <div class="grid-3">
+                <div class="f-row compact"><label>T.C. / Ad Soyad</label>
+                  <div style="display:flex;gap:5px">
+                    <div class="srch-wrap" style="flex:1"><input id="pTc" maxlength="40" placeholder="T.C. veya Ad Soyad" autocomplete="off"><div id="pTcDd" class="srch-dd"></div></div>
+                    <button type="button" class="ctx-btn" onclick="polkSearch()">Doldur</button>
+                  </div>
+                </div>
+                <div class="f-row compact"><label>Adı Soyadı *</label><input id="pName"></div>
+                <div class="f-row compact"><label>Görevi / Bölümü</label><input id="pJob"></div>
+
+                <div class="f-row compact"><label>Başvuru Tarihi *</label><input id="pDate" type="date"></div>
+                <div class="f-row compact"><label>Saat</label><input id="pTime" type="time"></div>
+                <div class="f-row compact"><label>Başvuru Türü *</label>
+                  <select id="pType">
+                    <option>Poliklinik</option>
+                    <option>Revir / Pansuman</option>
+                    <option>Tansiyon / Vital Takip</option>
+                    <option>İşe Giriş</option>
+                    <option>Periyodik</option>
+                    <option>İşe Dönüş</option>
+                    <option>Forklift / Sürücü</option>
+                    <option>İş Kazası</option>
+                    <option>Sevk / Konsültasyon</option>
+                  </select>
+                </div>
+
+                <div class="f-row compact"><label>E-Reçete No</label><input id="pEreceteNo" placeholder="Varsa kod"></div>
+                <div class="f-row compact" style="grid-column: span 2"><label>Sonuç / Karar</label>
+                  <select id="pOutcome">
+                    <option>İlaç / Öneri ile Gönderildi</option>
+                    <option>Revirde İzlem / Müdahale Yapıldı</option>
+                    <option>Hastaneye Sevk Edildi</option>
+                    <option>İstirahat Önerildi</option>
+                    <option>Çalışmaya Elverişli</option>
+                    <option>Kısıtlama / Şartlı Elverişli</option>
+                  </select>
+                </div>
+              </div>
+              <div id="pSearchMsg" class="message"></div>
+              <div id="pNewEmpBox" class="new-emp-box">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+                  <b style="color:#1e40af;font-size:12.5px">🆕 Kayıtsız Personel — Eksik Kimlik Bilgileri (Şirkete Kayıt İçin)</b>
+                  <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#1e3a8a;margin:0;cursor:pointer">
+                    <input type="checkbox" id="pAutoSaveEmp" checked style="width:auto"> Kaydederken çalışanı seçili işyerine de otomatik kaydet
+                  </label>
+                </div>
+                <div class="grid-3">
+                  <div class="f-row compact"><label>Doğum Tarihi</label><input id="pBirth" type="date"></div>
+                  <div class="f-row compact"><label>Cinsiyet</label><select id="pGender"><option value="">Seçiniz</option><option>Kadın</option><option>Erkek</option></select></div>
+                  <div class="f-row compact"><label>Telefon</label><input id="pPhone" placeholder="05xx..."></div>
+                </div>
+              </div>
+              <div id="pNewCoBox" class="new-co-box">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+                  <b style="color:#166534;font-size:12.5px">🏢 Yeni İşyeri Tespit Edildi (SIRKETLER Listesine Eklenecek)</b>
+                  <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#166534;margin:0;cursor:pointer">
+                    <input type="checkbox" id="pAutoSaveCo" checked style="width:auto"> Kaydederken bu yeni işyerini de otomatik ekle
+                  </label>
+                </div>
+                <div class="grid-3">
+                  <div class="f-row compact"><label>Şirket Ünvanı *</label><input id="pNewCoName" placeholder="Örn: ABC Metal San. Ltd. Şti."></div>
+                  <div class="f-row compact"><label>SGK Sicil No</label><input id="pNewCoSgk" placeholder="İsteğe bağlı"></div>
+                  <div class="f-row compact"><label>Tehlike Sınıfı</label>
+                    <select id="pNewCoHazard">
+                      <option value="az">Az Tehlikeli (5 Yıl)</option>
+                      <option value="tehlikeli" selected>Tehlikeli (3 Yıl)</option>
+                      <option value="cok">Çok Tehlikeli (1 Yıl)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="sec-head" style="cursor:default"><h2>02. Vital Bulgular, Klinik Değerlendirme ve Reçete</h2></div>
+            <div class="sec-body">
+              <div class="vital-grid-5" style="margin-bottom:14px">
+                <div><label>TA Büyük</label><input id="pBpSys" inputmode="numeric" placeholder="120"></div>
+                <div><label>TA Küçük</label><input id="pBpDia" inputmode="numeric" placeholder="80"></div>
+                <div><label>Nabız /dk</label><input id="pPulse" inputmode="numeric" placeholder="72"></div>
+                <div><label>Ateş °C</label><input id="pTemp" inputmode="decimal" placeholder="36.6"></div>
+                <div><label>SpO₂ % / KŞ</label><input id="pSpo2Ks" placeholder="98 / 95"></div>
+              </div>
+
+              <div class="grid-2" style="margin-bottom:12px">
+                <div class="f-row top">
+                  <label>Şikayet / Bulgu</label>
+                  <textarea id="pComplaint" rows="2" placeholder="Başvuru şikayeti ve fizik muayene bulgusu..."></textarea>
+                </div>
+                <div class="f-row top">
+                  <label>Tanı & ICD-10</label>
+                  <div style="display:flex;flex-direction:column;gap:6px">
+                    <input id="pIcd" placeholder="ICD-10 Kodu (ör. J06.9, I10)">
+                    <input id="pDiagnosis" placeholder="Tanı açıklaması (ör. Akut üst solunum yolu enfeksiyonu)">
+                  </div>
+                </div>
+              </div>
+
+              <div class="f-row top">
+                <label>Müdahale / İlaçlar</label>
+                <div class="ai-field-wrap">
+                  <textarea id="pMeds" rows="3" placeholder="Yapılan pansuman/enjeksiyon, verilen ilaçlar ve dozları..."></textarea>
+                  <div class="ai-inline-bar">
+                    <button type="button" class="ai-btn" id="btnAiPolkMeds" onclick="aiPolishText('pMeds', 'ret', 'btnAiPolkMeds')">✨ AI ile Toparla</button>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--border-soft)">
+                <button type="button" id="btnPolkSave" class="success-btn" onclick="polkSave()">💾 Poliklinik Defterine Kaydet</button>
+                <button type="button" class="secondary" onclick="polkToSevk()">🏥 Bu Kayıttan Sevk Formu Oluştur →</button>
+                <button type="button" class="secondary" style="margin-left:auto" onclick="polkTab('ledger')">📖 Protokol Defterini Gör →</button>
+              </div>
+              <div id="pMsg" class="message"></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- SEKME 2: BİRLEŞİK PROTOKOL DEFTERİ & İNDİR -->
+        <div id="pLedgerPane" style="display:none">
+          <section class="card">
+            <div class="sec-head" style="cursor:default">
+              <h2>Birleşik İSGB Protokol ve Poliklinik Defteri</h2>
+              <span class="note" style="margin-left:auto">EK-2, İşe Dönüş, Forklift, İş Kazası, Sevk ve Poliklinik kayıtları otomatik birleşir.</span>
+            </div>
+            <div class="sec-body">
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
+                <input id="pFrom" type="date" style="width:136px" title="Başlangıç tarihi">
+                <input id="pTo" type="date" style="width:136px" title="Bitiş tarihi">
+                <select id="pFilterType" style="width:170px">
+                  <option value="">Tüm İşlem Türleri</option>
+                  <option value="POLK">Sadece Poliklinik / Revir</option>
+                  <option value="EK2">İşe Giriş / Periyodik (EK-2)</option>
+                  <option value="İşe Dönüş">İşe Dönüş</option>
+                  <option value="Forklift">Forklift / Sürücü</option>
+                  <option value="İş Kazası">İş Kazası</option>
+                  <option value="Sevk">Sevk / Konsültasyon</option>
+                </select>
+                <input id="pFilterQ" placeholder="Ad, T.C., Tanı, Protokol..." style="width:200px">
+                <button type="button" class="ctx-btn" onclick="polkLoadLedger()">🔍 Defteri Getir</button>
+                <div style="display:flex;gap:4px;margin-left:auto;flex-wrap:wrap">
+                  <button type="button" class="secondary" style="padding:5px 9px;font-size:12px" onclick="polkSetRange('month')">Bu Ay</button>
+                  <button type="button" class="secondary" style="padding:5px 9px;font-size:12px" onclick="polkSetRange('quarter')">Son 3 Ay</button>
+                  <button type="button" class="secondary" style="padding:5px 9px;font-size:12px" onclick="polkSetRange('year')">Bu Yıl</button>
+                  <button type="button" class="secondary" style="padding:5px 9px;font-size:12px" onclick="polkSetRange('all')">Tümü</button>
+                </div>
+              </div>
+
+              <!-- İSTATİSTİK ÖZET ŞERİDİ -->
+              <div id="pStatsBar" class="prof-bar" style="display:none;background:#f0f9ff;border-color:#bae6fd"></div>
+
+              <!-- İNDİRME ÇUBUĞU -->
+              <div class="bulk-toolbar" style="margin-top:8px">
+                <button type="button" class="success-btn" onclick="polkDownloadPdf('full')">📄 PDF Defter İndir (🔒 Hekim / Denetim — Tam Detay)</button>
+                <button type="button" class="both-btn" onclick="polkDownloadPdf('employer')">📄 PDF Özet İndir (📊 İşveren / Kurul — KVKK Tanısız)</button>
+                <button type="button" class="secondary" onclick="polkDownloadExcel()">📥 Excel İndir (.xlsx — Defter + Yıllık İstatistik)</button>
+                <button type="button" class="both-btn" style="padding:7px 13px;font-size:12.5px;border-radius:9px" onclick="openCouncilSummaryPdf()">🏛️ Yıllık Kurul Özeti PDF</button>
+              </div>
+
+              <div id="pLedgerMsg" class="message"></div>
+              <div id="pLedgerPdfPreview" style="margin-top:8px"></div>
+              <div id="pLedgerTable" class="e3-wrap"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ==================== MOD 8: PERSONEL & TOPLU EXCEL AKTARIM MERKEZİ ==================== -->
+    <div id="viewEmp" class="mode-view">
+      <div class="ctx-bar">
+        <button type="button" class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="ctx-field">
+          <label>Hedef İşyeri *</label>
+          <select id="empCompany" style="display:none"></select>
+          <div class="srch-wrap">
+            <input id="empCompanySearch" class="ctx-co" placeholder="İşyeri ara veya seç..." autocomplete="off">
+            <div id="empCompanyDd" class="srch-dd"></div>
+          </div>
+          <button type="button" class="ctx-btn alt" title="Yeni şirket ekle" onclick="openModal('companyModal')">+</button>
+        </div>
+        <span class="note">İlk kurulumda veya yeni şirket devraldığınızda tüm çalışanları Excel'den saniyeler içinde veritabanına aktarın.</span>
+      </div>
+
+      <div class="content">
+        <div class="emp-step-grid">
+          <div class="emp-step-card">
+            <h3><span class="emp-step-badge">1</span> Hazır Excel Şablonu İndir</h3>
+            <p class="note" style="margin:0">Elinde hazır liste yoksa aşağıdaki örnek şablonlardan birini indirip doldurabilirsin. Kendi mevcut şirket Excel'ini de doğrudan kullanabilirsin.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">
+              <button type="button" class="secondary" onclick="downloadE3ExcelTemplate()">📄 Standart Personel Şablonu (.xlsx)</button>
+              <button type="button" class="secondary" onclick="downloadIsgKatipSample()">🏛️ İSG-KATİP Örnek Liste (.xlsx)</button>
+            </div>
+          </div>
+
+          <div class="emp-step-card">
+            <h3><span class="emp-step-badge">2</span> Excel Dosyasını Seç</h3>
+            <p class="note" style="margin:0">Dosyayı seçtiğinde <b>Akıllı Sütun Eşleştirme</b> açılır. Ad ve Soyad ayrı sütunlardaysa otomatik birleştirilir; eksik sütunlar boş bırakılabilir.</p>
+            <div style="margin-top:auto">
+              <label class="ctx-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:0">
+                📂 Excel Dosyası Seç (.xlsx / .xls / .csv)
+                <input type="file" id="empExcelInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="onEmpExcelFile(this)">
+              </label>
+            </div>
+          </div>
+
+          <div class="emp-step-card">
+            <h3><span class="emp-step-badge">3</span> Veritabanına Kaydet & Başla</h3>
+            <p class="note" style="margin:0">Kaydedilen tüm çalışanlar EK-2, EK-3, İşe Dönüş, Forklift ve Poliklinik ekranlarında T.C. veya Ad-Soyad aramasında 0 saniyede çıkar.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">
+              <button type="button" class="secondary" onclick="setMode('ek2')">🩺 EK-2 Muayeneye Geç</button>
+              <button type="button" class="secondary" onclick="setMode('ek3');e3Tab('bulk')">📋 Toplu EK-3'e Geç</button>
+            </div>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="sec-head" style="cursor:default">
+            <h2>Aktarım Önizlemesi ve Toplu Kayıt</h2>
+            <span id="empImportStats" class="sec-sum">Henüz dosya seçilmedi</span>
+          </div>
+          <div class="sec-body">
+            <div id="empImportMsg" class="message"></div>
+            <div id="empImportActions" style="display:none;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+              <button type="button" id="btnConfirmEmpImport" class="success-btn" onclick="confirmEmpBulkImport()">💾 Tüm Personeli Seçili İşyerine Kaydet / Güncelle</button>
+              <button type="button" class="both-btn" onclick="transferEmpImportToEk3()">📋 Kaydetmeden Toplu EK-3 Tablosuna Aktar →</button>
+              <button type="button" class="secondary" onclick="transferEmpImportToFl()">🚜 Toplu Forklift (EK-1) Tablosuna Aktar →</button>
+              <button type="button" class="danger-btn" style="margin-left:auto" onclick="clearEmpImportPreview()">Temizle</button>
+            </div>
+            <div id="empImportTable" class="e3-wrap">
+              <div style="padding:24px;text-align:center" class="note">Yukarıdaki <b>2. Adım</b>'dan bir Excel dosyası seçtiğinizde personel listesi burada önizlenecektir.</div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+  </div>
+</div>

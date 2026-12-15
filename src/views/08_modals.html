@@ -1,0 +1,542 @@
+<!-- ARKA PLAN ÖRTÜSÜ -->
+<div class="overlay" id="overlay" onclick="closeAllOverlays()"></div>
+
+<!-- ARŞİV & GÜNLÜK SIRA ÇEKMECESİ -->
+<aside class="drawer" id="archiveDrawer">
+  <div class="dr-head">
+    <b>Arşiv ve Günlük Sıra</b>
+    <button type="button" class="secondary" style="padding:5px 10px" onclick="closeAllOverlays()">✕</button>
+  </div>
+  <div class="dr-tabs">
+    <button type="button" class="secondary dr-tab on" data-tab="archive" onclick="drTab('archive')">Arşiv</button>
+    <button type="button" class="secondary dr-tab" data-tab="history" onclick="drTab('history')">Çalışan Geçmişi</button>
+    <button type="button" class="secondary dr-tab" data-tab="queue" onclick="drTab('queue')">Günlük Sıra</button>
+  </div>
+  <div class="dr-body" id="drBody"></div>
+</aside>
+
+<!-- ŞİRKET EKLE / DÜZENLE / SİL MODALI (v1.1.0) -->
+<div class="modal" id="companyModal">
+  <div class="dr-head">
+    <b id="companyModalTitle">Yeni İşyeri / Şirket Ekle</b>
+    <button type="button" class="secondary" style="padding:5px 10px" onclick="closeAllOverlays()">✕</button>
+  </div>
+  <div class="dr-body">
+    <input type="hidden" id="cEditId" value="">
+    <div class="grid-2">
+      <div><label class="note">Şirket Ünvanı *</label><input id="cName"></div>
+      <div><label class="note">SGK Sicil No</label><input id="cSgk"></div>
+      <div><label class="note">Telefon</label><input id="cPhone"></div>
+      <div><label class="note">E-posta</label><input id="cEmail" type="email"></div>
+      <div><label class="note">Tehlike Sınıfı (Periyodik Süre)</label>
+        <select id="cHazard">
+          <option value="az">Az Tehlikeli (5 Yıl)</option>
+          <option value="tehlikeli" selected>Tehlikeli (3 Yıl)</option>
+          <option value="cok">Çok Tehlikeli (1 Yıl)</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:10px"><label class="note">Adres</label><input id="cAddress"></div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap">
+      <button type="button" id="btnSaveCompany" class="success-btn" onclick="saveCompany()">Şirketi Kaydet</button>
+      <button type="button" id="btnDeleteCompany" class="danger-btn" style="display:none;margin-left:auto" onclick="confirmAction(this, deleteSelectedCompany)">🗑️ Şirketi Sil</button>
+    </div>
+    <div id="companyMessage" class="message"></div>
+  </div>
+</div>
+
+<!-- AYARLAR & EXCEL AKTARIM MODALI -->
+<div class="modal" id="settingsModal">
+  <div class="dr-head">
+    <b>Ayarlar: Hekim Bilgileri, Kaşe/İmza ve Excel Aktarım</b>
+    <button type="button" class="secondary" style="padding:5px 10px" onclick="closeAllOverlays()">✕</button>
+  </div>
+  <div class="dr-tabs">
+    <button type="button" class="secondary dr-tab on" id="stTabDoc" onclick="stTab('doc')">👨‍⚕️ Hekim Bilgileri</button>
+    <button type="button" class="secondary dr-tab" id="stTabStamp" onclick="stTab('stamp')">🖋️ Kaşe & İmza</button>
+    <button type="button" class="secondary dr-tab" id="stTabExcel" onclick="stTab('excel')">📊 Toplu Excel Aktarım</button>
+    <!--LOCAL_ONLY_START-->
+    <button type="button" class="secondary dr-tab" id="stTabSec" onclick="stTab('sec')">🔐 Güvenlik & Yedek</button>
+    <!--LOCAL_ONLY_END-->
+  </div>
+  <div class="dr-body">
+    <!-- HEKİM -->
+    <div id="stPaneDoc">
+      <div class="f-row" style="margin-bottom:8px"><label>Adı Soyadı *</label><input id="doctorName"></div>
+      <div class="f-row" style="margin-bottom:8px"><label>Diploma Tarih/No</label><input id="doctorDiploma" placeholder="12.06.2015 / 123456"></div>
+      <div class="f-row" style="margin-bottom:8px"><label>Tescil Tarih/No</label><input id="doctorRegistry" placeholder="20.06.2015 / 654321"></div>
+      <div class="f-row" style="margin-bottom:12px"><label>İH Belgesi Tarih/No</label><input id="doctorCert" placeholder="01.03.2018 / 987654"></div>
+      <div class="kvkk-ai-box">
+        <label>
+          <input type="checkbox" id="aiEnabledToggle" style="width:auto;margin-top:2px" onchange="toggleAiFeature(this.checked)">
+          <span>
+            ✨ Yapay Zekâ Metin Asistanını Etkinleştir (İsteğe Bağlı)
+            <small>Varsayılan olarak <b>kapalıdır</b> ve kapalıyken hiçbir veri dışarı çıkmaz. Açıldığında yalnızca metin düzenleme butonları görünür; gönderilen metinlerden T.C., telefon ve hasta adı otomatik <code>[HASTA]</code> olarak maskelenir. KVKK uyumu için faturalandırılan (ücretli) API anahtarı ile ve kimliksiz klinik notlarda kullanacağımı onaylıyorum.</small>
+          </span>
+        </label>
+        <div id="aiKeyWrap" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #e6d199">
+          <div class="f-row">
+            <label>Gemini API Anahtarı</label>
+            <input id="geminiApiKey" type="password" placeholder="Yalnızca tarayıcınızda yerel saklanır">
+          </div>
+          <div class="note" style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <span>Anahtarınız yok mu?</span>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="font-weight:600;color:#15803d">🔑 Ücretsiz Al (Google AI Studio)</a>
+            <span>·</span>
+            <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" style="font-weight:600;color:#0f213d">🏢 Kurumsal (Google Cloud)</a>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="success-btn" onclick="saveDoctorInfo()">Hekim Bilgilerini Kaydet</button>
+        <a href="/backup" class="both-btn" style="padding:8px 13px;border-radius:9px;text-decoration:none;font-size:13px;font-weight:600;margin-left:auto">💾 Yedek İndir (ZIP)</a>
+        <button type="button" class="secondary" id="btnCheckUpd" onclick="checkLocalUpdate(true)">🔄 Güncelleme Kontrol</button>
+        <button type="button" class="secondary" onclick="clearPdfAssetCache()">🗑 PDF Önbelleğini Temizle</button>
+      </div>
+      <div id="doctorMessage" class="message"></div>
+    </div>
+
+    <!-- KAŞE İMZA -->
+    <div id="stPaneStamp" style="display:none">
+      <div class="stamp-privacy-note">
+        🔒 <b>%100 Yerel ve Gizli İşleme:</b> Beyaz kâğıda basılmış kaşe veya imzanızın telefon fotoğrafını yüklemeniz yeterlidir. Arka plan temizliği, kenar kırpma ve kontrast ayarı <b>yalnızca kendi tarayıcınızda</b> yapılır; görseliniz hiçbir dış yapay zekâ sunucusuna gönderilmez.
+      </div>
+      <div class="grid-2">
+        <div>
+          <label class="note"><b>Kaşe</b></label>
+          <div class="stamp-box"><img id="stampImg_kase" style="display:none"><span id="stampEmpty_kase" class="note">Yüklenmedi</span></div>
+          <input type="file" accept="image/*" onchange="openStampStudio('kase', this)">
+          <button type="button" class="secondary" style="margin-top:6px" onclick="removeStamp('kase')">Kaşeyi Kaldır</button>
+        </div>
+        <div>
+          <label class="note"><b>İmza</b></label>
+          <div class="stamp-box"><img id="stampImg_imza" style="display:none"><span id="stampEmpty_imza" class="note">Yüklenmedi</span></div>
+          <input type="file" accept="image/*" onchange="openStampStudio('imza', this)">
+          <button type="button" class="secondary" style="margin-top:6px" onclick="removeStamp('imza')">İmzayı Kaldır</button>
+        </div>
+      </div>
+
+      <!-- AKILLI YEREL KAŞE / İMZA DÜZENLEME STÜDYOSU -->
+      <div id="stampStudio" class="stamp-studio">
+        <div class="stamp-studio-head">
+          <b id="stampStudioTitle" style="color:var(--primary)">Akıllı Temizleme Önizlemesi</b>
+          <button type="button" class="secondary" style="padding:4px 9px;font-size:12px" onclick="rotateStampStudio()">↻ 90° Döndür</button>
+        </div>
+        <div class="stamp-studio-preview">
+          <img id="stampStudioImg" alt="Temizlenmiş önizleme">
+        </div>
+        <div class="stamp-ctrl-row">
+          <label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;flex:1;min-width:210px">
+            <span>Temizlik Hassasiyeti:</span>
+            <input type="range" id="stampThreshold" min="15" max="90" value="55" style="flex:1;padding:0" oninput="processStampStudio()">
+            <span id="stampThresholdVal" style="min-width:26px;text-align:right">55</span>
+          </label>
+          <label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px">
+            <span>Mürekkep:</span>
+            <select id="stampInkMode" style="width:auto;padding:5px 8px;font-size:12px" onchange="processStampStudio()">
+              <option value="orig">Orijinal Renk (Netleştir)</option>
+              <option value="blue">Klasik Kaşe Mavisi</option>
+              <option value="black">Net Siyah</option>
+            </select>
+          </label>
+          <label style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px;cursor:pointer">
+            <input type="checkbox" id="stampAutoCrop" checked style="width:auto" onchange="processStampStudio()">
+            Otomatik Kırp
+          </label>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center">
+          <span id="stampStudioInfo" class="note" style="margin-right:auto"></span>
+          <button type="button" class="secondary" onclick="closeStampStudio()">İptal</button>
+          <button type="button" id="stampSaveBtn" class="success-btn" onclick="saveStampFromStudio()">✓ Onayla ve Yerel Klasöre Kaydet</button>
+        </div>
+      </div>
+
+      <label style="display:flex;gap:8px;align-items:center;margin-top:14px;cursor:pointer">
+        <input type="checkbox" id="stampInclude" checked style="width:auto"> EK-2 PDF'ine kaşe ve imzayı ekle
+      </label>
+      <div id="stampMessage" class="message"></div>
+    </div>
+
+    <!-- EXCEL -->
+    <div id="stPaneExcel" style="display:none">
+      <p class="note">Excel dosyasındaki personel, EK-2 ekranında seçili olan şirkete aktarılır. Hem personel kaydı hem toplu EK-3 üretmek isterseniz <b>EK-3 Sonuç Belgesi → Toplu Tablo & Excel</b> ekranını da doğrudan kullanabilirsiniz.</p>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+        <button type="button" class="secondary" onclick="downloadE3ExcelTemplate()">📄 Örnek Excel Şablonu İndir</button>
+        
+        <span id="importTemplateLink" class="note"></span>
+      </div>
+      <input type="file" id="importFile" accept=".xlsx,.xls,.csv" onchange="onImportFile(this)">
+      <div id="importMessage" class="message"></div>
+      <div id="importPreview" style="margin-top:10px"></div>
+    </div>
+    <!--LOCAL_ONLY_START-->
+    <!-- GÜVENLİK & YEDEK (YEREL v1.2.0) -->
+    <div id="stPaneSec" style="display:none">
+      <div class="pwa-platform-box" style="border-left-color:#0f213d">
+        <b>🔐 Yerel Giriş PIN Kilidi (PBKDF2-SHA256)</b>
+        <span class="note" id="pinStatusText">Durum kontrol ediliyor...</span>
+        <div class="grid-2" style="margin-top:10px">
+          <div id="pinCurWrap" style="display:none">
+            <label class="note">Mevcut PIN</label>
+            <input id="secCurPin" type="password" placeholder="Mevcut PIN" autocomplete="off">
+          </div>
+          <div>
+            <label class="note">Yeni PIN (en az 4 karakter; kaldırmak için boş bırakın)</label>
+            <input id="secNewPin" type="password" placeholder="Yeni PIN veya boş" autocomplete="off">
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button type="button" class="success-btn" onclick="saveLocalPinSetting(false)">🔐 PIN Kaydet / Güncelle</button>
+          <button type="button" id="btnRemovePin" class="danger-btn" style="display:none" onclick="saveLocalPinSetting(true)">PIN Kilidini Kaldır</button>
+          <button type="button" id="btnLockNowSec" class="secondary" style="display:none;margin-left:auto" onclick="lockLocalSession()">🔒 Şimdi Kilitle</button>
+        </div>
+        <div id="secPinMsg" class="message"></div>
+      </div>
+
+      <div class="pwa-platform-box" style="border-left-color:#15803d;background:#f0fdf4">
+        <b>💾 Tutarlı Yedekleme & Yedekten Geri Yükleme (SHA-256 Doğrulamalı)</b>
+        <span class="note">Yedek ZIP dosyası tutarlı SQLite veritabanı kopyası, PDF arşivi, kaşe/imza ve SHA-256 bütünlük manifestosu içerir. Geri yükleme öncesi mevcut verileriniz otomatik olarak emniyet klasörüne saklanır.</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+          <a href="/backup" class="both-btn" style="padding:8px 13px;border-radius:9px;text-decoration:none;font-size:12.5px;font-weight:600">⬇ Tam Yedek İndir (.zip)</a>
+          <label class="ctx-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:0">
+            📂 Yedekten Geri Yükle (.zip)
+            <input type="file" id="restoreZipInput" accept=".zip" style="display:none" onchange="onRestoreBackupZip(this)">
+          </label>
+        </div>
+        <div id="secRestoreMsg" class="message"></div>
+      </div>
+
+      <div class="pwa-platform-box" style="border-left-color:#475569">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <b>📋 Sistem Hata Günlüğü (ek2_error.log — Hasta Verisi İçermez)</b>
+          <button type="button" class="secondary" style="padding:4px 10px;font-size:12px" onclick="loadLocalErrorLog()">Yenile</button>
+        </div>
+        <div id="secErrorLogBox" class="log-box" style="display:none"></div>
+      </div>
+    </div>
+    <!--LOCAL_ONLY_END-->
+  </div>
+</div>
+
+
+<!-- EXCEL SÜTUN EŞLEŞTİRME MODALI -->
+<div class="modal wide" id="excelMapModal">
+  <div class="dr-head">
+    <b>📊 Excel Sütun Eşleştirme ve Varsayılan Ayarlar</b>
+    <button type="button" class="secondary" style="padding:5px 10px" onclick="closeAllOverlays()">✕</button>
+  </div>
+  <div class="dr-body">
+    <div class="map-top">
+      <div class="ctx-field" id="mapSheetWrap" style="display:none">
+        <label>Sayfa</label>
+        <select id="mapSheetSel" style="width:auto" onchange="onMapSheetChange()"></select>
+      </div>
+      <div class="ctx-field">
+        <label>Başlık Satırı</label>
+        <select id="mapHeaderRow" style="width:auto" onchange="onMapHeaderRowChange()">
+          <option value="0">1. Satır</option>
+          <option value="1">2. Satır</option>
+          <option value="2">3. Satır</option>
+          <option value="3">4. Satır</option>
+          <option value="4">5. Satır</option>
+        </select>
+      </div>
+      <span id="mapFileInfo" class="note"></span>
+      <button type="button" class="secondary" style="margin-left:auto;padding:5px 10px;font-size:12px" onclick="autoMapExcelColumns(true)">🔄 Otomatik Eşleştir</button>
+    </div>
+
+    <!-- ZORUNLU ALANLAR -->
+    <div class="map-group">
+      <div class="map-group-head">
+        <span>1. Zorunlu Kimlik Alanları</span>
+        <span class="note">Ad ve Soyad ayrı sütunlardaysa "Adı" + "Soyadı" seçin; tek sütundaysa "Ad Soyad" seçin.</span>
+      </div>
+      <div class="map-grid" id="mapGroupRequired"></div>
+    </div>
+
+    <!-- ÇALIŞAN BİLGİLERİ -->
+    <div class="map-group">
+      <div class="map-group-head">
+        <span>2. Çalışan Bilgileri (İsteğe Bağlı — Excel'de olmayanlar "(Yok)" bırakılabilir)</span>
+        <span class="note">Kayıtlı çalışanların mevcut bilgileri silinmez.</span>
+      </div>
+      <div class="map-grid" id="mapGroupEmp"></div>
+    </div>
+
+    <!-- EK-3 SÜTUNLARI -->
+    <details class="map-group" id="mapGroupEk3Wrap">
+      <summary class="map-group-head" style="cursor:pointer">
+        <span>3. EK-3 Sağlık & Sonuç Sütunları (İsteğe Bağlı — Excel'de varsa eşleştirin)</span>
+        <span class="note">Açmak / gizlemek için tıklayın ▾</span>
+      </summary>
+      <div class="map-grid" id="mapGroupEk3"></div>
+    </details>
+
+    <!-- EKSİK SÜTUNLAR İÇİN TOPLU VARSAYILANLAR -->
+    <div class="map-defaults" id="mapDefaultsBox">
+      <b style="color:#166534;font-size:12.5px;display:block;margin-bottom:8px">⚡ Excel'de Olmayan EK-3 Bilgileri İçin Toplu Varsayılan Değerler</b>
+      <div class="grid-3">
+        <div>
+          <label class="note"><b>Varsayılan Muayene Tarihi</b></label>
+          <input type="date" id="mapDefDate" oninput="renderMapSamplePreview()">
+        </div>
+        <div>
+          <label class="note"><b>Varsayılan Muayene Sebebi</b></label>
+          <select id="mapDefReason" onchange="renderMapSamplePreview()">
+            <option value="">Boş bırak (tabloda seçerim)</option>
+            <option>Periyodik</option>
+            <option>İşe Giriş</option>
+            <option>İşe Dönüş</option>
+            <option>Poliklinik</option>
+          </select>
+        </div>
+        <div>
+          <label class="note"><b>Varsayılan İlkyardımcı / Tetanoz</b></label>
+          <div style="display:flex;gap:6px">
+            <select id="mapDefFirstAid" onchange="renderMapSamplePreview()">
+              <option value="">İlkyardımcı: Boş</option>
+              <option value="Yok">İlkyardımcı: Yok</option>
+              <option value="Var">İlkyardımcı: Var</option>
+            </select>
+            <select id="mapDefTetanus" onchange="renderMapSamplePreview()">
+              <option value="">Tetanoz: Boş</option>
+              <option value="Yok">Tetanoz: Yok</option>
+              <option value="Var">Tetanoz: Var</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12.5px;font-weight:600;cursor:pointer">
+        <input type="checkbox" id="mapDefAllOk" checked style="width:auto" onchange="renderMapSamplePreview()">
+        Çalışma koşulu sütunu yoksa tüm satırları "Çalışabilir" olarak başlat (sonra tek tek değiştirebilirsiniz)
+      </label>
+    </div>
+
+    <!-- CANLI ÖNİZLEME -->
+    <div>
+      <b style="font-size:12.5px;color:var(--primary)">Canlı Önizleme (İlk 3 Geçerli Satır)</b>
+      <div id="mapPreviewStats" class="note" style="margin-top:2px"></div>
+      <div id="mapPreviewTable" class="map-preview-wrap"></div>
+    </div>
+    <div id="mapErrorMsg" class="message"></div>
+  </div>
+  <div class="map-foot">
+    <span class="note">Yaptığınız sütun eşleştirmeleri tarayıcıda hatırlanır.</span>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="secondary" onclick="closeAllOverlays()">İptal</button>
+      <button type="button" class="success-btn" id="mapConfirmBtn" onclick="confirmExcelMapping()">✓ Eşleştirmeyi Uygula ve Aktar</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ÇOKLU ŞİRKET SEÇİM MODALI (Aynı T.C. birden fazla şirkette kayıtlıysa) -->
+<div class="modal" id="tcMultiModal" style="width:min(500px, 94vw)">
+  <div class="dr-head">
+    <b>Bu T.C. Birden Fazla İşyerinde Kayıtlı</b>
+    <button type="button" class="secondary" style="padding:5px 10px" onclick="closeAllOverlays()">✕</button>
+  </div>
+  <div class="dr-body" id="tcMultiBody"></div>
+</div>
+
+
+<!-- ÇALIŞAN ŞİRKET DEĞİŞTİRME / TRANSFER MODALI -->
+<div class="modal" id="transferModal" style="width:min(560px, 95vw)">
+  <div class="dr-head">
+    <b>🔄 Çalışan Şirket Değiştir / Transfer Et</b>
+    <button type="button" class="secondary" style="padding:5px 10px" onclick="closeAllOverlays()">✕</button>
+  </div>
+  <div class="dr-body">
+    <div id="trSummary" style="background:#f8fafc;border:1px solid var(--border-soft);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:13px"></div>
+
+    <div class="f-row" style="margin-bottom:12px">
+      <label>Hedef İşyeri *</label>
+      <select id="trTargetCompany"></select>
+    </div>
+
+    <div class="f-row" style="margin-bottom:12px">
+      <label>Yeni İşe Başlama</label>
+      <input id="trNewStartDate" type="date" title="Boş bırakılırsa mevcut tarih korunur">
+    </div>
+
+    <div style="margin-bottom:12px">
+      <label class="note" style="font-weight:700;display:block;margin-bottom:6px">Transfer Yöntemi</label>
+      <label style="display:flex;gap:8px;align-items:flex-start;padding:9px 10px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:8px;margin-bottom:8px;cursor:pointer">
+        <input type="radio" name="trMode" value="copy" checked style="width:auto;margin-top:3px">
+        <span><b>Kopyalayarak Transfer Et (Önerilen — İşyeri Değişikliği)</b><br>
+        <small class="note">Eski işyerindeki kayıt ve 15 yıllık yasal arşiv bozulmadan korunur; çalışanın tüm kimlik bilgileri yeni işyerine kopyalanır.</small></span>
+      </label>
+      <label style="display:flex;gap:8px;align-items:flex-start;padding:9px 10px;border:1px solid var(--border-soft);background:#fff;border-radius:8px;cursor:pointer">
+        <input type="radio" name="trMode" value="move" style="width:auto;margin-top:3px">
+        <span><b>Taşıyarak Değiştir (Yanlış Şirkete Kayıt Düzeltme)</b><br>
+        <small class="note">Çalışan kaydı ve eski şirketteki rapor bağlantıları doğrudan yeni işyerine taşınır, eski şirketten kaldırılır.</small></span>
+      </label>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button type="button" class="secondary" onclick="closeAllOverlays()">İptal</button>
+      <button type="button" id="btnDoTransfer" class="success-btn" onclick="executeEmployeeTransfer()">🔄 Transferi Tamamla</button>
+    </div>
+    <div id="trMsg" class="message"></div>
+  </div>
+</div>
+
+<!-- TELEFONA / MASAÜSTÜNE UYGULAMA GİBİ EKLEME REHBERİ MODALI -->
+<div class="modal" id="pwaGuideModal" style="width:min(580px, 95vw)">
+  <div class="dr-head">
+    <b>📱 Telefona veya Masaüstüne Uygulama Gibi Ekle</b>
+    <button type="button" class="secondary" style="padding:5px 10px" onclick="closeAllOverlays()">✕</button>
+  </div>
+  <div class="dr-body">
+    <p class="note" style="margin-top:0">EK-2 Hekim Paneli'ni uygulama mağazasına ihtiyaç duymadan cihazınızın ana ekranına ekleyip tek dokunuşla tam ekran açabilirsiniz:</p>
+
+    <div id="pwaModalDirectWrap" style="display:none;margin-bottom:12px;padding:10px 12px;background:#f0fdf4;border:1px solid #86efac;border-radius:9px">
+      <b style="color:#166534;font-size:13px">✓ Tarayıcınız Tek Tıkla Kurulumu Destekliyor</b>
+      <div style="margin-top:6px">
+        <button type="button" class="success-btn" onclick="triggerPwaInstall()">⬇ Uygulamayı Şimdi Yükle</button>
+      </div>
+    </div>
+
+    <div class="pwa-platform-box">
+      <b>🤖 Android Telefon / Tablet (Chrome)</b>
+      <span class="note">1. Panel bağlantısını Chrome'da açın.<br>
+      2. Sağ üst köşedeki <b>⋮</b> (üç nokta) menüsüne dokunun.<br>
+      3. <b>"Ana ekrana ekle"</b> veya <b>"Uygulamayı yükle"</b> seçeneğine dokunup onaylayın.</span>
+    </div>
+
+    <div class="pwa-platform-box">
+      <b>🍎 iPhone / iPad (Safari)</b>
+      <span class="note">1. Panel bağlantısını Safari tarayıcısında açın.<br>
+      2. Ekranın alt ortasındaki <b>Paylaş (↑)</b> simgesine dokunun.<br>
+      3. Aşağı kaydırıp <b>"Ana Ekrana Ekle"</b> seçeneğine dokunun ve sağ üstten <b>Ekle</b> deyin.</span>
+    </div>
+
+    <div class="pwa-platform-box">
+      <b>💻 Bilgisayar — Yerel Sürüm (Chrome / Edge)</b>
+      <span class="note">Yerel sürümü (<code>http://127.0.0.1:8765</code>) açtığınızda adres çubuğunun sağındaki <b>"Uygulamayı Yükle"</b> simgesine tıklayarak tarayıcı sekmeleri olmadan bağımsız bir masaüstü programı gibi kullanabilirsiniz.</span>
+    </div>
+  </div>
+</div>
+
+<!-- GEMİNİ API ANAHTARI REHBER & GİRİŞ MODALI -->
+<div class="modal" id="aiKeyModal" style="width:min(540px, 95vw)">
+  <div class="dr-head">
+    <b>✨ Gemini API Anahtarı Gerekli</b>
+    <button type="button" class="secondary" style="padding:5px 10px" onclick="cancelAiKeyModal()">✕</button>
+  </div>
+  <div class="dr-body">
+    <p class="note" style="margin-top:0">Yapay zekâ metin asistanı herkesin <b>kendi kişisel API anahtarı</b> ile çalışır. Girdiğiniz anahtar yalnızca kendi tarayıcınızda saklanır, başka hiçbir yere gönderilmez.</p>
+
+    <div class="pwa-platform-box" style="border-left-color:#15803d;background:#f0fdf4">
+      <b>🚀 En Kolay &amp; Ücretsiz Başlangıç (Google AI Studio — 30 Saniye)</b>
+      <span class="note">1. Aşağıdaki bağlantıya tıklayıp Google hesabınızla giriş yapın.<br>
+      2. <b>"Create API Key"</b> butonuna basıp oluşan anahtarı kopyalayın.<br>
+      3. Aşağıdaki kutuya yapıştırıp <b>Kaydet ve Devam Et</b> deyin.</span>
+      <div style="margin-top:8px">
+        <a class="pdf-link" style="margin:0;background:#15803d" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">🔑 Google AI Studio'dan API Anahtarı Al →</a>
+      </div>
+    </div>
+
+    <div class="pwa-platform-box" style="margin-bottom:12px">
+      <b>🏢 Kurumsal / Faturalandırılan Hesap (KVKK Uyumlu Kullanım)</b>
+      <span class="note">Faturalandırılan (ücretli) Google Cloud API anahtarı oluşturmak için:
+        <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" style="font-weight:600;color:#0f213d">console.cloud.google.com</a>
+      </span>
+    </div>
+
+    <div class="f-row" style="margin-bottom:12px">
+      <label>API Anahtarınız *</label>
+      <input id="aiKeyModalInput" type="password" placeholder="AIzaSy... ile başlayan anahtarı yapıştırın" autocomplete="off">
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center">
+      <button type="button" class="secondary" onclick="cancelAiKeyModal()">İptal</button>
+      <button type="button" class="success-btn" onclick="submitAiKeyModal()">✓ Kaydet ve Devam Et</button>
+    </div>
+    <div id="aiKeyModalMsg" class="message"></div>
+  </div>
+</div>
+
+<!-- GERİ BİLDİRİM & TALEP MODALI -->
+<div class="modal" id="feedbackModal" style="width:min(540px, 95vw)">
+  <div class="dr-head">
+    <b>💬 Geri Bildirim, Hata Bildirimi ve Talep</b>
+    <button type="button" class="secondary" style="padding:5px 10px" onclick="closeAllOverlays()">✕</button>
+  </div>
+  <div class="dr-body">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;background:#f8fafc;border:1px solid var(--border-soft);border-radius:8px;margin-bottom:12px;font-size:12px">
+      <span>Gönderim Ortamı: <b id="fbEnvBadge">Yerel · v1.1.0</b></span>
+      <span class="note">KVKK Güvenli (Hasta verisi gönderilmez)</span>
+    </div>
+
+    <div class="f-row" style="margin-bottom:10px">
+      <label>Bildirim Türü *</label>
+      <select id="fbCategory">
+        <option value="Yeni Özellik / Modül Talebi">💡 Yeni Özellik / Modül Talebi</option>
+        <option value="Hata / Sorun Bildirimi">🐞 Hata / Sorun Bildirimi</option>
+        <option value="Genel Görüş & Öneri">⭐ Genel Görüş & Öneri</option>
+      </select>
+    </div>
+
+    <div class="f-row" style="margin-bottom:10px">
+      <label>Konu Başlığı *</label>
+      <input id="fbSubject" placeholder="Örn: Toplu EK-3 ekranına yeni sütun önerisi">
+    </div>
+
+    <div class="f-row top" style="margin-bottom:10px">
+      <label>Açıklama *</label>
+      <textarea id="fbMessage" rows="4" placeholder="Karşılaştığınız durumu veya eklenmesini istediğiniz özelliği kısaca yazınız..."></textarea>
+    </div>
+
+    <div class="f-row" style="margin-bottom:12px">
+      <label>İletişim (İsteğe Bağlı)</label>
+      <input id="fbContact" placeholder="Dönüş yapmamızı isterseniz e-posta veya telefon">
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center">
+      <button type="button" class="secondary" onclick="closeAllOverlays()">İptal</button>
+      <button type="button" id="btnSendFeedback" class="success-btn" onclick="submitPanelFeedback()">📨 Gönder</button>
+    </div>
+    <div id="fbStatusMsg" class="message"></div>
+  </div>
+</div>
+
+<!-- ŞİRKET DEVİR PAKETİ (EXPORT / IMPORT) MODALI (v1.2.0 P2) -->
+<div class="modal" id="handoverModal" style="width:min(660px, 95vw)">
+  <div class="dr-head">
+    <b>📦 Şirket Devir Paketi (Export / Import)</b>
+    <button type="button" class="secondary" style="padding:5px 10px" onclick="closeAllOverlays()">✕</button>
+  </div>
+  <div class="dr-body">
+    <div class="f-row" style="margin-bottom:10px">
+      <label>Devredilecek İşyeri</label>
+      <select id="hoCompanySel"></select>
+    </div>
+
+    <div class="handover-grid">
+      <div class="handover-card full">
+        <h4>🩺 Hekimden Hekime Tam Tıbbi Devir</h4>
+        <p class="note" style="margin:0">Seçili işyerinin tüm aktif/pasif çalışanları, EK-2/EK-3/İşe Dönüş/Forklift/Kaza/Sevk/Poliklinik kayıtları, tüm arşiv PDF'leri ve SHA-256 bütünlük doğrulaması tek pakette indirilir. Başka bir EK-2 Paneli'ne tek tıkla aktarılabilir.</p>
+        <button type="button" class="both-btn" style="margin-top:auto" onclick="exportCompanyHandover('full')">⬇ Tam Tıbbi Devir Paketi İndir</button>
+      </div>
+
+      <div class="handover-card kvkk">
+        <h4>🏢 İşveren / İSG Kurulu Teslimi (KVKK Tanısız)</h4>
+        <p class="note" style="margin:0">KVKK ve Tıbbi Gizlilik gereği tanı, şikayet, ilaç ve EK-2 formları <b>tamamen çıkarılır</b>. Yalnızca personel takip özeti, tanısız poliklinik özeti ve EK-3 sonuç belgeleri hazırlanır.</p>
+        <button type="button" class="success-btn" style="margin-top:auto" onclick="exportCompanyHandover('employer')">⬇ KVKK Tanısız İşveren Paketi İndir</button>
+      </div>
+    </div>
+
+    <div class="pwa-platform-box" style="border-left-color:#c9a23f;background:#fdfaf0;margin-top:12px">
+      <b>📥 Başka Hekimden Gelen Devir Paketini İçe Aktar (Import)</b>
+      <span class="note">Başka bir işyeri hekiminden aldığınız Tam Tıbbi Devir paketini (<span id="hoImportExtHint">.zip</span>) seçerek mevcut şirketlerinize zarar vermeden veritabanınıza aktarabilirsiniz.</span>
+      <div style="margin-top:8px">
+        <label class="ctx-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:0">
+          📂 Devir Paketi Seç & İçe Aktar
+          <input type="file" id="hoImportFile" accept=".zip,.json" style="display:none" onchange="onImportHandoverFile(this)">
+        </label>
+      </div>
+    </div>
+    <div id="hoMsg" class="message"></div>
+  </div>
+</div>

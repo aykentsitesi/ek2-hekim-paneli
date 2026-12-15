@@ -1,0 +1,355 @@
+    /* ===== v28 GOLD: GECE LACİVERTİ & ŞAMPANYA ALTINI (KLİNİK HİBRİT) ===== */
+    :root {
+      --bg: #f6f7fa;
+      --surface: #ffffff;
+      --primary: #0f213d;
+      --primary-hover: #091529;
+      --gold: #c9a23f;
+      --gold-soft: #f4d47c;
+      --gold-bg: #fdfaf0;
+      --accent: #15803d;
+      --accent-hover: #166534;
+      --danger: #b91c1c;
+      --warn: #b45309;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #d5dce6;
+      --border-soft: #e2e8f0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* SOL MENÜ: GECE LACİVERTİ & İNCE ŞAMPANYA ALTINI VURGU */
+    .sidebar {
+      background: linear-gradient(180deg, #0b1628 0%, #07101e 100%);
+      border-right: 1px solid rgba(212, 175, 55, 0.28);
+      box-shadow: 3px 0 18px rgba(7, 16, 30, 0.18);
+    }
+    .sb-brand {
+      border-bottom: 1px solid rgba(212, 175, 55, 0.24);
+      padding: 18px 18px 15px;
+    }
+    .sb-brand h1 {
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+    .sb-brand p {
+      color: #f4d47c;
+      font-weight: 500;
+      opacity: 0.92;
+    }
+    .sb-modes {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .sb-grp-lbl, .sb-nav-title {
+      color: #c9a23f;
+      letter-spacing: 0.08em;
+    }
+    .sb-mode-btn {
+      color: #cbd5e1;
+      border-radius: 9px;
+    }
+    .sb-mode-btn:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: #ffffff;
+    }
+    .sb-mode-btn.on {
+      background: #16243d;
+      color: #ffffff;
+      border-left: 3px solid #d4af37;
+      padding-left: 9px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+    .sb-step {
+      color: #cbd5e1;
+    }
+    .sb-step:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: #ffffff;
+    }
+    .sb-step.active-sec {
+      background: rgba(212, 175, 55, 0.16);
+      color: #ffffff !important;
+      border-left: 2.5px solid #f4d47c;
+    }
+    .sb-dot { background: #475569; }
+    .sb-step.ok .sb-dot { background: #4ade80; }
+    .sb-step.warn .sb-dot { background: #f4d47c; }
+    .sb-foot {
+      background: rgba(5, 11, 22, 0.45);
+      border-top: 1px solid rgba(212, 175, 55, 0.2);
+    }
+    .sb-tool-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(212, 175, 55, 0.32);
+      color: #f8fafc;
+    }
+    .sb-tool-btn:hover {
+      background: rgba(212, 175, 55, 0.16);
+      border-color: #f4d47c;
+    }
+
+    /* ÜST ŞERİT & HASTA SEKMELERİ */
+    .ctx-bar {
+      background: rgba(255, 255, 255, 0.95);
+      border-bottom: 1px solid var(--border-soft);
+      box-shadow: 0 1px 0 rgba(212, 175, 55, 0.18);
+    }
+    .ctx-badge {
+      background: #f8fafc;
+      border: 1px solid #d5dce6;
+      color: #0f213d;
+    }
+    .ctx-badge b { color: #0b1628; }
+    .pat-tabs-bar {
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .pat-tab.on {
+      background: #0f213d;
+      border-color: #0f213d;
+      color: #f4d47c;
+    }
+
+    /* KARTLAR & FORM ALANLARI */
+    .card {
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: 13px;
+      box-shadow: 0 1px 3px rgba(11, 22, 40, 0.04), 0 4px 14px rgba(11, 22, 40, 0.025);
+    }
+    .sec-head {
+      background: #fafbfd;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .sec-head h2 {
+      color: #0b1628;
+    }
+    input, select, textarea {
+      border: 1px solid #d5dce6;
+      background: #ffffff;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: #0f213d;
+      box-shadow: 0 0 0 3px rgba(201, 162, 63, 0.22);
+    }
+
+    /* BUTONLAR & VURGULAR */
+    button, .ctx-btn {
+      background: #0f213d;
+      color: #ffffff;
+    }
+    button:hover, .ctx-btn:hover {
+      background: #1a335c;
+    }
+    button.success-btn {
+      background: #15803d;
+    }
+    button.success-btn:hover {
+      background: #166534;
+    }
+    .both-btn {
+      background: #16243d;
+      color: #f4d47c;
+      border: 1px solid rgba(212, 175, 55, 0.45);
+    }
+    .both-btn:hover {
+      background: #0b1628;
+      color: #ffffff;
+    }
+    .ai-btn {
+      background: linear-gradient(135deg, #9a7420 0%, #7c5c16 100%);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 5px 13px;
+    }
+    .ai-btn:hover {
+      background: linear-gradient(135deg, #856319 0%, #684c11 100%);
+    }
+    .ai-btn.safe {
+      background: #0f766e;
+    }
+    .ai-btn.safe:hover {
+      background: #115e59;
+    }
+
+    /* ADIM ÇUBUĞU, ÇİPLER & TABLOLAR */
+    .wiz-step.on {
+      background: #0f213d;
+      border-color: #0f213d;
+      color: #f4d47c;
+    }
+    .wiz-focus-toggle {
+      background: var(--gold-bg);
+      border-color: #e6d199;
+      color: #0f213d;
+    }
+    .chip.on, .e3-opt:has(input:checked) {
+      background: #eef2f7;
+      border-color: #0f213d;
+      color: #0b1628;
+    }
+    .excel-banner {
+      background: #fafbfc;
+      border: 1px dashed #c9a23f;
+    }
+    .e3-table th, .e3-table th.sticky-col {
+      background: #f1f5f9;
+      color: #0b1628;
+    }
+    .e3-table td {
+      padding: 7.5px 9px;
+    }
+    .e3-table tbody tr:hover, .e3-table tbody tr:hover td.sticky-col {
+      background: #fdfaf0 !important;
+    }
+    .carry-bar {
+      background: var(--gold-bg);
+      border-color: #e6d199;
+      color: #0f213d;
+    }
+    .toast.info { background: #0f213d; }
+    .toast.success { background: #15803d; }
+    .toast.warn { background: #b45309; }
+    .toast.error { background: #b91c1c; }
+
+  
+    /* ===== v29 FINAL: KVKK GÜVENLİK KALKANI (AI VARSAYILAN KAPALI) ===== */
+    body:not(.ai-enabled) .ai-btn { display: none !important; }
+    .kvkk-ai-box {
+      margin-top: 12px; padding: 11px 13px; border-radius: 10px;
+      background: #fdfaf0; border: 1px solid #e6d199;
+    }
+    .kvkk-ai-box label {
+      display: flex; align-items: flex-start; gap: 8px; cursor: pointer;
+      font-size: 12.5px; font-weight: 600; color: #0f213d; margin: 0;
+    }
+    .kvkk-ai-box small {
+      display: block; font-weight: 400; color: #475569; margin-top: 3px; line-height: 1.4;
+    }
+
+  
+    /* ===== v1.0.1: PERSONEL & EXCEL MERKEZİ + MOBİL / PWA KURULUM REHBERİ ===== */
+    .mob-install-bar {
+      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 9px 18px; background: #fdfaf0; border-bottom: 1.5px solid #d4af37;
+      color: #0b1628; font-size: 12.5px;
+    }
+    .mob-install-bar.show { display: flex; }
+    .emp-step-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px;
+    }
+    .emp-step-card {
+      background: #f8fafc; border: 1px solid var(--border-soft); border-top: 3px solid var(--primary);
+      border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .emp-step-card h3 {
+      margin: 0; font-size: 14px; color: #0b1628; display: flex; align-items: center; gap: 7px;
+    }
+    .emp-step-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 50%; background: #0f213d; color: #f4d47c;
+      font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+    .pwa-platform-box {
+      background: #f8fafc; border: 1px solid var(--border-soft); border-left: 3.5px solid #0f213d;
+      border-radius: 9px; padding: 11px 14px; margin-bottom: 10px;
+    }
+    .pwa-platform-box b { color: #0b1628; font-size: 13.5px; display: block; margin-bottom: 4px; }
+    @media (max-width: 980px) {
+      .emp-step-grid { grid-template-columns: 1fr; }
+    }
+
+  
+    /* ===== YEREL GÜNCELLEME BİLDİRİM ÇUBUĞU ===== */
+    .upd-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 9px 22px; background: linear-gradient(90deg, #0b1628 0%, #16243d 100%);
+      color: #f8fafc; border-bottom: 2px solid #d4af37; font-size: 13px;
+    }
+    .upd-banner.show { display: flex; }
+    .upd-banner b { color: #f4d47c; }
+    .upd-btn {
+      background: #d4af37; color: #0b1628; border: 0; border-radius: 7px;
+      padding: 5px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .upd-btn:hover { background: #f4d47c; }
+
+  
+    /* ===== v1.1.0: YEREL PIN KİLİDİ & GÜVENLİK / GERİ YÜKLEME ===== */
+    .pin-lock-overlay {
+      position: fixed; inset: 0; z-index: 99999;
+      background: radial-gradient(circle at top, #16243d 0%, #07101e 100%);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .pin-lock-overlay.open { display: flex; }
+    .pin-lock-card {
+      width: min(410px, 94vw); background: #ffffff; border-radius: 16px;
+      padding: 26px 24px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      border-top: 4px solid #d4af37; text-align: center;
+    }
+    .pin-lock-card h2 { margin: 0 0 6px; color: #0b1628; font-size: 18px; }
+    .pin-lock-card p { margin: 0 0 16px; font-size: 12.5px; color: #475569; }
+    .log-box {
+      background: #0b1628; color: #e2e8f0; font-family: Consolas, monospace;
+      font-size: 11.5px; padding: 10px 12px; border-radius: 8px;
+      max-height: 170px; overflow-y: auto; white-space: pre-wrap; margin-top: 8px;
+    }
+
+  
+    /* ===== v1.1.0 P1: ÖZET PANO, PASİF PERSONEL, KLİNİK ŞERİT & ROZETLER ===== */
+    .dash-kpi-grid {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px;
+    }
+    .dash-kpi {
+      background: #fff; border: 1px solid var(--border-soft); border-top: 3.5px solid #0f213d;
+      border-radius: 12px; padding: 13px 14px; box-shadow: 0 1px 4px rgba(11,22,40,0.04);
+      cursor: pointer; transition: transform .12s ease, box-shadow .12s ease;
+    }
+    .dash-kpi:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(11,22,40,0.09); }
+    .dash-kpi .k-lbl { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+    .dash-kpi .k-val { font-size: 24px; font-weight: 800; color: #0b1628; line-height: 1.2; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+    .dash-kpi .k-sub { font-size: 11px; color: var(--muted); }
+    .dash-kpi.danger { border-top-color: #dc2626; }
+    .dash-kpi.danger .k-val { color: #b91c1c; }
+    .dash-kpi.warn { border-top-color: #d97706; }
+    .dash-kpi.warn .k-val { color: #b45309; }
+    .dash-kpi.gold { border-top-color: #c9a23f; }
+    .dash-kpi.ok { border-top-color: #15803d; }
+    .dash-kpi.ok .k-val { color: #15803d; }
+    @media (max-width: 1180px) { .dash-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 680px) { .dash-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .emp-passive-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 10px 14px; margin-bottom: 12px; border-radius: 10px;
+      background: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b; font-size: 13px;
+    }
+    .emp-passive-banner.show { display: flex; }
+
+    .polk-clin-strip {
+      display: none; padding: 11px 14px; margin-bottom: 14px; border-radius: 11px;
+      background: #eff6ff; border: 1.5px solid #93c5fd; color: #0f172a; font-size: 12.5px;
+    }
+    .polk-clin-strip.show { display: block; }
+    .polk-clin-strip.alert { background: #fffbeb; border-color: #f59e0b; }
+    .polk-clin-strip.crit { background: #fef2f2; border-color: #ef4444; }
+    .polk-clin-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .clin-pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #fff; border: 1px solid #cbd5e1; color: #0f213d;
+    }
+    .clin-pill.red { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+    .clin-pill.amber { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+    .clin-pill.green { background: #dcfce7; border-color: #86efac; color: #166534; }
+    .q-badge.u18 { background: #ede9fe; color: #5b21b6; }
+    .q-badge.cust { background: #e0f2fe; color: #075985; }
+    .q-badge.passive { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+    .draft-pill {
+      display: none; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; background: #f0fdf4; border: 1px solid #86efac; color: #166534;
+    }
+    .draft-pill.show { display: inline-flex; }
