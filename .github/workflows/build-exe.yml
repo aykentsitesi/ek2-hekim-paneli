@@ -1,4 +1,4 @@
-name: EK-2 Hekim Paneli — Otomatik Windows .exe ve Sürüm Yayını
+name: EK-2 Hekim Paneli — Otomatik Windows .exe, Setup ve Sürüm Yayını (v1.2.1)
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Yayınlanacak sürüm etiketi (örn. v1.2.0 — boş bırakılırsa version.json kullanılır)'
+        description: 'Yayınlanacak sürüm etiketi (örn. v1.2.1 — boş bırakılırsa version.json kullanılır)'
         required: false
         default: ''
 
@@ -15,8 +15,7 @@ permissions:
   contents: write
 
 env:
-  PYTHONUTF8: "1"
-  PYTHONIOENCODING: "utf-8"
+  PYTHONUTF8: '1'
 
 jobs:
   build-and-release:
@@ -36,6 +35,23 @@ jobs:
       - name: PyInstaller kur
         run: python -m pip install --upgrade pip pyinstaller
 
+      - name: İsteğe bağlı Lisans Yapılandırmasını (GitHub Secrets) derlemeye enjekte et
+        shell: pwsh
+        env:
+          LIC_ENABLED: ${{ secrets.LICENSE_CHECK_ENABLED }}
+          LIC_URL: ${{ secrets.LICENSE_API_URL }}
+          LIC_SECRET: ${{ secrets.LICENSE_HMAC_SECRET }}
+        run: |
+          if ($env:LIC_ENABLED -eq "true") {
+            python -c "import os, pathlib; pathlib.Path('ek2_license_cfg.py').write_text(f'LICENSE_CHECK_ENABLED = True
+LICENSE_API_URL = {os.environ.get("LIC_URL", "")!r}
+LICENSE_HMAC_SECRET = {os.environ.get("LIC_SECRET", "")!r}
+LICENSE_OFFLINE_GRACE_DAYS = 14
+', encoding='utf-8'); print('[OK] Lisans kilidi derlemeye eklendi (Secrets).')"
+          } else {
+            Write-Host "[Bilgi] LICENSE_CHECK_ENABLED secret tanimli degil -> serbest modda derlenecek."
+          }
+
       - name: Çevrimdışı JS kütüphanelerini (static/) indir
         run: python -c "import app; app.prepare_offline_libs()"
 
@@ -45,12 +61,24 @@ jobs:
       - name: Otomatik test paketini çalıştır
         shell: pwsh
         run: |
-          if (Test-Path "test_ek2_v120.py") {
+          if (Test-Path "test_ek2_v121.py") {
+            python test_ek2_v121.py
+          } elseif (Test-Path "test_ek2_v120.py") {
             python test_ek2_v120.py
           }
 
       - name: EK2_Hekim_Paneli.exe derle (PyInstaller)
         run: pyinstaller --clean --noconfirm ek2_panel.spec
+
+      - name: Kurulum Sihirbazı (Setup.exe) derle (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if ((Test-Path $iscc) -and (Test-Path "EK2_Kurulum.iss")) {
+            & $iscc "EK2_Kurulum.iss"
+          } else {
+            Write-Host "[Bilgi] Inno Setup bulunamadi, yalnizca tek dosya .exe yayinlanacak."
+          }
 
       - name: Sürüm etiketini belirle ve version.json dosyasını .exe SHA-256 + Release URL ile güncelle
         id: meta
@@ -71,6 +99,12 @@ jobs:
           python -c "import json, os, pathlib; p = pathlib.Path('version.json'); d = json.loads(p.read_text(encoding='utf-8')); d['exeUrl'] = os.environ['EXE_URL']; d.setdefault('sha256', {})['EK2_Hekim_Paneli.exe'] = os.environ['EXE_HASH']; p.write_text(json.dumps(d, ensure_ascii=False, indent=2) + chr(10), encoding='utf-8'); print('Updated version.json:', d['version'], d['sha256']['EK2_Hekim_Paneli.exe'])"
           echo "tag=$tag" >> $env:GITHUB_OUTPUT
 
+      - name: Geçici lisans dosyasını repoya sızmaması için sil
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path "ek2_license_cfg.py") { Remove-Item -Force "ek2_license_cfg.py" }
+
       - name: Güncel version.json ve derlenmiş arayüzü main dalına yaz ([skip ci])
         shell: pwsh
         run: |
@@ -82,7 +116,7 @@ jobs:
           git diff --cached --quiet || git commit -m "chore(release): ${{ steps.meta.outputs.tag }} .exe SHA-256 ve version.json güncellemesi [skip ci]"
           git push origin main
 
-      - name: GitHub Release oluştur ve EK2_Hekim_Paneli.exe dosyasını yayınla
+      - name: GitHub Release oluştur ve tüm dosyaları yayınla
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
@@ -90,6 +124,8 @@ jobs:
           generate_release_notes: true
           files: |
             dist/EK2_Hekim_Paneli.exe
+            dist/EK2_Hekim_Paneli_Kurulum_*.exe
             version.json
             Index_Bulut_*.html
-            Code_*.gs
+            Kod_*_Birlesik.gs
+            Lisans_Sunucusu.gs
