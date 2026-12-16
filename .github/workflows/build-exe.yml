@@ -22,6 +22,9 @@ jobs:
     runs-on: windows-latest
 
     steps:
+      - name: Git satır sonu dönüşümünü kapat (LF SHA-256 uyumu)
+        run: git config --global core.autocrlf false
+
       - name: Depoyu indir
         uses: actions/checkout@v4
         with:
@@ -92,7 +95,7 @@ jobs:
           $exePath = "dist/EK2_Hekim_Paneli.exe"
           $env:EXE_HASH = (Get-FileHash -Algorithm SHA256 $exePath).Hash.ToLower()
           $env:EXE_URL = "https://github.com/${{ github.repository }}/releases/download/$tag/EK2_Hekim_Paneli.exe"
-          python -c "import json, os, pathlib; p = pathlib.Path('version.json'); d = json.loads(p.read_text(encoding='utf-8')); d['exeUrl'] = os.environ['EXE_URL']; d.setdefault('sha256', {})['EK2_Hekim_Paneli.exe'] = os.environ['EXE_HASH']; p.write_text(json.dumps(d, ensure_ascii=False, indent=2) + chr(10), encoding='utf-8'); print('Updated version.json:', d['version'], d['sha256']['EK2_Hekim_Paneli.exe'])"
+          python -c "import hashlib, json, os, pathlib; p = pathlib.Path('version.json'); d = json.loads(p.read_text(encoding='utf-8')); d['exeUrl'] = os.environ['EXE_URL']; s = d.setdefault('sha256', {}); s['app.py'] = hashlib.sha256(pathlib.Path('app.py').read_bytes().replace(bytes([13, 10]), bytes([10]))).hexdigest(); s['Index.html'] = hashlib.sha256(pathlib.Path('Index.html').read_bytes().replace(bytes([13, 10]), bytes([10]))).hexdigest(); s['EK2_Hekim_Paneli.exe'] = os.environ['EXE_HASH']; p.write_text(json.dumps(d, ensure_ascii=False, indent=2) + chr(10), encoding='utf-8', newline=chr(10)); print('Updated version.json:', d['version'], s)"
           echo "tag=$tag" >> $env:GITHUB_OUTPUT
 
       - name: Geçici lisans dosyasını repoya sızmaması için sil
