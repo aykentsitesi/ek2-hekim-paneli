@@ -1,10 +1,11 @@
 {
-  "version": "1.2.0",
-  "notes": "P2 Dağıtım, Devir ve Mimari Olgunluk: Şirket Devir Paketi (Tam Tıbbi ZIP Export/Import + KVKK Tanısız İşveren Paketi), 1 Tıkla İzole Demo Modu, Windows Tek Tık .exe Altyapısı ve Güvenli Kapatma (8765 port çözümü), Modüler src/ + build.py mimarisi ve tam EK2_CORE v1.2.0 Bulut uyumu.",
-  "exeUrl": "https://github.com/aykentsitesi/ek2-hekim-paneli/releases/download/v1.2.0/EK2_Hekim_Paneli.exe",
+  "version": "1.2.1",
+  "notes": "v1.2.1 Klinik Zekâ, Performans ve Tam Göç Sürümü: Gemini 3.5 Flash-Lite + otomatik model keşfi, merkezi lisans & cihaz kilidi altyapısı (varsayılan kapalı), Inno Setup kurulum betiği, 0 ms Akıllı Alan Hafızası, SQLite indeks/özet hızlandırması, 22 sütunlu standart Excel + atlanan satır raporu, saf CSS bilgi balonları, klavye kısayolları, otomatik günlük 7 günlük yedekleme, canlı vital kıyas ve Evrensel Bulut↔Yerel Sistem Göçü.",
+  "aiModel": "gemini-3.5-flash-lite",
+  "exeUrl": "",
   "sha256": {
-    "app.py": "3613278b5b794ebfd2a2bd76eb15cbe7a2880cc6cfd6f2bb2b31c15795f0aef4",
-    "Index.html": "fb492e1b6c5dad96dc399efb534ef10abc0761ca780822bbec0bcb43cb2feb08",
-    "EK2_Hekim_Paneli.exe": "e92b18935261685be026cf90a08763e6ef2791d454df7a666616884d0dad570c"
+    "app.py": "37531ebff739a4b85eec20535fdc7c7f8e2e052c167776c89942f5edcb330611",
+    "Index.html": "c71beac4eab021f7fa563f0a13de23805a72240cf832025026a5e88bea0e93dc",
+    "EK2_Hekim_Paneli.exe": ""
   }
 }

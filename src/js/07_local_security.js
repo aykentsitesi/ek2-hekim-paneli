@@ -223,3 +223,87 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 
+
+
+/* ===== v1.2.1: YEREL LİSANS & CİHAZ KİLİDİ + OTOMATİK GÜNLÜK YEDEK DURUMU ===== */
+function showLicenseLockScreen(msg, machineId) {
+  const ov = $('licenseLockOverlay');
+  if (!ov) return;
+  ov.classList.add('open');
+  if (machineId && $('licMachineIdHint')) $('licMachineIdHint').textContent = 'Cihaz Kimliği: ' + machineId;
+  if (msg) message('licActivateMsg', msg, 'error');
+  else message('licActivateMsg', '', '');
+  setTimeout(() => { if ($('licKeyInput')) $('licKeyInput').focus(); }, 60);
+}
+
+function openLicenseModalManually() {
+  showLicenseLockScreen('', window._localMachineId || '');
+}
+
+async function checkLocalLicenseStatus() {
+  if (!isLocalRuntime()) return;
+  try {
+    const r = await fetch('/license/status', { cache: 'no-store' });
+    const d = await r.json();
+    window._localMachineId = d.machineId || '';
+    if ($('secLicenseStatus')) {
+      if (!d.enabled) {
+        $('secLicenseStatus').innerHTML = 'Lisans kilidi şu an <b>kapalı (serbest mod)</b> · Cihaz Kimliği: <code>' + escHtml(d.machineId || '—') + '</code>';
+      } else if (d.licensed) {
+        $('secLicenseStatus').innerHTML = '<b style="color:#15803d">✓ Aktif</b> · ' + escHtml(d.holder || d.keyMasked || '') +
+          (d.expiresAt ? (' · Bitiş: ' + escHtml(d.expiresAt)) : '') +
+          ' · Çevrimdışı hak: <b>' + (d.offlineDaysRemaining || 0) + ' gün</b> · Cihaz: <code>' + escHtml(d.machineId || '') + '</code>';
+      } else {
+        $('secLicenseStatus').innerHTML = '<b style="color:#b91c1c">✗ Etkinleştirilmedi</b> · Cihaz: <code>' + escHtml(d.machineId || '') + '</code>';
+      }
+    }
+    if (d.enabled && !d.licensed) {
+      showLicenseLockScreen(d.message || 'Lisans doğrulaması gerekli.', d.machineId);
+    } else {
+      if ($('licenseLockOverlay')) $('licenseLockOverlay').classList.remove('open');
+      if (d.enabled && d.warnExpiring && $('licenseWarnBanner')) {
+        $('licenseWarnText').textContent = '⚠️ Çevrimdışı lisans sürenizin dolmasına ' + d.offlineDaysRemaining + ' gün kaldı. İnternete bağlıyken doğrulama yapmanız önerilir.';
+        $('licenseWarnBanner').classList.add('show');
+      }
+    }
+  } catch (e) {}
+}
+
+async function submitLicenseActivate() {
+  const key = val('licKeyInput').toUpperCase();
+  if (!key) return message('licActivateMsg', 'Lütfen lisans anahtarınızı giriniz.', 'error');
+  const btn = $('btnLicActivate');
+  if (btn) { btn.disabled = true; btn.textContent = 'Doğrulanıyor...'; }
+  try {
+    const r = await fetch('/license/activate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-EK2-Token': getLocalCsrfToken() },
+      body: JSON.stringify({ key })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error((d && d.error) || 'Lisans doğrulanamadı.');
+    message('licActivateMsg', '✓ Lisans etkinleştirildi! Panel açılıyor...', 'success');
+    setTimeout(() => window.location.reload(), 700);
+  } catch (err) {
+    message('licActivateMsg', err.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✓ Lisansı Doğrula ve Etkinleştir'; }
+  }
+}
+
+async function loadLocalAutoBackupStatus() {
+  if (!isLocalRuntime() || !$('secAutoBackupStatus')) return;
+  try {
+    const r = await callGas('getAutoBackupStatus');
+    if (r && r.count > 0) {
+      $('secAutoBackupStatus').innerHTML = '<b style="color:#15803d">✓ Aktif</b> — Son otomatik yedek: <b>' + escHtml(r.latest) + '</b> (toplam ' + r.count + '/7 günlük yedek saklanıyor).';
+    } else {
+      $('secAutoBackupStatus').textContent = 'Günlük otomatik yedekleme etkin; ilk kayıttan sonra 00_OTO_YEDEK/ klasöründe saklanır.';
+    }
+  } catch (e) {}
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  checkLocalLicenseStatus();
+  setTimeout(loadLocalAutoBackupStatus, 1800);
+});

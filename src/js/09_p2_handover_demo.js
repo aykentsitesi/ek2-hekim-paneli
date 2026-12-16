@@ -10,7 +10,7 @@ function openHandoverModal(preselectCompanyId) {
     if (pick && companies.some(c => String(c.id) === pick)) sel.value = pick;
   }
   if ($('hoImportExtHint')) {
-    $('hoImportExtHint').textContent = isLocalRuntime() ? '.zip' : '.json';
+    $('hoImportExtHint').textContent = '.zip veya .json';
   }
   message('hoMsg', '', '');
   openModal('handoverModal');
@@ -50,9 +50,10 @@ async function onImportHandoverFile(input) {
   try {
     if (isLocalRuntime()) {
       const buf = await file.arrayBuffer();
+      const ctype = /\.json$/i.test(file.name) ? 'application/json' : 'application/zip';
       const r = await fetch('/import-company', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/zip', 'X-EK2-Token': getLocalCsrfToken() },
+        headers: { 'Content-Type': ctype, 'X-EK2-Token': getLocalCsrfToken() },
         body: buf
       });
       const d = await r.json();
@@ -174,3 +175,64 @@ async function shutdownLocalServer() {
 window.addEventListener('DOMContentLoaded', () => {
   syncDemoModeBanner();
 });
+
+/* ===== v1.2.1: EVRENSEL SİSTEM GÖÇÜ (BULUT <-> YEREL — TÜM ŞİRKETLER TEK DOSYADA) ===== */
+async function exportFullSystemMigration() {
+  message('hoMsg', 'Tüm sistem evrensel göç dosyası hazırlanıyor...', 'info');
+  if (isLocalRuntime()) {
+    window.location.href = '/export-system?format=json';
+    setTimeout(() => message('hoMsg', '✓ Evrensel sistem göç dosyası (.json) indirme başlatıldı.', 'success'), 700);
+    return;
+  }
+  try {
+    const res = await callGas('exportAllSystemBundle');
+    const blob = new Blob([JSON.stringify(res.bundle, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = res.fileName || ('EK2_SISTEM_GOCU_' + todayIsoLocal() + '.json');
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    message('hoMsg', '✓ ' + (res.message || 'Tüm sistem dışa aktarıldı.'), 'success');
+  } catch (err) {
+    message('hoMsg', 'Hata: ' + err.message, 'error');
+  }
+}
+
+async function onImportFullSystemMigration(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  if (!confirm('Seçilen evrensel göç dosyasındaki (' + file.name + ') tüm şirketler ve kayıtlar mevcut verilerinize zarar vermeden eklenecektir. Devam edilsin mi?')) return;
+  message('hoMsg', 'Evrensel sistem göçü işleniyor...', 'info');
+  try {
+    if (isLocalRuntime()) {
+      const buf = await file.arrayBuffer();
+      const ctype = /\.zip$/i.test(file.name) ? 'application/zip' : 'application/json';
+      const r = await fetch('/import-system', {
+        method: 'POST',
+        headers: { 'Content-Type': ctype, 'X-EK2-Token': getLocalCsrfToken() },
+        body: buf
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) throw new Error((d && d.error) || 'Sistem göçü başarısız.');
+      invalidateDashboardCache();
+      companies = await callGas('getCompanies');
+      fillCompanySelects();
+      message('hoMsg', '✓ ' + d.message, 'success');
+      showToast(d.message, 'success');
+    } else {
+      const txt = await file.text();
+      const data = JSON.parse(txt);
+      const r = await callGas('importAllSystemBundle', data);
+      invalidateDashboardCache();
+      companies = await callGas('getCompanies');
+      fillCompanySelects();
+      message('hoMsg', '✓ ' + r.message, 'success');
+      showToast(r.message, 'success');
+    }
+    if ($('viewDash') && $('viewDash').classList.contains('active')) loadDashboardSummary(true);
+  } catch (err) {
+    message('hoMsg', 'Hata: ' + err.message, 'error');
+  }
+}

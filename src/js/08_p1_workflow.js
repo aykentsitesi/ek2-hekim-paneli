@@ -317,12 +317,13 @@ function renderDashboardTables(data) {
     if (!list.length) {
       host.innerHTML = '<div style="padding:18px;text-align:center" class="note">✓ Bu filtrede bekleyen muayene uyarısı bulunmuyor.</div>';
     } else {
-      host.innerHTML = '<table class="e3-table"><thead><tr><th>İşyeri</th><th>Ad Soyad</th><th>Görevi</th><th>Son Muayene</th><th>Hedef Tarih</th><th>Durum / Kural</th><th>Risk Notu</th></tr></thead><tbody>' +
+      host.innerHTML = '<table class="e3-table"><thead><tr><th>İşyeri</th><th>Ad Soyad</th><th>Görevi</th><th>Son Muayene</th><th>Hedef Tarih</th><th>Durum / Kural</th><th>Risk Notu</th><th>Hızlı İşlem</th></tr></thead><tbody>' +
         list.map(r => {
           const stTxt = r.cls === 'over' ? ('Süresi Geçti (' + Math.abs(r.diffDays) + ' gün)')
             : (r.cls === 'soon' ? (r.diffDays + ' gün kaldı')
             : (r.cls === 'none' ? 'Muayene Yok' : 'Güncel'));
-          return '<tr style="cursor:pointer" onclick="dashJumpToEmployee(\'' + escHtml(r.companyId) + '\',\'' + escHtml(r.tc) + '\')">' +
+          const cidEsc = escHtml(r.companyId), tcEsc = escHtml(r.tc);
+          return '<tr style="cursor:pointer" onclick="dashJumpToEmployee(\'' + cidEsc + '\',\'' + tcEsc + '\')">' +
             '<td>' + escHtml(r.companyName) + '</td>' +
             '<td><b>' + escHtml(r.name) + '</b></td>' +
             '<td>' + escHtml(r.occupation || '—') + '</td>' +
@@ -331,7 +332,12 @@ function renderDashboardTables(data) {
             '<td><span class="q-badge ' + escHtml(r.cls) + '">' + escHtml(stTxt) + '</span> ' +
             (r.isUnder18 ? '<span class="q-badge u18">18 Yaş Altı</span> ' : '') +
             (r.customNextDate ? '<span class="q-badge cust">Özel Kontrol</span>' : '') + '</td>' +
-            '<td>' + escHtml(r.riskNote || '—') + '</td></tr>';
+            '<td>' + escHtml(r.riskNote || '—') + '</td>' +
+            '<td onclick="event.stopPropagation()" style="white-space:nowrap">' +
+            '<button type="button" class="ctx-btn" style="padding:3px 7px;font-size:11px;margin-right:3px" title="EK-2 Muayene aç" onclick="dashJumpToEmployeeMode(\'' + cidEsc + '\',\'' + tcEsc + '\',\'ek2\')">🩺 EK-2</button>' +
+            '<button type="button" class="secondary" style="padding:3px 7px;font-size:11px;margin-right:3px" title="EK-3 Sonuç aç" onclick="dashJumpToEmployeeMode(\'' + cidEsc + '\',\'' + tcEsc + '\',\'ek3\')">📋 EK-3</button>' +
+            '<button type="button" class="secondary" style="padding:3px 7px;font-size:11px" title="Poliklinik kaydı aç" onclick="dashJumpToEmployeeMode(\'' + cidEsc + '\',\'' + tcEsc + '\',\'polk\')">📖 Pol.</button>' +
+            '</td></tr>';
         }).join('') + '</tbody></table>';
     }
   }
@@ -353,7 +359,24 @@ function renderDashboardTables(data) {
 }
 
 function dashJumpToEmployee(companyId, tc) {
-  setMode('ek2');
+  dashJumpToEmployeeMode(companyId, tc, 'ek2');
+}
+
+function dashJumpToEmployeeMode(companyId, tc, mode) {
+  const m = mode || 'ek2';
+  setMode(m);
+  if (m === 'ek3') {
+    if (typeof e3Tab === 'function') e3Tab('single');
+    if (companyId && $('e3Company')) { $('e3Company').value = companyId; syncCompanySearchUi(); }
+    if ($('e3Tc')) { $('e3Tc').value = tc; if (typeof e3Search === 'function') e3Search(); }
+    return;
+  }
+  if (m === 'polk') {
+    if (typeof polkTab === 'function') polkTab('entry');
+    if (companyId && $('pCompany')) { $('pCompany').value = companyId; syncCompanySearchUi(); }
+    if ($('pTc')) { $('pTc').value = tc; if (typeof polkSearch === 'function') polkSearch(); }
+    return;
+  }
   if (companyId) { $('company').value = companyId; syncCompanySearchUi(); }
   $('tc').value = tc;
   quickFillLastTc = '';

@@ -707,9 +707,18 @@ function initAddressAndBirthPlaceHelpers() {
   }
 })();
 
-/* ===== AI İLE DÜZENLE (GEMINI API) ===== */
+/* ===== AI İLE DÜZENLE (GEMINI API — v1.2.1 OTO-MODEL KEŞFİ & YUMUŞAK HATA YÖNETİMİ) ===== */
 const GEMINI_KEY_STORAGE = 'ek2_gemini_api_key';
-const GEMINI_MODEL = 'gemini-2.5-flash-lite';
+const GEMINI_MODEL_USER_STORAGE = 'ek2_gemini_model_user';
+const GEMINI_MODEL_AUTO_STORAGE = 'ek2_gemini_model_auto';
+const GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const GEMINI_FALLBACK_CANDIDATES = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.5-flash',
+  'gemini-3.0-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.0-flash'
+];
 
 let _aiKeyModalResolver = null;
 function requestGeminiApiKeyModal() {
@@ -758,45 +767,155 @@ function getGeminiApiKey() {
   try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch (e) { return ''; }
 }
 
-(function syncGeminiKeyInput() {
+function getPreferredGeminiModel() {
+  const inp = $('geminiModelInput');
+  const userInp = inp ? inp.value.trim() : '';
+  if (userInp) {
+    try { localStorage.setItem(GEMINI_MODEL_USER_STORAGE, userInp); } catch (e) {}
+    return userInp;
+  }
+  try {
+    const u = localStorage.getItem(GEMINI_MODEL_USER_STORAGE);
+    if (u && u.trim()) return u.trim();
+  } catch (e) {}
+  if (window._remoteAiModel && String(window._remoteAiModel).trim()) {
+    return String(window._remoteAiModel).trim();
+  }
+  try {
+    const auto = localStorage.getItem(GEMINI_MODEL_AUTO_STORAGE);
+    if (auto && auto.trim()) return auto.trim();
+  } catch (e) {}
+  return GEMINI_DEFAULT_MODEL;
+}
+
+(function syncGeminiKeyAndModelInput() {
   const inp = $('geminiApiKey');
-  if (!inp) return;
-  try { inp.value = localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch (e) {}
-  inp.addEventListener('change', () => {
-    try { localStorage.setItem(GEMINI_KEY_STORAGE, inp.value.trim()); } catch (e) {}
-  });
+  if (inp) {
+    try { inp.value = localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch (e) {}
+    inp.addEventListener('change', () => {
+      try { localStorage.setItem(GEMINI_KEY_STORAGE, inp.value.trim()); } catch (e) {}
+    });
+  }
+  const minp = $('geminiModelInput');
+  if (minp) {
+    try { minp.value = localStorage.getItem(GEMINI_MODEL_USER_STORAGE) || ''; } catch (e) {}
+    minp.addEventListener('change', () => {
+      try { localStorage.setItem(GEMINI_MODEL_USER_STORAGE, minp.value.trim()); } catch (e) {}
+    });
+  }
 })();
 
-/* ===== v1.1.0: MERKEZİ KVKK-MASKELEMELİ GEMINI İSTEMCİSİ ===== */
+function formatFriendlyGeminiError_(status, rawMsg) {
+  const m = String(rawMsg || '');
+  if (!navigator.onLine) return 'İnternet bağlantısı yok — metni elle düzenlemeye devam edebilirsiniz.';
+  if (status === 401 || status === 403 || /API_KEY_INVALID|permission|invalid.*key/i.test(m)) {
+    return 'Gemini API anahtarınız geçersiz veya yetkisiz. Ayarlar > Hekim Bilgileri ekranından kontrol edebilir, o sırada metni elle düzenleyebilirsiniz.';
+  }
+  if (status === 429 || /quota|rate limit|RESOURCE_EXHAUSTED/i.test(m)) {
+    return 'Ücretsiz API kullanım kotanız geçici olarak doldu. Kısa süre sonra tekrar deneyebilir veya metni elle düzenleyebilirsiniz.';
+  }
+  if (/no longer available|not found|deprecated|not supported/i.test(m)) {
+    return 'Kullanılan yapay zekâ modeli güncelleniyor; otomatik yedek model bulunamadı. Ayarlar > AI Modeli kutusuna güncel bir Gemini model adı yazabilirsiniz.';
+  }
+  return 'Yapay zekâ şu an yanıt veremedi (' + (status || 'ağ') + '). Metni elle düzenleyebilirsiniz.';
+}
+
+async function discoverLatestGeminiModel_(apiKey, failedModel) {
+  try {
+    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey));
+    if (!resp.ok) return '';
+    const data = await resp.json();
+    const models = (data && data.models) || [];
+    const usable = models
+      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map(m => String(m.name || '').replace(/^models\//, ''))
+      .filter(name => /^gemini-/i.test(name) && !/embedding|imagen|veo|tts|audio|live/i.test(name) && name !== failedModel);
+    if (!usable.length) return '';
+
+    // En güncel flash-lite -> flash -> diğer gemini sıralaması
+    const score = name => {
+      let s = 0;
+      const verM = name.match(/gemini-(\d+)(?:\.(\d+))?/i);
+      if (verM) s += parseInt(verM[1], 10) * 100 + parseInt(verM[2] || '0', 10) * 10;
+      if (/flash-lite/i.test(name)) s += 50;
+      else if (/flash/i.test(name)) s += 30;
+      if (/preview|exp/i.test(name)) s -= 5;
+      return s;
+    };
+    usable.sort((a, b) => score(b) - score(a));
+    return usable[0] || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+/* ===== v1.2.1: MERKEZİ KVKK-MASKELEMELİ & OTO-YEDEKLİ GEMINI İSTEMCİSİ ===== */
 async function callGeminiSafe(opts) {
   if (!isAiEnabled()) {
     throw new Error('Yapay Zekâ Asistanı kapalı. Ayarlar > Hekim Bilgileri bölümünden etkinleştirebilirsiniz.');
   }
   const apiKey = (opts && opts.apiKey) || getGeminiApiKey();
   if (!apiKey) {
-    throw new Error('Gemini API anahtarı bulunamadı.');
+    throw new Error('Gemini API anahtarı bulunamadı. Ayarlar ekranından anahtarınızı ekleyebilirsiniz.');
   }
   const systemPrompt = String((opts && opts.systemPrompt) || '').trim();
   const safeUserText = maskSensitiveForAi(String((opts && opts.userText) || ''));
   const genCfg = { temperature: (opts && typeof opts.temperature === 'number') ? opts.temperature : 0.2 };
   if (opts && opts.responseJson) genCfg.responseMimeType = 'application/json';
 
-  const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ parts: [{ text: safeUserText }] }],
-      generationConfig: genCfg
-    })
+  const bodyStr = JSON.stringify({
+    system_instruction: { parts: [{ text: systemPrompt }] },
+    contents: [{ parts: [{ text: safeUserText }] }],
+    generationConfig: genCfg
   });
-  const data = await resp.json();
-  if (!resp.ok) {
-    throw new Error((data && data.error && data.error.message) || ('API hatası (' + resp.status + ')'));
+
+  const invokeModel = async modelName => {
+    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelName) + ':generateContent?key=' + encodeURIComponent(apiKey), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: bodyStr
+    });
+    const data = await resp.json().catch(() => ({}));
+    return { ok: resp.ok, status: resp.status, data };
+  };
+
+  let curModel = getPreferredGeminiModel();
+  let res;
+  try {
+    res = await invokeModel(curModel);
+  } catch (netErr) {
+    throw new Error(formatFriendlyGeminiError_(0, netErr && netErr.message));
   }
-  let text = (((((data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
+
+  // Model emekli / bulunamadıysa otomatik /v1beta/models keşfi + yedek zinciri ile kod güncellemesiz devam et
+  const errMsg0 = (res.data && res.data.error && res.data.error.message) || '';
+  const isModelRetired = !res.ok && (res.status === 404 || (res.status === 400 && /no longer available|not found|deprecated|not supported/i.test(errMsg0)));
+  if (isModelRetired) {
+    const discovered = await discoverLatestGeminiModel_(apiKey, curModel);
+    const tryList = [...new Set([discovered].concat(GEMINI_FALLBACK_CANDIDATES).filter(m => m && m !== curModel))];
+    for (let i = 0; i < tryList.length; i++) {
+      const cand = tryList[i];
+      try {
+        const retry = await invokeModel(cand);
+        if (retry.ok) {
+          res = retry;
+          curModel = cand;
+          try { localStorage.setItem(GEMINI_MODEL_AUTO_STORAGE, cand); } catch (e) {}
+          showToast('AI modeli otomatik olarak ' + cand + ' sürümüne güncellendi.', 'info');
+          break;
+        }
+      } catch (e) {}
+    }
+  }
+
+  if (!res.ok) {
+    const rawMsg = (res.data && res.data.error && res.data.error.message) || '';
+    throw new Error(formatFriendlyGeminiError_(res.status, rawMsg));
+  }
+
+  let text = (((((res.data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
   text = text.trim();
-  if (!text) throw new Error('Yapay zekadan boş yanıt döndü.');
+  if (!text) throw new Error('Yapay zekâ boş yanıt döndürdü; metni elle düzenleyebilirsiniz.');
   if (opts && opts.responseJson) {
     text = text.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/, '').trim();
     return JSON.parse(text);

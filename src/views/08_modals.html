@@ -75,9 +75,13 @@
           </span>
         </label>
         <div id="aiKeyWrap" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #e6d199">
-          <div class="f-row">
+          <div class="f-row" style="margin-bottom:6px">
             <label>Gemini API Anahtarı</label>
             <input id="geminiApiKey" type="password" placeholder="Yalnızca tarayıcınızda yerel saklanır">
+          </div>
+          <div class="f-row">
+            <label>AI Modeli <span class="info-tip" tabindex="0" data-tip="Boş bırakırsanız sistem otomatik en güncel Gemini Flash-Lite modelini seçer ve eskiyen modelleri kendiliğinden değiştirir.">?</span></label>
+            <input id="geminiModelInput" type="text" placeholder="Otomatik (gemini-3.5-flash-lite — boş bırakmanız önerilir)">
           </div>
           <div class="note" style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
             <span>Anahtarınız yok mu?</span>
@@ -92,6 +96,7 @@
         <a href="/backup" class="both-btn" style="padding:8px 13px;border-radius:9px;text-decoration:none;font-size:13px;font-weight:600;margin-left:auto">💾 Yedek İndir (ZIP)</a>
         <button type="button" class="secondary" id="btnCheckUpd" onclick="checkLocalUpdate(true)">🔄 Güncelleme Kontrol</button>
         <button type="button" class="secondary" onclick="clearPdfAssetCache()">🗑 PDF Önbelleğini Temizle</button>
+        <button type="button" class="secondary" onclick="clearSmartFieldMemory()">🧹 Öneri Hafızasını Temizle</button>
       </div>
       <div id="doctorMessage" class="message"></div>
     </div>
@@ -159,9 +164,15 @@
 
     <!-- EXCEL -->
     <div id="stPaneExcel" style="display:none">
-      <p class="note">Excel dosyasındaki personel, EK-2 ekranında seçili olan şirkete aktarılır. Hem personel kaydı hem toplu EK-3 üretmek isterseniz <b>EK-3 Sonuç Belgesi → Toplu Tablo & Excel</b> ekranını da doğrudan kullanabilirsiniz.</p>
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
-        <button type="button" class="secondary" onclick="downloadE3ExcelTemplate()">📄 Örnek Excel Şablonu İndir</button>
+      <div class="pwa-platform-box" style="border-left-color:#15803d;background:#f0fdf4;margin-bottom:12px">
+        <b>📊 Birleşik 22 Sütunlu Personel & Excel Merkezi</b>
+        <span class="note">Tüm tekli ve toplu personel Excel işlemlerini artık sol menüdeki <b>👥 Personel & Excel Aktar</b> ekranından tek merkezde yapabilirsiniz.</span>
+        <div style="margin-top:8px">
+          <button type="button" class="success-btn" onclick="closeAllOverlays();setMode('emp')">👥 Personel & Excel Aktar Ekranını Aç →</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+        <button type="button" class="secondary" onclick="downloadE3ExcelTemplate()">📄 22 Sütunlu Standart Şablon İndir (.xlsx)</button>
         
         <span id="importTemplateLink" class="note"></span>
       </div>
@@ -204,6 +215,16 @@
           </label>
         </div>
         <div id="secRestoreMsg" class="message"></div>
+      </div>
+
+      <div class="pwa-platform-box" style="border-left-color:#0284c7;background:#f0f9ff">
+        <b>🗓️ Otomatik Günlük Yedekleme (00_OTO_YEDEK — Son 7 Gün)</b>
+        <span class="note" id="secAutoBackupStatus">Kontrol ediliyor...</span>
+      </div>
+
+      <div class="pwa-platform-box" style="border-left-color:#c9a23f;background:#fdfaf0">
+        <b>🔑 Lisans & Cihaz Durumu</b>
+        <span class="note" id="secLicenseStatus">Kontrol ediliyor...</span>
       </div>
 
       <div class="pwa-platform-box" style="border-left-color:#475569">
@@ -315,7 +336,10 @@
     <!-- CANLI ÖNİZLEME -->
     <div>
       <b style="font-size:12.5px;color:var(--primary)">Canlı Önizleme (İlk 3 Geçerli Satır)</b>
-      <div id="mapPreviewStats" class="note" style="margin-top:2px"></div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px">
+        <div id="mapPreviewStats" class="note"></div>
+        <button type="button" id="btnDlSkippedExcel" class="secondary" style="display:none;padding:3px 9px;font-size:11.5px" onclick="downloadSkippedExcelRows()">📥 Atlanan Satırları Excel İndir</button>
+      </div>
       <div id="mapPreviewTable" class="map-preview-wrap"></div>
     </div>
     <div id="mapErrorMsg" class="message"></div>
@@ -528,12 +552,24 @@
     </div>
 
     <div class="pwa-platform-box" style="border-left-color:#c9a23f;background:#fdfaf0;margin-top:12px">
-      <b>📥 Başka Hekimden Gelen Devir Paketini İçe Aktar (Import)</b>
-      <span class="note">Başka bir işyeri hekiminden aldığınız Tam Tıbbi Devir paketini (<span id="hoImportExtHint">.zip</span>) seçerek mevcut şirketlerinize zarar vermeden veritabanınıza aktarabilirsiniz.</span>
+      <b>📥 Başka Hekimden / Buluttan Gelen Şirket Devir Paketini İçe Aktar <span class="info-tip" tabindex="0" data-tip="Hem Yerel (.zip) hem Bulut (.json) Tam Tıbbi Devir paketleri otomatik tanınır ve mevcut şirketlerinize zarar vermeden eklenir.">?</span></b>
+      <span class="note">Başka bir hekimden veya Bulut/Yerel sürümünden aldığınız Tam Tıbbi Devir paketini (<span id="hoImportExtHint">.zip / .json</span>) seçin.</span>
       <div style="margin-top:8px">
         <label class="ctx-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:0">
-          📂 Devir Paketi Seç & İçe Aktar
+          📂 Şirket Devir Paketi Seç (.zip / .json)
           <input type="file" id="hoImportFile" accept=".zip,.json" style="display:none" onchange="onImportHandoverFile(this)">
+        </label>
+      </div>
+    </div>
+
+    <div class="pwa-platform-box" style="border-left-color:#0284c7;background:#f0f9ff;margin-top:10px">
+      <b>🌐 Evrensel Sistem Göçü (Bulut ↔ Yerel — Tüm Şirketler Tek Dosyada) <span class="info-tip" tabindex="0" data-tip="Tüm işyerlerini, çalışanları, muayeneleri, formları ve poliklinik defterini tek bir evrensel .json dosyasıyla Bulut ile Yerel arasında kayıpsız taşıyabilirsiniz.">?</span></b>
+      <span class="note">Buluttan Yerele veya Yerelden Buluta tüm sistemi tek seferde aktarmak için kullanın.</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button type="button" class="both-btn" style="padding:6px 12px;font-size:12px" onclick="exportFullSystemMigration()">⬇ Tüm Sistemi Dışa Aktar (.json)</button>
+        <label class="ctx-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 12px;font-size:12px">
+          📂 Tüm Sistemi İçe Aktar (.json / .zip)
+          <input type="file" id="sysMigImportFile" accept=".json,.zip" style="display:none" onchange="onImportFullSystemMigration(this)">
         </label>
       </div>
     </div>

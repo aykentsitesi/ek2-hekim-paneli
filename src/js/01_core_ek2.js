@@ -25,6 +25,10 @@ function callGas(name) {
         showPinLockScreen(data.error || 'Oturum kilitli.');
         throw new Error(data.error || 'Oturum kilitli.');
       }
+      if (r.status === 402 && data && data.licenseRequired) {
+        if (typeof showLicenseLockScreen === 'function') showLicenseLockScreen(data.error || 'Lisans aktivasyonu gerekli.');
+        throw new Error(data.error || 'Lisans aktivasyonu gerekli.');
+      }
       if (!r.ok || !data || !data.ok) throw new Error((data && data.error) || 'Yerel sunucu hatası.');
       return data.result;
     });
@@ -270,6 +274,10 @@ async function initApp() {
     companyHazards = Object.assign(getLocalHazards(), data.hazards || {});
     if (Array.isArray(data.directory)) employeeDirectory = data.directory;
 
+    if (data && data.aiModel) { window._remoteAiModel = String(data.aiModel).trim(); }
+    if (data && data.templateStatus && typeof renderTemplateStatusNotice === 'function') {
+      renderTemplateStatusNotice(data.templateStatus);
+    }
     saveBootCache({ companies, doctor: doc, hazards: companyHazards, directory: employeeDirectory });
 
     // 3. AĞIR VERİLER (Kaşe/İmza ve Öneriler): Açılışı bekletmeden sessizce arka planda yükle
@@ -484,9 +492,19 @@ $('tc').addEventListener('input', () => {
   if (!/^\d{11}$/.test(tc)) { quickFillLastTc = ''; return; }
   if (tc === quickFillLastTc) return;
   quickFillLastTc = tc;
+  window._prevExamVitalRef = null;
+  if (typeof renderPrevVitalStrip === 'function') renderPrevVitalStrip();
   callGas('findLatestRecordByTc', tc).then(r => {
     if (val('tc') !== tc || !r || !r.found) return;
     quickFillData = r;
+    const exPrev = (r.record && r.record.examination) || {};
+    window._prevExamVitalRef = {
+      examDate: r.examDate || exPrev.examDate || '',
+      bpSys: exPrev.bpSys || '', bpDia: exPrev.bpDia || '',
+      pulse: exPrev.pulse || '', weight: exPrev.weight || '',
+      height: exPrev.height || '', bmi: exPrev.bmi || ''
+    };
+    if (typeof renderPrevVitalStrip === 'function') renderPrevVitalStrip();
     $('btnQuickFill').classList.add('show');
     $('btnQuickFill').title = 'Son muayene: ' + (r.examDate || '—');
   }).catch(() => {});
@@ -837,6 +855,7 @@ document.addEventListener('input', e => {
     if (nx && nx.classList.contains('field-error')) nx.remove();
   }
   if (e.target.id === 'examHeight' || e.target.id === 'examWeight') updateBmi();
+  if (['examBpSys','examBpDia','examPulse','examHeight','examWeight'].includes(e.target.id) && typeof renderPrevVitalStrip === 'function') renderPrevVitalStrip();
   if (e.target.id === 'eOccupation') syncConclusionJob();
   if (e.target.id === 'conclusionOther' || e.target.id === 'conclusionText') updateConclusionUI();
   queueStatus();
@@ -1629,6 +1648,11 @@ const MAP_FIELDS = [
   { key:'childrenCount', group:'emp', label:'Çocuk Sayısı', aliases:['cocuksayisi','cocuk'] },
   { key:'firstAid', group:'emp', label:'İlkyardımcı Sert.', aliases:['ilkyardimcisertifikasi','ilkyardimcisertifika','ilkyardimci','ilkyardim'] },
   { key:'firstAidDate', group:'emp', label:'İlkyardım Geçerlilik', aliases:['ilkyardimcigecerliliktarihi','ilkyardimcigecerlilik','sertifikagecerlilik','sertifikagecerliliktarihi'] },
+  { key:'status', group:'emp', label:'Durum (Aktif/Pasif)', aliases:['durum','calismadurumu','statu','aktifpasif'] },
+  { key:'leftDate', group:'emp', label:'Ayrılış Tarihi', aliases:['ayrilistarihi','cikistarihi','istencikis','istencikistarihi'] },
+  { key:'leftNote', group:'emp', label:'Ayrılış Notu', aliases:['ayrilisnotu','cikisnedeni','ayrilisnedeni'] },
+  { key:'customNextDate', group:'emp', label:'Özel Kontrol Tarihi', aliases:['ozelkontroltarihi','ozelkontrol','erkenkontrol','kontroltarihi'] },
+  { key:'riskNote', group:'emp', label:'Risk / Takip Notu', aliases:['risktakipnotu','risknotu','takipnotu','ozelnot'] },
 
   // EK-3 Alanları
   { key:'bloodGroup', group:'ek3', label:'Kan Grubu', aliases:['kangrubu','kan','kangrup'] },
@@ -1871,6 +1895,7 @@ function buildRowsFromMapping() {
 
   const rows = [];
   const skipped = [];
+  const skippedDetails = [];
   const seenTc = new Set();
 
   for (let r = start; r < grid.length; r++) {
@@ -1878,18 +1903,22 @@ function buildRowsFromMapping() {
     if (!row || row.every(c => String(c == null ? '' : c).trim() === '')) continue;
 
     const g = key => (m[key] === undefined ? '' : row[m[key]]);
-    const tc = String(g('tc') || '').replace(/\D/g, '');
+    const rawTc = String(g('tc') || '').trim();
+    const tc = rawTc.replace(/\D/g, '');
     let fullName = String(g('name') || '').trim();
     if (!fullName) {
       fullName = [String(g('firstName') || '').trim(), String(g('lastName') || '').trim()].filter(Boolean).join(' ');
     }
 
     if (!/^\d{11}$/.test(tc) || !fullName) {
+      const reason = !/^\d{11}$/.test(tc) ? 'Geçersiz T.C. (11 rakam değil)' : 'Ad Soyad eksik';
       skipped.push(r + 1);
+      skippedDetails.push({ rowNum: r + 1, tc: rawTc, name: fullName, reason });
       continue;
     }
     if (seenTc.has(tc)) {
       skipped.push(r + 1);
+      skippedDetails.push({ rowNum: r + 1, tc, name: fullName, reason: 'Dosyada mükerrer T.C.' });
       continue;
     }
     seenTc.add(tc);
@@ -1928,6 +1957,11 @@ function buildRowsFromMapping() {
       department: String(g('department') || '').trim(),
       firstAid,
       firstAidValidUntil: toIsoDate(g('firstAidDate')),
+      status: (/pasif|passive/i.test(String(g('status') || ''))) ? 'passive' : 'active',
+      leftDate: toIsoDate(g('leftDate')),
+      leftNote: String(g('leftNote') || '').trim(),
+      customNextDate: toIsoDate(g('customNextDate')),
+      riskNote: String(g('riskNote') || '').trim(),
       bloodGroup: normBlood(g('bloodGroup')),
       tetanus,
       tetYear,
@@ -1950,7 +1984,8 @@ function buildRowsFromMapping() {
     });
   }
 
-  return { rows, skipped };
+  EXCEL_MAP_STATE.lastSkippedDetails = skippedDetails;
+  return { rows, skipped, skippedDetails };
 }
 
 function renderMapSamplePreview() {
@@ -1965,10 +2000,11 @@ function renderMapSamplePreview() {
     return;
   }
 
-  const { rows, skipped } = buildRowsFromMapping();
+  const { rows, skipped, skippedDetails } = buildRowsFromMapping();
   $('mapConfirmBtn').disabled = rows.length === 0;
   $('mapPreviewStats').innerHTML = '<b>' + rows.length + '</b> geçerli personel bulundu' +
-    (skipped.length ? ' · <span style="color:var(--warn)">' + skipped.length + ' satır eksik/hatalı T.C. veya tekrar nedeniyle atlanacak (Satır: ' + skipped.slice(0, 8).join(', ') + (skipped.length > 8 ? '...' : '') + ')</span>' : '') + '.';
+    (skipped.length ? ' · <span style="color:var(--warn)">' + skipped.length + ' satır atlanacak (Satır: ' + skipped.slice(0, 8).join(', ') + (skipped.length > 8 ? '...' : '') + ')</span>' : '') + '.';
+  if ($('btnDlSkippedExcel')) $('btnDlSkippedExcel').style.display = (skippedDetails && skippedDetails.length) ? 'inline-block' : 'none';
 
   const isEk3 = EXCEL_MAP_STATE.targetMode === 'ek3';
   const cols = isEk3
@@ -2102,6 +2138,7 @@ function downloadE3ExcelTemplate() {
     'TC Kimlik No', 'Ad Soyad', 'Doğum Tarihi', 'Cinsiyet', 'Telefon', 'Adres',
     'Eğitim Durumu', 'Meslek', 'Bölüm', 'İşe Başlama Tarihi', 'Doğum Yeri',
     'Medeni Durum', 'Çocuk Sayısı', 'İlkyardımcı Sertifikası', 'İlkyardımcı Geçerlilik Tarihi',
+    'Durum', 'Ayrılış Tarihi', 'Ayrılış Notu', 'Özel Kontrol Tarihi', 'Risk / Takip Notu',
     'Kan Grubu', 'Tetanoz', 'Tetanoz Yılı', 'Muayene Tarihi', 'Muayene Sebebi',
     'Görevde', 'Gece', 'Yüksekte', 'Kapalı Alan', 'Gürültü', 'Gözlük', 'Kulak Koruyucu', 'Açıklama'
   ];
@@ -2109,13 +2146,26 @@ function downloadE3ExcelTemplate() {
     '10000000146', 'Örnek Personel', '15.05.1990', 'Erkek', '05320000000', 'Örnek Mah. No:1',
     'Lisans', 'Mühendis', 'Üretim', '01.03.2022', 'İstanbul',
     'Evli', '1', 'Var', '10.06.2028',
+    'Aktif', '', '', '', '',
     'A Rh+', 'Var', '2024', formatDateTr(todayIsoLocal()), 'Periyodik',
     'Çalışabilir', 'Çalışabilir', 'Çalışabilir', 'Çalışabilir', 'Çalışabilir', 'Yok', 'Yok', ''
   ];
   const ws = XLSX.utils.aoa_to_sheet([headers, sample]);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'PERSONEL_EK3');
-  XLSX.writeFile(wb, 'PERSONEL_VE_EK3_SABLONU.xlsx');
+  XLSX.utils.book_append_sheet(wb, ws, 'PERSONEL_22_SUTUN');
+  XLSX.writeFile(wb, 'EK2_STANDART_PERSONEL_SABLONU_v1.2.1.xlsx');
+}
+
+function downloadSkippedExcelRows() {
+  const list = EXCEL_MAP_STATE.lastSkippedDetails || [];
+  if (!list.length || !window.XLSX) return;
+  const aoa = [['Excel Satır No', 'T.C. Kimlik No', 'Ad Soyad', 'Atlanma Nedeni']].concat(
+    list.map(x => [x.rowNum, x.tc, x.name, x.reason])
+  );
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'ATLANAN_SATIRLAR');
+  XLSX.writeFile(wb, 'EK2_ATLANAN_SATIRLAR_' + todayIsoLocal() + '.xlsx');
 }
 
 /* AYARLAR MODALI EXCEL AKTARIM */

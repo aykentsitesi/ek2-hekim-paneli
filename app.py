@@ -46,6 +46,7 @@ ARCHIVE_DIR = BASE_DIR / "01_PDF_ARSIVI"
 DEMO_ARCHIVE_DIR = BASE_DIR / "01_PDF_ARSIVI_DEMO"
 TEMPLATE_DIR = BASE_DIR / "02_PDF_SABLONLARI"
 STAMP_DIR = BASE_DIR / "03_KASE_IMZA"
+AUTO_BACKUP_DIR = BASE_DIR / "00_OTO_YEDEK"
 STATIC_DIR = BASE_DIR / "static"
 INDEX_PATH = BASE_DIR / "Index.html"
 
@@ -56,12 +57,27 @@ PORT = 8765
 ACTIVE_PORT = PORT
 
 # ===== MERKEZİ GÜNCELLEME AYARLARI (GitHub) =====
-APP_VERSION = "1.2.0"
-DB_SCHEMA_VERSION = 5
+APP_VERSION = "1.2.1"
+DB_SCHEMA_VERSION = 6
 UPDATE_REPO = "aykentsitesi/ek2-hekim-paneli"
 UPDATE_BRANCH = "main"
 UPDATE_BASE_URL_OVERRIDE = ""  # Yalnızca otomatik testlerde yerel mock sunucu için kullanılır
 MAX_EXE_UPDATE_BYTES = 180 * 1024 * 1024  # 180 MB
+DEFAULT_AI_MODEL = "gemini-3.5-flash-lite"
+
+# ===== MERKEZİ LİSANS & CİHAZ KİLİDİ AYARLARI (Varsayılan KAPALI — tek satırla açılır) =====
+LICENSE_CHECK_ENABLED = False
+LICENSE_API_URL = ""  # Lisans_Sunucusu.gs Web Uygulaması (/exec) URL'si
+LICENSE_HMAC_SECRET = ""  # İsteğe bağlı; GitHub Secrets ile derleme anında ek2_license_cfg.py üzerinden enjekte edilebilir
+LICENSE_OFFLINE_GRACE_DAYS = 14
+try:
+    import ek2_license_cfg as _lic_cfg  # Derleme anında (GitHub Actions) otomatik üretilebilir
+    LICENSE_CHECK_ENABLED = bool(getattr(_lic_cfg, "LICENSE_CHECK_ENABLED", LICENSE_CHECK_ENABLED))
+    LICENSE_API_URL = str(getattr(_lic_cfg, "LICENSE_API_URL", LICENSE_API_URL) or "")
+    LICENSE_HMAC_SECRET = str(getattr(_lic_cfg, "LICENSE_HMAC_SECRET", LICENSE_HMAC_SECRET) or "")
+    LICENSE_OFFLINE_GRACE_DAYS = int(getattr(_lic_cfg, "LICENSE_OFFLINE_GRACE_DAYS", LICENSE_OFFLINE_GRACE_DAYS) or 14)
+except Exception:
+    pass
 # Merkezi Kurulum / Güncelleme Sayacı & Geri Bildirim Web Uygulaması URL'si:
 TELEMETRY_URL = "https://script.google.com/macros/s/AKfycbyjZUGNrKSaXo_yQ-Rea15XoPNB93Vj0lqtZ14FhD3hqHhjE_hqsmzmeT1AGPFbMUtQAw/exec"
 TELEMETRY_CLIENT_KEY = "ek2_pub_v104_8f3a9c2d1e"
@@ -367,8 +383,49 @@ def init_db():
             conn.execute("UPDATE employees SET status = 'active' WHERE status IS NULL OR TRIM(status) = ''")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_emp_status ON employees(company_id, status)")
 
+            # v1.2.1 performans şema göçü: medical_records özet sütunları (JSON parse yükünü kaldırır)
+            med_cols = {r[1] for r in conn.execute("PRAGMA table_info(medical_records)").fetchall()}
+            added_med_cols = False
+            for col_name, col_def in (
+                ("blood_group", "TEXT DEFAULT ''"),
+                ("vaccine_tetanus", "TEXT DEFAULT ''"),
+                ("bp_sys", "TEXT DEFAULT ''"),
+                ("bp_dia", "TEXT DEFAULT ''"),
+                ("weight", "TEXT DEFAULT ''"),
+                ("bmi", "TEXT DEFAULT ''"),
+            ):
+                if col_name not in med_cols:
+                    conn.execute(f"ALTER TABLE medical_records ADD COLUMN {col_name} {col_def}")
+                    added_med_cols = True
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_med_tc_saved ON medical_records(tc, saved_at DESC)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_polk_co_date ON poliklinik_ledger(company_id, entry_date)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_rep_co_date ON reports(company_id, report_date)")
+
             cur_ver = conn.execute("PRAGMA user_version").fetchone()[0]
-            if cur_ver < DB_SCHEMA_VERSION:
+            if added_med_cols or cur_ver < DB_SCHEMA_VERSION:
+                # Mevcut kayıtlardan özet sütunları tek seferde doldur
+                rows_bf = conn.execute(
+                    "SELECT report_id, record_json FROM medical_records WHERE blood_group = '' AND vaccine_tetanus = '' AND bp_sys = ''"
+                ).fetchall()
+                for mr in rows_bf:
+                    try:
+                        rec = json.loads(mr["record_json"])
+                        h = rec.get("personalAndWorkHistory") or {}
+                        ex = rec.get("examination") or {}
+                        conn.execute(
+                            "UPDATE medical_records SET blood_group=?, vaccine_tetanus=?, bp_sys=?, bp_dia=?, weight=?, bmi=? WHERE report_id=?",
+                            (
+                                str(h.get("bloodGroup") or ""),
+                                str(h.get("vaccineTetanus") or ""),
+                                str(ex.get("bpSys") or ""),
+                                str(ex.get("bpDia") or ""),
+                                str(ex.get("weight") or ""),
+                                str(ex.get("bmi") or ""),
+                                mr["report_id"],
+                            ),
+                        )
+                    except Exception:
+                        pass
                 conn.execute(f"PRAGMA user_version = {int(DB_SCHEMA_VERSION)}")
             conn.commit()
         finally:
@@ -867,9 +924,31 @@ def api_getInitialData():
             haz_raw = kv_get(conn, "company_hazards_json", "{}")
             haz = json.loads(haz_raw) if haz_raw else {}
             directory = get_employee_directory_internal(conn)
-            return {"success": True, "companies": comps, "doctor": doc, "hazards": haz, "directory": directory}
+            ai_model = kv_get(conn, "remote_ai_model", "") or DEFAULT_AI_MODEL
+            return {
+                "success": True,
+                "companies": comps,
+                "doctor": doc,
+                "hazards": haz,
+                "directory": directory,
+                "aiModel": ai_model,
+                "templateStatus": _get_template_status_fast(),
+            }
         finally:
             conn.close()
+
+
+def _extract_med_summary(record):
+    h = (record or {}).get("personalAndWorkHistory") or {}
+    ex = (record or {}).get("examination") or {}
+    return (
+        str(h.get("bloodGroup") or ""),
+        str(h.get("vaccineTetanus") or ""),
+        str(ex.get("bpSys") or ""),
+        str(ex.get("bpDia") or ""),
+        str(ex.get("weight") or ""),
+        str(ex.get("bmi") or ""),
+    )
 
 
 def api_saveEK2MedicalRecord(record):
@@ -877,12 +956,15 @@ def api_saveEK2MedicalRecord(record):
         raise ValueError("Geçerli muayene verisi gönderilmedi.")
     rid = str(uuid.uuid4())
     tc = str((record.get("employee") or {}).get("tc", "") or "").strip()
+    bg, tet, bps, bpd, wt, bmi = _extract_med_summary(record)
     with DB_LOCK:
         conn = get_conn()
         try:
             conn.execute(
-                "INSERT INTO medical_records (report_id, tc, record_json, saved_at) VALUES (?,?,?,?)",
-                (rid, tc, json.dumps(record, ensure_ascii=False), now_iso()),
+                """INSERT INTO medical_records
+                   (report_id, tc, record_json, saved_at, blood_group, vaccine_tetanus, bp_sys, bp_dia, weight, bmi)
+                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                (rid, tc, json.dumps(record, ensure_ascii=False), now_iso(), bg, tet, bps, bpd, wt, bmi),
             )
             conn.commit()
             return {"success": True, "reportId": rid, "message": "Muayene verisi başarıyla kaydedildi."}
@@ -1012,6 +1094,35 @@ def _find_template_pdf(kind):
     }
 
 
+def _get_template_status_fast():
+    """Boş PDF şablonlarının varlığını dosya okumadan (<1 ms) kontrol eder."""
+    found = {"ek2": False, "ek3": False, "donus": False, "forklift": False}
+    dirs = [TEMPLATE_DIR]
+    bundled = BUNDLE_DIR / "02_PDF_SABLONLARI"
+    if bundled.exists() and bundled.is_dir():
+        dirs.append(bundled)
+    for d in dirs:
+        if not d.exists() or not d.is_dir():
+            continue
+        for p in d.iterdir():
+            if not p.is_file() or p.suffix.lower() != ".pdf":
+                continue
+            k = file_key(p.name)
+            if "ek3" in k:
+                found["ek3"] = True
+            elif "donus" in k:
+                found["donus"] = True
+            elif "forklift" in k or "surucu" in k or "ek1" in k:
+                found["forklift"] = True
+            else:
+                found["ek2"] = True
+    return found
+
+
+def api_getTemplateStatus():
+    return {"success": True, "templates": _get_template_status_fast()}
+
+
 def api_getPdfTemplateData():
     return _find_template_pdf("ek2")
 
@@ -1084,26 +1195,39 @@ def api_checkExistingTcs(companyId, tcs):
 def api_getEmployeesByTcsForBulk(companyId, tcs):
     if not companyId:
         raise ValueError("Şirket seçilmelidir.")
-    wanted = {str(t).strip() for t in (tcs or []) if str(t).strip()}
+    wanted = [str(t).strip() for t in (tcs or []) if str(t).strip()]
+    if not wanted:
+        return {"success": True, "map": {}}
     out = {}
     with DB_LOCK:
         conn = get_conn()
         try:
-            rows = conn.execute("SELECT * FROM employees WHERE company_id = ?", (str(companyId),)).fetchall()
-            for r in rows:
-                if r["tc"] not in wanted:
-                    continue
-                med = conn.execute(
-                    "SELECT record_json FROM medical_records WHERE tc = ? ORDER BY saved_at DESC LIMIT 1", (r["tc"],)
-                ).fetchone()
-                blood, tet = "", ""
-                if med:
-                    try:
-                        h = json.loads(med["record_json"]).get("personalAndWorkHistory") or {}
-                        blood = str(h.get("bloodGroup") or "")
-                        tet = str(h.get("vaccineTetanus") or "")
-                    except Exception:
-                        pass
+            # Toplu IN sorgusu (N+1 eliminasyonu)
+            emp_rows = []
+            for i in range(0, len(wanted), 450):
+                chunk = wanted[i:i + 450]
+                ph = ",".join("?" for _ in chunk)
+                emp_rows.extend(
+                    conn.execute(
+                        f"SELECT * FROM employees WHERE company_id = ? AND tc IN ({ph})",
+                        [str(companyId)] + chunk,
+                    ).fetchall()
+                )
+            matched_tcs = [r["tc"] for r in emp_rows]
+            med_map = {}
+            for i in range(0, len(matched_tcs), 450):
+                chunk = matched_tcs[i:i + 450]
+                ph = ",".join("?" for _ in chunk)
+                mrows = conn.execute(
+                    f"""SELECT tc, blood_group, vaccine_tetanus, saved_at FROM medical_records
+                        WHERE tc IN ({ph}) ORDER BY saved_at ASC""",
+                    chunk,
+                ).fetchall()
+                for mr in mrows:
+                    med_map[mr["tc"]] = (mr["blood_group"] or "", mr["vaccine_tetanus"] or "")
+
+            for r in emp_rows:
+                blood, tet = med_map.get(r["tc"], ("", ""))
                 out[r["tc"]] = {
                     "exists": True,
                     "employeeId": r["id"],
@@ -1115,6 +1239,9 @@ def api_getEmployeesByTcsForBulk(companyId, tcs):
                     "department": r["department"],
                     "firstAid": r["first_aid"],
                     "firstAidValidUntil": r["first_aid_valid_until"],
+                    "status": r["status"] or "active",
+                    "customNextDate": r["custom_next_date"] or "",
+                    "riskNote": r["risk_note"] or "",
                     "bloodGroup": blood,
                     "tetanusText": tet,
                 }
@@ -1147,11 +1274,14 @@ def api_bulkUpsertEmployees(companyId, rows):
                     def pick(new_v, old_v):
                         s = str("" if new_v is None else new_v).strip()
                         return s if s != "" else old_v
+                    st_new = str(r.get("status") or "").strip().lower()
+                    st_val = "passive" if st_new in ("passive", "pasif") else ("active" if st_new in ("active", "aktif") else (cur["status"] or "active"))
                     conn.execute(
                         """UPDATE employees SET
                            name=?, birth_date=?, gender=?, phone=?, address=?, education=?, occupation=?,
                            start_date=?, birth_place=?, marital_status=?, children_count=?, department=?,
-                           first_aid=?, first_aid_valid_until=? WHERE id=?""",
+                           first_aid=?, first_aid_valid_until=?, status=?, left_date=?, left_note=?,
+                           custom_next_date=?, risk_note=? WHERE id=?""",
                         (
                             pick(name, cur["name"]), pick(r.get("birthDate"), cur["birth_date"]),
                             pick(r.get("gender"), cur["gender"]), pick(r.get("phone"), cur["phone"]),
@@ -1160,6 +1290,8 @@ def api_bulkUpsertEmployees(companyId, rows):
                             pick(r.get("birthPlace"), cur["birth_place"]), pick(r.get("maritalStatus"), cur["marital_status"]),
                             pick(r.get("childrenCount"), cur["children_count"]), pick(r.get("department"), cur["department"]),
                             pick(r.get("firstAid"), cur["first_aid"]), pick(r.get("firstAidValidUntil"), cur["first_aid_valid_until"]),
+                            st_val, pick(r.get("leftDate"), cur["left_date"]), pick(r.get("leftNote"), cur["left_note"]),
+                            pick(r.get("customNextDate"), cur["custom_next_date"]), pick(r.get("riskNote"), cur["risk_note"]),
                             cur["id"],
                         ),
                     )
@@ -1173,12 +1305,28 @@ def api_bulkUpsertEmployees(companyId, rows):
             conn.close()
 
 
-def read_archive_rows_internal(conn, include_extra=False):
+def read_archive_rows_internal(conn, include_extra=False, company_id="", tc="", dt_from="", dt_to=""):
+    where = []
+    params = []
+    if company_id:
+        where.append("r.company_id = ?")
+        params.append(str(company_id))
+    if tc:
+        where.append("e.tc = ?")
+        params.append(str(tc))
+    if dt_from:
+        where.append("substr(r.report_date, 1, 10) >= ?")
+        params.append(str(dt_from)[:10])
+    if dt_to:
+        where.append("substr(r.report_date, 1, 10) <= ?")
+        params.append(str(dt_to)[:10])
+    wsql = (" WHERE " + " AND ".join(where)) if where else ""
     rows = conn.execute(
-        """SELECT r.*, e.tc AS emp_tc, e.name AS emp_name, c.name AS comp_name
+        f"""SELECT r.*, e.tc AS emp_tc, e.name AS emp_name, c.name AS comp_name
            FROM reports r
            LEFT JOIN employees e ON e.id = r.employee_id
-           LEFT JOIN companies c ON c.id = r.company_id"""
+           LEFT JOIN companies c ON c.id = r.company_id{wsql}""",
+        params,
     ).fetchall()
     out = []
     for r in rows:
@@ -1697,7 +1845,18 @@ def api_listPoliklinikLedger(params=None):
     with DB_LOCK:
         conn = get_conn()
         try:
-            db_rows = conn.execute("SELECT * FROM poliklinik_ledger").fetchall()
+            pw, pp = [], []
+            if cid:
+                pw.append("company_id = ?")
+                pp.append(cid)
+            if dt_from:
+                pw.append("substr(entry_date, 1, 10) >= ?")
+                pp.append(dt_from[:10])
+            if dt_to:
+                pw.append("substr(entry_date, 1, 10) <= ?")
+                pp.append(dt_to[:10])
+            pwsql = (" WHERE " + " AND ".join(pw)) if pw else ""
+            db_rows = conn.execute(f"SELECT * FROM poliklinik_ledger{pwsql} ORDER BY entry_date, protocol_no", pp).fetchall()
             for r in db_rows:
                 if cid and r["company_id"] != cid:
                     continue
@@ -1936,12 +2095,25 @@ def api_checkAppUpdate():
         exe_url = str(data.get("exeUrl") or "").strip()
         exe_sha = str(sha_map.get("EK2_Hekim_Paneli.exe") or "").strip().lower()
         exe_avail = bool(IS_FROZEN and avail and exe_url and exe_sha)
+        remote_ai_model = str(data.get("aiModel") or "").strip()
+        if remote_ai_model:
+            try:
+                with DB_LOCK:
+                    c_m = get_conn()
+                    try:
+                        kv_set(c_m, "remote_ai_model", remote_ai_model)
+                        c_m.commit()
+                    finally:
+                        c_m.close()
+            except Exception:
+                pass
         return {
             "configured": True,
             "currentVersion": eff_ver,
             "latestVersion": latest,
             "updateAvailable": avail,
             "notes": notes,
+            "aiModel": remote_ai_model or DEFAULT_AI_MODEL,
             "isFrozen": IS_FROZEN,
             "exeUpdateAvailable": exe_avail,
         }
@@ -2547,18 +2719,12 @@ def api_getDashboardSummary(companyId=""):
                     (month_prefix + "%",),
                 ).fetchone()[0]
 
-            # Son medical_records içinden tetanoz bilgisini tc bazlı tek geçişte çek
+            # Son medical_records içinden tetanoz bilgisini indeksli özet sütundan (JSON parse etmeden) çek
             tet_by_tc = {}
-            for mr in conn.execute("SELECT tc, record_json FROM medical_records ORDER BY saved_at ASC").fetchall():
+            for mr in conn.execute("SELECT tc, vaccine_tetanus FROM medical_records WHERE vaccine_tetanus != '' ORDER BY saved_at ASC").fetchall():
                 tc_k = str(mr["tc"] or "")
-                if not tc_k:
-                    continue
-                try:
-                    tet = str((json.loads(mr["record_json"]).get("personalAndWorkHistory") or {}).get("vaccineTetanus") or "")
-                    if tet:
-                        tet_by_tc[tc_k] = tet
-                except Exception:
-                    pass
+                if tc_k:
+                    tet_by_tc[tc_k] = str(mr["vaccine_tetanus"] or "")
 
             if cid_filter:
                 emps = conn.execute("SELECT * FROM employees WHERE company_id = ?", (cid_filter,)).fetchall()
@@ -2770,6 +2936,9 @@ API_DISPATCH = {
     "sendFeedback": api_sendFeedback,
     "getErrorLog": lambda: api_getErrorLog(),
     "getSecurityStatus": lambda: api_getSecurityStatus(),
+    "getTemplateStatus": api_getTemplateStatus,
+    "getAutoBackupStatus": lambda: api_getAutoBackupStatus(),
+    "checkSameDayDuplicate": lambda *a: api_checkSameDayDuplicate(*a),
 }
 
 
@@ -3137,9 +3306,12 @@ def _seed_demo_database():
                     "examination": {"examDate": exam_date, "examType": "Periyodik", "bpSys": "125", "bpDia": "80"},
                     "reportMetadata": {"examDate": exam_date, "examType": "Periyodik"},
                 }
+                bg, tet_s, bps, bpd, wt, bmi = _extract_med_summary(rec)
                 conn.execute(
-                    "INSERT INTO medical_records (report_id, tc, record_json, saved_at) VALUES (?,?,?,?)",
-                    (rid, tc, json.dumps(rec, ensure_ascii=False), exam_date + "T09:30:00"),
+                    """INSERT INTO medical_records
+                       (report_id, tc, record_json, saved_at, blood_group, vaccine_tetanus, bp_sys, bp_dia, weight, bmi)
+                       VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                    (rid, tc, json.dumps(rec, ensure_ascii=False), exam_date + "T09:30:00", bg, tet_s, bps, bpd, wt, bmi),
                 )
                 conn.execute(
                     "INSERT INTO reports (report_id, employee_id, company_id, report_date, exam_type, file_name, rel_path, created_at) VALUES (?,?,?,?,?,?,?,?)",
@@ -3519,6 +3691,7 @@ def import_company_handover_zip(zip_bytes):
                     if not rid:
                         continue
                     rec_json = str(mr.get("record_json") or "{}")
+                    parsed = {}
                     try:
                         parsed = json.loads(rec_json)
                         if isinstance(parsed.get("company"), dict):
@@ -3526,9 +3699,12 @@ def import_company_handover_zip(zip_bytes):
                             rec_json = json.dumps(parsed, ensure_ascii=False)
                     except Exception:
                         pass
+                    bg, tet_s, bps, bpd, wt, bmi = _extract_med_summary(parsed)
                     conn.execute(
-                        "INSERT OR REPLACE INTO medical_records (report_id, tc, record_json, saved_at) VALUES (?,?,?,?)",
-                        (rid, mr.get("tc", ""), rec_json, mr.get("saved_at") or now_iso()),
+                        """INSERT OR REPLACE INTO medical_records
+                           (report_id, tc, record_json, saved_at, blood_group, vaccine_tetanus, bp_sys, bp_dia, weight, bmi)
+                           VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                        (rid, mr.get("tc", ""), rec_json, mr.get("saved_at") or now_iso(), bg, tet_s, bps, bpd, wt, bmi),
                     )
                     med_cnt += 1
 
@@ -3647,6 +3823,637 @@ def _graceful_shutdown_now():
             pass
 
 
+
+
+# ===== v1.2.1: OTOMATİK GÜNLÜK YEDEKLEME (7 GÜNLÜK ROTASYON) =====
+def run_daily_auto_backup(force=False):
+    """Gerçek veritabanının günde 1 kez tutarlı SQLite anlık kopyasını 00_OTO_YEDEK/ klasörüne alır (son 7 gün korunur)."""
+    if DEMO_MODE or not DB_PATH.exists():
+        return {"skipped": True, "reason": "demo_or_no_db"}
+    try:
+        AUTO_BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+        today_file = AUTO_BACKUP_DIR / f"ek2_oto_{today_iso()}.db"
+        if not force and today_file.exists() and today_file.stat().st_size > 4096:
+            return {"created": False, "file": today_file.name, "count": len(list(AUTO_BACKUP_DIR.glob("ek2_oto_*.db")))}
+        tmp_path = AUTO_BACKUP_DIR / f".tmp_{today_iso()}.db"
+        with DB_LOCK:
+            src_conn = _get_real_conn()
+            dst_conn = sqlite3.connect(str(tmp_path))
+            try:
+                src_conn.backup(dst_conn)
+            finally:
+                dst_conn.close()
+                src_conn.close()
+            if today_file.exists():
+                today_file.unlink()
+            tmp_path.replace(today_file)
+        # 7 günlük rotasyon
+        all_bkps = sorted(AUTO_BACKUP_DIR.glob("ek2_oto_*.db"), key=lambda p: p.name, reverse=True)
+        for old_p in all_bkps[7:]:
+            try:
+                old_p.unlink()
+            except OSError:
+                pass
+        return {"created": True, "file": today_file.name, "count": min(len(all_bkps), 7)}
+    except Exception as exc:
+        log_error("daily_auto_backup", exc)
+        return {"created": False, "error": str(exc)}
+
+
+def api_getAutoBackupStatus():
+    if not AUTO_BACKUP_DIR.exists():
+        return {"enabled": True, "count": 0, "latest": "", "files": []}
+    files = sorted(AUTO_BACKUP_DIR.glob("ek2_oto_*.db"), key=lambda p: p.name, reverse=True)
+    return {
+        "enabled": True,
+        "count": len(files),
+        "latest": files[0].name if files else "",
+        "files": [{"name": f.name, "size": f.stat().st_size} for f in files[:7]],
+    }
+
+
+def api_checkSameDayDuplicate(companyId, tc, examDate, kind="ek2"):
+    """Aynı gün aynı çalışan için mükerrer EK-2 veya poliklinik kaydı olup olmadığını hızlıca kontrol eder."""
+    cid = str(companyId or "").strip()
+    tc = str(tc or "").strip()
+    d = str(examDate or "")[:10]
+    if not cid or not tc or not d:
+        return {"duplicate": False}
+    with DB_LOCK:
+        conn = get_conn()
+        try:
+            if kind == "polk":
+                r = conn.execute(
+                    "SELECT protocol_no, entry_type FROM poliklinik_ledger WHERE company_id = ? AND tc = ? AND substr(entry_date,1,10) = ? LIMIT 1",
+                    (cid, tc, d),
+                ).fetchone()
+                if r:
+                    return {"duplicate": True, "detail": f"Protokol {r['protocol_no']} ({r['entry_type']})"}
+            else:
+                emp = conn.execute("SELECT id FROM employees WHERE company_id = ? AND tc = ?", (cid, tc)).fetchone()
+                if emp:
+                    r = conn.execute(
+                        "SELECT exam_type FROM reports WHERE company_id = ? AND employee_id = ? AND substr(report_date,1,10) = ? AND exam_type NOT LIKE 'EK-3%' AND exam_type NOT LIKE 'İşe Dönüş%' AND exam_type NOT LIKE 'Forklift%' LIMIT 1",
+                        (cid, emp["id"], d),
+                    ).fetchone()
+                    if r:
+                        return {"duplicate": True, "detail": f"{d} tarihli {r['exam_type'] or 'EK-2'} kaydı mevcut"}
+            return {"duplicate": False}
+        finally:
+            conn.close()
+
+
+# ===== v1.2.1: MERKEZİ LİSANS & CİHAZ KİLİDİ (LICENSE_CHECK_ENABLED = False iken 0 ms) =====
+def _get_machine_id():
+    raw_parts = []
+    if os.name == "nt":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography") as k:
+                guid, _ = winreg.QueryValueEx(k, "MachineGuid")
+                if guid:
+                    raw_parts.append(str(guid))
+        except Exception:
+            pass
+    raw_parts.append(str(uuid.getnode()))
+    raw_parts.append(socket.gethostname() or "host")
+    digest = hashlib.sha256("|".join(raw_parts).encode("utf-8")).hexdigest()[:24]
+    return "m_" + digest
+
+
+def _mask_license_key(key):
+    s = str(key or "").strip()
+    if len(s) <= 8:
+        return s
+    return s[:4] + "-****-" + s[-4:]
+
+
+def _ticket_hmac(key, machine_id, expires_at, verified_at):
+    msg = f"{key}|{machine_id}|{expires_at}|{verified_at}".encode("utf-8")
+    secret = (LICENSE_HMAC_SECRET or "ek2_local_ticket_salt_v121").encode("utf-8")
+    return hmac.new(secret, msg, hashlib.sha256).hexdigest()
+
+
+def _get_license_status():
+    mid = _get_machine_id()
+    if not LICENSE_CHECK_ENABLED:
+        return {
+            "enabled": False,
+            "licensed": True,
+            "machineId": mid,
+            "message": "Lisans kilidi kapalı (serbest mod).",
+        }
+
+    with DB_LOCK:
+        conn = _get_real_conn()
+        try:
+            raw = kv_get(conn, "license_ticket_json", "")
+        finally:
+            conn.close()
+
+    if not raw:
+        return {
+            "enabled": True,
+            "licensed": False,
+            "machineId": mid,
+            "message": "Bu bilgisayar henüz etkinleştirilmemiş. Lütfen lisans anahtarınızı giriniz.",
+        }
+
+    try:
+        tk = json.loads(raw)
+        key = str(tk.get("key") or "")
+        tk_mid = str(tk.get("machineId") or "")
+        exp = str(tk.get("expiresAt") or "")
+        ver_at = str(tk.get("verifiedAt") or "")
+        sig = str(tk.get("sig") or "")
+        holder = str(tk.get("holder") or "")
+
+        if tk_mid != mid:
+            return {
+                "enabled": True,
+                "licensed": False,
+                "machineId": mid,
+                "keyMasked": _mask_license_key(key),
+                "message": "Cihaz uyuşmazlığı: Bu lisans başka bir bilgisayara tanımlı. Yeni cihaz aktivasyonu için yöneticinizle iletişime geçiniz.",
+            }
+        expected_sig = _ticket_hmac(key, tk_mid, exp, ver_at)
+        if not hmac.compare_digest(sig, expected_sig):
+            return {
+                "enabled": True,
+                "licensed": False,
+                "machineId": mid,
+                "message": "Lisans bileti doğrulanamadı. Lütfen anahtarınızı yeniden etkinleştiriniz.",
+            }
+
+        today_s = today_iso()
+        if exp and exp < today_s:
+            return {
+                "enabled": True,
+                "licensed": False,
+                "machineId": mid,
+                "keyMasked": _mask_license_key(key),
+                "holder": holder,
+                "expiresAt": exp,
+                "message": f"Lisans süresi dolmuştur ({exp}).",
+            }
+
+        # 14 günlük çevrimdışı tolerans kontrolü
+        ver_dt = datetime.datetime.fromisoformat(ver_at)
+        elapsed_days = (datetime.datetime.now() - ver_dt).total_seconds() / 86400.0
+        rem_days = max(0, int(LICENSE_OFFLINE_GRACE_DAYS - elapsed_days + 0.999))
+        if elapsed_days > LICENSE_OFFLINE_GRACE_DAYS:
+            return {
+                "enabled": True,
+                "licensed": False,
+                "machineId": mid,
+                "keyMasked": _mask_license_key(key),
+                "holder": holder,
+                "expiresAt": exp,
+                "offlineDaysRemaining": 0,
+                "needsOnlineRefresh": True,
+                "message": f"{LICENSE_OFFLINE_GRACE_DAYS} günlük çevrimdışı kullanım süresi doldu. Lütfen internete bağlanıp lisansı doğrulayın.",
+            }
+
+        return {
+            "enabled": True,
+            "licensed": True,
+            "machineId": mid,
+            "keyMasked": _mask_license_key(key),
+            "holder": holder,
+            "expiresAt": exp,
+            "offlineDaysRemaining": rem_days,
+            "warnExpiring": rem_days <= 3,
+            "message": "Lisans aktif.",
+        }
+    except Exception:
+        return {
+            "enabled": True,
+            "licensed": False,
+            "machineId": mid,
+            "message": "Lisans kaydı okunamadı. Lütfen yeniden etkinleştiriniz.",
+        }
+
+
+def _activate_license_online(license_key):
+    key = str(license_key or "").strip().upper()
+    if not key or len(key) < 6:
+        raise ValueError("Geçerli bir lisans anahtarı giriniz (örn. EK2-XXXX-XXXX).")
+    url = str(LICENSE_API_URL or "").strip()
+    if not url or not url.startswith("http"):
+        raise ValueError("Lisans sunucu adresi (LICENSE_API_URL) tanımlanmamış.")
+
+    mid = _get_machine_id()
+    payload = {
+        "action": "verify",
+        "key": key,
+        "machineId": mid,
+        "platform": "Yerel-EXE" if IS_FROZEN else "Yerel",
+        "version": _get_effective_version(),
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json; charset=utf-8", "User-Agent": f"EK2-Panel/{APP_VERSION}"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=12) as resp:
+        data = json.loads(resp.read().decode("utf-8") or "{}")
+
+    if not data.get("ok") or not data.get("valid"):
+        raise ValueError(str(data.get("error") or "Lisans anahtarı geçersiz veya cihaz hakkı dolmuş."))
+
+    holder = str(data.get("holder") or "")
+    exp = str(data.get("expiresAt") or "")
+    if LICENSE_HMAC_SECRET and data.get("serverSig"):
+        srv_msg = f"{key}|{mid}|{exp}|VALID".encode("utf-8")
+        srv_exp = hmac.new(LICENSE_HMAC_SECRET.encode("utf-8"), srv_msg, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(str(data.get("serverSig") or ""), srv_exp):
+            raise ValueError("Sunucu lisans imzası doğrulanamadı.")
+
+    ver_at = now_iso()
+    ticket = {
+        "key": key,
+        "machineId": mid,
+        "holder": holder,
+        "expiresAt": exp,
+        "verifiedAt": ver_at,
+        "sig": _ticket_hmac(key, mid, exp, ver_at),
+    }
+    with DB_LOCK:
+        conn = _get_real_conn()
+        try:
+            kv_set(conn, "license_ticket_json", json.dumps(ticket, ensure_ascii=False))
+            conn.commit()
+        finally:
+            conn.close()
+    return _get_license_status()
+
+
+# ===== v1.2.1: EVRENSEL BULUT <-> YEREL GÖÇ KÖPRÜSÜ (JSON + ZIP ÇİFT BİÇİM) =====
+def _import_company_bundle_dict(bundle, pdf_entries=None):
+    """Hem Bulut'tan gelen .json hem Yerel .zip içindeki company_bundle.json sözlüğünü aynı motorla içe aktarır."""
+    pdf_entries = pdf_entries or {}
+    if not isinstance(bundle, dict) or bundle.get("format") != "EK2_COMPANY_HANDOVER":
+        raise ValueError("Desteklenmeyen devir paketi biçimi (yalnızca Tam Tıbbi Devir paketi içe aktarılabilir).")
+
+    co = bundle.get("company") or {}
+    co_name = str(co.get("name") or "").strip()
+    co_sgk = str(co.get("sgk") or "").strip()
+    if not co_name:
+        raise ValueError("Devir paketinde şirket unvanı eksik.")
+
+    arc_root = get_active_archive_dir()
+    arc_root.mkdir(parents=True, exist_ok=True)
+
+    with DB_LOCK:
+        conn = get_conn()
+        try:
+            existing_co = None
+            for r in conn.execute("SELECT id, name, sgk FROM companies").fetchall():
+                if (co_sgk and str(r["sgk"] or "").strip() == co_sgk) or tr_lower(r["name"]) == tr_lower(co_name):
+                    existing_co = r["id"]
+                    break
+            target_cid = existing_co or str(co.get("id") or uuid.uuid4())
+            if not existing_co:
+                if conn.execute("SELECT id FROM companies WHERE id = ?", (target_cid,)).fetchone():
+                    target_cid = str(uuid.uuid4())
+                conn.execute(
+                    "INSERT INTO companies (id, name, sgk, address, phone, email, created_at) VALUES (?,?,?,?,?,?,?)",
+                    (target_cid, co_name, co_sgk, co.get("address", ""), co.get("phone", ""), co.get("email", ""), co.get("created_at") or now_iso()),
+                )
+
+            if bundle.get("hazardClass"):
+                hraw = kv_get(conn, "company_hazards_json", "{}")
+                hmap = json.loads(hraw) if hraw else {}
+                hmap[target_cid] = str(bundle["hazardClass"])
+                kv_set(conn, "company_hazards_json", json.dumps(hmap, ensure_ascii=False))
+
+            eid_map = {}
+            emp_added = 0
+            emp_updated = 0
+            for e in bundle.get("employees") or []:
+                old_eid = str(e.get("id") or e.get("employeeId") or "")
+                tc = str(e.get("tc") or "").strip()
+                if not tc:
+                    continue
+                cur_e = conn.execute("SELECT id FROM employees WHERE company_id = ? AND tc = ?", (target_cid, tc)).fetchone()
+                if cur_e:
+                    new_eid = cur_e["id"]
+                    emp_updated += 1
+                else:
+                    new_eid = old_eid or str(uuid.uuid4())
+                    if conn.execute("SELECT id FROM employees WHERE id = ?", (new_eid,)).fetchone():
+                        new_eid = str(uuid.uuid4())
+                    conn.execute(
+                        """INSERT INTO employees
+                           (id, company_id, tc, name, birth_date, gender, phone, address, education, occupation,
+                            start_date, birth_place, marital_status, children_count, department,
+                            first_aid, first_aid_valid_until, status, left_date, left_note, custom_next_date, risk_note)
+                           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                        (
+                            new_eid, target_cid, tc, e.get("name", ""),
+                            e.get("birth_date", e.get("birthDate", "")), e.get("gender", ""),
+                            str(e.get("phone", "") or ""), e.get("address", ""), e.get("education", ""),
+                            e.get("occupation", ""), e.get("start_date", e.get("startDate", "")),
+                            e.get("birth_place", e.get("birthPlace", "")),
+                            e.get("marital_status", e.get("maritalStatus", "")),
+                            str(e.get("children_count", e.get("childrenCount", "")) or ""),
+                            e.get("department", ""), e.get("first_aid", e.get("firstAid", "")),
+                            e.get("first_aid_valid_until", e.get("firstAidValidUntil", "")),
+                            "passive" if str(e.get("status") or "active").lower() == "passive" else "active",
+                            e.get("left_date", e.get("leftDate", "")),
+                            e.get("left_note", e.get("leftNote", "")),
+                            e.get("custom_next_date", e.get("customNextDate", "")),
+                            e.get("risk_note", e.get("riskNote", "")),
+                        ),
+                    )
+                    emp_added += 1
+                if old_eid:
+                    eid_map[old_eid] = new_eid
+
+            med_cnt = 0
+            for mr in bundle.get("medical_records") or []:
+                rid = str(mr.get("report_id") or "")
+                if not rid:
+                    continue
+                rec_json = str(mr.get("record_json") or "{}")
+                parsed = {}
+                try:
+                    parsed = json.loads(rec_json)
+                    if isinstance(parsed.get("company"), dict):
+                        parsed["company"]["id"] = target_cid
+                        rec_json = json.dumps(parsed, ensure_ascii=False)
+                except Exception:
+                    pass
+                bg, tet, bps, bpd, wt, bmi = _extract_med_summary(parsed)
+                conn.execute(
+                    """INSERT OR REPLACE INTO medical_records
+                       (report_id, tc, record_json, saved_at, blood_group, vaccine_tetanus, bp_sys, bp_dia, weight, bmi)
+                       VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                    (rid, mr.get("tc", ""), rec_json, mr.get("saved_at") or now_iso(), bg, tet, bps, bpd, wt, bmi),
+                )
+                med_cnt += 1
+
+            pdf_extracted = 0
+            arc_resolved = arc_root.resolve()
+            for rel_k, data_b in pdf_entries.items():
+                if not rel_k.startswith("pdfs/"):
+                    continue
+                sub_rel = rel_k[len("pdfs/"):]
+                target_p = (arc_root / sub_rel).resolve()
+                if not str(target_p).startswith(str(arc_resolved)):
+                    raise ValueError(f"Güvenlik ihlali: {rel_k}")
+                target_p.parent.mkdir(parents=True, exist_ok=True)
+                target_p.write_bytes(data_b)
+                pdf_extracted += 1
+
+            rep_cnt = 0
+            for r in bundle.get("reports") or []:
+                rid = r.get("report_id") or r.get("reportId") or ""
+                if not rid:
+                    continue
+                old_e = str(r.get("employee_id") or r.get("employeeId") or "")
+                new_eid = eid_map.get(old_e, old_e)
+                conn.execute(
+                    """INSERT OR REPLACE INTO reports
+                       (report_id, employee_id, company_id, report_date, exam_type, file_name, rel_path, created_at)
+                       VALUES (?,?,?,?,?,?,?,?)""",
+                    (
+                        rid, new_eid, target_cid,
+                        r.get("report_date", r.get("date", "")),
+                        r.get("exam_type", r.get("type", "")),
+                        r.get("file_name", r.get("fileName", "")),
+                        r.get("rel_path", ""),
+                        str(r.get("created_at", r.get("created", "")) or now_iso()),
+                    ),
+                )
+                rep_cnt += 1
+
+            for r in bundle.get("ek3_records") or []:
+                ek3_id = r.get("ek3_id") or r.get("ek3Id") or ""
+                if not ek3_id:
+                    continue
+                old_e = str(r.get("employee_id") or r.get("employeeId") or "")
+                new_eid = eid_map.get(old_e, old_e)
+                conn.execute(
+                    "INSERT OR REPLACE INTO ek3_records (ek3_id, ek2_report_id, company_id, employee_id, exam_date, data_json, created_at) VALUES (?,?,?,?,?,?,?)",
+                    (ek3_id, r.get("ek2_report_id", r.get("ek2ReportId", "")), target_cid, new_eid, r.get("exam_date", r.get("examDate", "")), r.get("data_json", "{}"), r.get("created_at") or now_iso()),
+                )
+
+            for r in bundle.get("ise_donus_records") or []:
+                rid = r.get("id") or ""
+                if not rid:
+                    continue
+                old_e = str(r.get("employee_id") or r.get("employeeId") or "")
+                new_eid = eid_map.get(old_e, old_e)
+                conn.execute(
+                    "INSERT OR REPLACE INTO ise_donus_records (id, company_id, employee_id, exam_date, data_json, created_at) VALUES (?,?,?,?,?,?)",
+                    (rid, target_cid, new_eid, r.get("exam_date", r.get("examDate", "")), r.get("data_json", "{}"), r.get("created_at") or now_iso()),
+                )
+
+            for r in bundle.get("forklift_records") or []:
+                rid = r.get("id") or ""
+                if not rid:
+                    continue
+                old_e = str(r.get("employee_id") or r.get("employeeId") or "")
+                new_eid = eid_map.get(old_e, old_e)
+                conn.execute(
+                    "INSERT OR REPLACE INTO forklift_records (id, company_id, employee_id, exam_date, data_json, created_at) VALUES (?,?,?,?,?,?)",
+                    (rid, target_cid, new_eid, r.get("exam_date", r.get("examDate", "")), r.get("data_json", "{}"), r.get("created_at") or now_iso()),
+                )
+
+            for r in bundle.get("kaza_records") or []:
+                rid = r.get("id") or ""
+                if not rid:
+                    continue
+                conn.execute(
+                    """INSERT OR REPLACE INTO kaza_records
+                       (id, company_id, company_name, tc, name, event_date, event_time, place, body_part, limb_loss, hospital, rel_path, created_at, data_json)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (rid, target_cid, co_name, r.get("tc", ""), r.get("name", ""), r.get("event_date", ""), r.get("event_time", ""), r.get("place", ""), r.get("body_part", ""), r.get("limb_loss", "Yok"), r.get("hospital", ""), r.get("rel_path", ""), r.get("created_at") or now_iso(), r.get("data_json", "{}")),
+                )
+
+            for r in bundle.get("sevk_records") or []:
+                rid = r.get("id") or ""
+                if not rid:
+                    continue
+                conn.execute(
+                    """INSERT OR REPLACE INTO sevk_records
+                       (id, company_id, company_name, tc, name, sevk_date, branch, reason, urgency, hospital, rel_path, created_at, data_json)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (rid, target_cid, co_name, r.get("tc", ""), r.get("name", ""), r.get("sevk_date", ""), r.get("branch", ""), r.get("reason", ""), r.get("urgency", "Rutin"), r.get("hospital", ""), r.get("rel_path", ""), r.get("created_at") or now_iso(), r.get("data_json", "{}")),
+                )
+
+            polk_cnt = 0
+            for p in bundle.get("poliklinik_ledger") or []:
+                pid = p.get("id") or ""
+                if not pid:
+                    continue
+                conn.execute(
+                    """INSERT OR REPLACE INTO poliklinik_ledger
+                       (id, protocol_no, source_ref, company_id, company_name, entry_date, entry_time, tc, name, job,
+                        entry_type, vitals, complaint, diagnosis, meds, erecete_no, outcome, doctor_name, created_at)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (
+                        pid, p.get("protocol_no", p.get("protocolNo", "")),
+                        p.get("source_ref", p.get("sourceRef", "")), target_cid, co_name,
+                        p.get("entry_date", p.get("date", "")), p.get("entry_time", p.get("time", "")),
+                        p.get("tc", ""), p.get("name", ""), p.get("job", ""),
+                        p.get("entry_type", p.get("type", "Poliklinik")), p.get("vitals", ""),
+                        p.get("complaint", ""), p.get("diagnosis", ""), p.get("meds", ""),
+                        p.get("erecete_no", p.get("ereceteNo", "")), p.get("outcome", ""),
+                        p.get("doctor_name", p.get("doctorName", "")), p.get("created_at") or now_iso(),
+                    ),
+                )
+                polk_cnt += 1
+
+            conn.commit()
+        finally:
+            conn.close()
+
+    return {
+        "ok": True,
+        "companyId": target_cid,
+        "companyName": co_name,
+        "employeesAdded": emp_added,
+        "employeesMatched": emp_updated,
+        "medicalRecords": med_cnt,
+        "reports": rep_cnt,
+        "poliklinikRows": polk_cnt,
+        "pdfsExtracted": pdf_extracted,
+        "message": f"'{co_name}' devir paketi başarıyla içe aktarıldı ({emp_added} yeni çalışan, {rep_cnt} rapor, {polk_cnt} poliklinik, {pdf_extracted} PDF).",
+    }
+
+
+def import_company_handover_auto(raw_bytes):
+    """Hem .zip (Yerel Devir) hem .json (Bulut EK2_CORE Devir) paketlerini otomatik tanıyıp içe aktarır."""
+    if not raw_bytes:
+        raise ValueError("Boş devir dosyası.")
+    stripped = raw_bytes.lstrip()
+    if stripped.startswith(b"{"):
+        bundle = json.loads(raw_bytes.decode("utf-8"))
+        res = _import_company_bundle_dict(bundle)
+        res["manifestVerified"] = False
+        res["sourceFormat"] = "json"
+        return res
+    res = import_company_handover_zip(raw_bytes)
+    res["sourceFormat"] = "zip"
+    return res
+
+
+def build_full_system_export(fmt="json"):
+    """Tüm şirketleri, hekim bilgilerini ve kayıtları Bulut <-> Yerel göçü için tek evrensel pakette dışa aktarır."""
+    with DB_LOCK:
+        conn = get_conn()
+        try:
+            companies_rows = [dict(r) for r in conn.execute("SELECT * FROM companies ORDER BY name COLLATE NOCASE").fetchall()]
+            keys = ("doctorName", "diplomaInfo", "diplomaRegistryInfo", "workplaceCertInfo")
+            doctor = {k: kv_get(conn, "doc_" + k, "") for k in keys}
+            haz_raw = kv_get(conn, "company_hazards_json", "{}")
+            hazards = json.loads(haz_raw) if haz_raw else {}
+            company_bundles = []
+            for co in companies_rows:
+                cid = co["id"]
+                emps = [dict(r) for r in conn.execute("SELECT * FROM employees WHERE company_id = ?", (cid,)).fetchall()]
+                emp_tcs = {e["tc"] for e in emps}
+                reports = [dict(r) for r in conn.execute("SELECT * FROM reports WHERE company_id = ?", (cid,)).fetchall()]
+                rep_ids = {r["report_id"] for r in reports}
+                med_recs = []
+                for mr in conn.execute("SELECT report_id, tc, record_json, saved_at FROM medical_records").fetchall():
+                    if mr["report_id"] in rep_ids or mr["tc"] in emp_tcs:
+                        med_recs.append(dict(mr))
+                company_bundles.append({
+                    "format": "EK2_COMPANY_HANDOVER",
+                    "formatVersion": 1,
+                    "company": co,
+                    "hazardClass": hazards.get(cid, "tehlikeli"),
+                    "employees": emps,
+                    "medical_records": med_recs,
+                    "reports": reports,
+                    "ek3_records": [dict(r) for r in conn.execute("SELECT * FROM ek3_records WHERE company_id = ?", (cid,)).fetchall()],
+                    "ise_donus_records": [dict(r) for r in conn.execute("SELECT * FROM ise_donus_records WHERE company_id = ?", (cid,)).fetchall()],
+                    "forklift_records": [dict(r) for r in conn.execute("SELECT * FROM forklift_records WHERE company_id = ?", (cid,)).fetchall()],
+                    "kaza_records": [dict(r) for r in conn.execute("SELECT * FROM kaza_records WHERE company_id = ?", (cid,)).fetchall()],
+                    "sevk_records": [dict(r) for r in conn.execute("SELECT * FROM sevk_records WHERE company_id = ?", (cid,)).fetchall()],
+                    "poliklinik_ledger": [dict(r) for r in conn.execute("SELECT * FROM poliklinik_ledger WHERE company_id = ?", (cid,)).fetchall()],
+                })
+        finally:
+            conn.close()
+
+    system_bundle = {
+        "format": "EK2_FULL_SYSTEM_MIGRATION",
+        "formatVersion": 1,
+        "appVersion": _get_effective_version(),
+        "source": "Yerel",
+        "exportedAt": now_iso(),
+        "doctor": doctor,
+        "companiesCount": len(company_bundles),
+        "companyBundles": company_bundles,
+    }
+    json_bytes = json.dumps(system_bundle, ensure_ascii=False, indent=2).encode("utf-8")
+    if fmt == "zip":
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("system_migration.json", json_bytes)
+        return buf.getvalue(), f"EK2_SISTEM_GOCU_{today_iso()}.zip", "application/zip"
+    return json_bytes, f"EK2_SISTEM_GOCU_{today_iso()}.json", "application/json; charset=utf-8"
+
+
+def import_full_system_bundle(raw_bytes):
+    """Tek dosyadan tüm şirketleri (Bulut -> Yerel veya Yerel -> Yerel) kayıpsız içeri aktarır."""
+    if not raw_bytes:
+        raise ValueError("Boş göç dosyası.")
+    stripped = raw_bytes.lstrip()
+    if stripped.startswith(b"{"):
+        data = json.loads(raw_bytes.decode("utf-8"))
+    else:
+        with zipfile.ZipFile(io.BytesIO(raw_bytes), "r") as zf:
+            if "system_migration.json" in zf.namelist():
+                data = json.loads(zf.read("system_migration.json").decode("utf-8"))
+            elif "company_bundle.json" in zf.namelist():
+                return import_company_handover_zip(raw_bytes)
+            else:
+                raise ValueError("ZIP içinde system_migration.json bulunamadı.")
+
+    fmt = data.get("format")
+    if fmt == "EK2_COMPANY_HANDOVER":
+        return _import_company_bundle_dict(data)
+    if fmt != "EK2_FULL_SYSTEM_MIGRATION":
+        raise ValueError("Geçersiz sistem göç dosyası.")
+
+    doc = data.get("doctor") or {}
+    if doc.get("doctorName"):
+        with DB_LOCK:
+            conn = get_conn()
+            try:
+                for k in ("doctorName", "diplomaInfo", "diplomaRegistryInfo", "workplaceCertInfo"):
+                    if doc.get(k) and not kv_get(conn, "doc_" + k, ""):
+                        kv_set(conn, "doc_" + k, str(doc[k]).strip())
+                conn.commit()
+            finally:
+                conn.close()
+
+    total_co = 0
+    total_emp = 0
+    total_med = 0
+    total_polk = 0
+    for cb in data.get("companyBundles") or []:
+        r = _import_company_bundle_dict(cb)
+        total_co += 1
+        total_emp += r.get("employeesAdded", 0)
+        total_med += r.get("medicalRecords", 0)
+        total_polk += r.get("poliklinikRows", 0)
+
+    return {
+        "ok": True,
+        "companiesImported": total_co,
+        "employeesAdded": total_emp,
+        "medicalRecords": total_med,
+        "poliklinikRows": total_polk,
+        "message": f"Evrensel sistem göçü tamamlandı: {total_co} işyeri, {total_emp} yeni çalışan, {total_med} EK-2 ve {total_polk} poliklinik kaydı aktarıldı.",
+    }
+
+
 class EK2Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass  # Konsolu gereksiz erişim loglarıyla doldurma; hatalar ek2_error.log dosyasına yazılır
@@ -3684,6 +4491,11 @@ class EK2Handler(BaseHTTPRequestHandler):
         sid = cookies.get("ek2_sess", "")
         with AUTH_LOCK:
             return bool(sid) and sid in ACTIVE_SESSIONS
+
+    def _is_licensed(self):
+        if not LICENSE_CHECK_ENABLED:
+            return True
+        return bool(_get_license_status().get("licensed"))
 
     def _send_security_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -3724,6 +4536,10 @@ class EK2Handler(BaseHTTPRequestHandler):
 
         if path == "/demo/status":
             self._send_json(200, {"ok": True, "demoMode": DEMO_MODE})
+            return
+
+        if path == "/license/status":
+            self._send_json(200, {"ok": True, **_get_license_status()})
             return
 
         if path == "/auth/status":
@@ -3846,6 +4662,29 @@ class EK2Handler(BaseHTTPRequestHandler):
             except Exception as exc:
                 log_error("backup_zip", exc)
                 self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/export-system":
+            if not self._is_session_unlocked():
+                self._send_json(401, {"ok": False, "locked": True, "error": "Oturum kilitli. Önce PIN giriniz."})
+                return
+            if not self._is_licensed():
+                self._send_json(402, {"ok": False, "licenseRequired": True, "error": "Lisans doğrulaması gerekli."})
+                return
+            try:
+                qs = urllib.parse.parse_qs(parsed.query)
+                fmt = (qs.get("format") or ["json"])[0]
+                data_b, fname, ctype = build_full_system_export(fmt=fmt)
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Disposition", _content_disposition_header(fname))
+                self._send_security_headers()
+                self.send_header("Content-Length", str(len(data_b)))
+                self.end_headers()
+                self.wfile.write(data_b)
+            except Exception as exc:
+                log_error("export_system", exc)
+                self._send_json(400, {"ok": False, "error": str(exc)})
             return
 
         if path == "/export-company":
@@ -4006,21 +4845,58 @@ class EK2Handler(BaseHTTPRequestHandler):
             self._send_json(200, exit_demo_mode())
             return
 
+        if path == "/license/activate":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+                st_res = _activate_license_online(body.get("key", ""))
+                self._send_json(200, {"ok": True, **st_res})
+            except Exception as exc:
+                log_error("license_activate", exc)
+                self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/import-company":
             if not self._is_session_unlocked():
                 self._drain_body()
                 self._send_json(401, {"ok": False, "locked": True, "error": "Oturum kilitli. Önce PIN giriniz."})
+                return
+            if not self._is_licensed():
+                self._drain_body()
+                self._send_json(402, {"ok": False, "licenseRequired": True, "error": "Lisans doğrulaması gerekli."})
                 return
             try:
                 length = int(self.headers.get("Content-Length", "0"))
                 if length <= 0 or length > MAX_RESTORE_BYTES:
                     self._send_json(400, {"ok": False, "error": "Geçersiz paket boyutu."})
                     return
-                zip_bytes = self.rfile.read(length)
-                res = import_company_handover_zip(zip_bytes)
+                raw_bytes = self.rfile.read(length)
+                res = import_company_handover_auto(raw_bytes)
                 self._send_json(200, res)
             except Exception as exc:
                 log_error("import_company", exc)
+                self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/import-system":
+            if not self._is_session_unlocked():
+                self._drain_body()
+                self._send_json(401, {"ok": False, "locked": True, "error": "Oturum kilitli. Önce PIN giriniz."})
+                return
+            if not self._is_licensed():
+                self._drain_body()
+                self._send_json(402, {"ok": False, "licenseRequired": True, "error": "Lisans doğrulaması gerekli."})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > MAX_RESTORE_BYTES:
+                    self._send_json(400, {"ok": False, "error": "Geçersiz dosya boyutu."})
+                    return
+                raw_bytes = self.rfile.read(length)
+                res = import_full_system_bundle(raw_bytes)
+                self._send_json(200, res)
+            except Exception as exc:
+                log_error("import_system", exc)
                 self._send_json(400, {"ok": False, "error": str(exc)})
             return
 
@@ -4061,6 +4937,10 @@ class EK2Handler(BaseHTTPRequestHandler):
         if not self._is_session_unlocked():
             self._drain_body()
             self._send_json(401, {"ok": False, "locked": True, "error": "Oturum kilitli. Lütfen PIN giriniz."})
+            return
+        if not self._is_licensed():
+            self._drain_body()
+            self._send_json(402, {"ok": False, "licenseRequired": True, "error": "Lisans aktivasyonu gerekli."})
             return
 
         fn_name = ""
@@ -4112,6 +4992,7 @@ def _bind_server_smart(preferred_port=PORT):
 def main():
     _setup_logger()
     init_db()
+    run_daily_auto_backup()
     prepare_offline_libs()
     _ping_local_install_once()
 

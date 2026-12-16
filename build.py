@@ -17,11 +17,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 RELEASE_NOTES = (
-    "P2 Dağıtım, Devir ve Mimari Olgunluk: Şirket Devir Paketi (Tam Tıbbi ZIP Export/Import + "
-    "KVKK Tanısız İşveren Paketi), 1 Tıkla İzole Demo Modu, Windows Tek Tık .exe Altyapısı ve "
-    "Güvenli Kapatma (8765 port çözümü), Modüler src/ + build.py mimarisi ve tam EK2_CORE v1.2.0 Bulut uyumu."
+    "v1.2.1 Klinik Zekâ, Performans ve Tam Göç Sürümü: Gemini 3.5 Flash-Lite + otomatik model keşfi, "
+    "merkezi lisans & cihaz kilidi altyapısı (varsayılan kapalı), Inno Setup kurulum betiği, "
+    "0 ms Akıllı Alan Hafızası, SQLite indeks/özet hızlandırması, 22 sütunlu standart Excel + atlanan satır raporu, "
+    "saf CSS bilgi balonları, klavye kısayolları, otomatik günlük 7 günlük yedekleme, canlı vital kıyas ve Evrensel Bulut↔Yerel Sistem Göçü."
 )
 
 HEAD_LOCAL = """<!DOCTYPE html>
@@ -118,7 +119,7 @@ def build_target(target):
     )
 
     # Bump version tokens cleanly
-    doc = doc.replace("1.1.0", VERSION)
+    doc = doc.replace("1.1.0", VERSION).replace("1.2.0", VERSION)
     if is_local:
         doc = doc.replace("<!--LOCAL_ONLY_START-->", "").replace("<!--LOCAL_ONLY_END-->", "")
     else:
@@ -132,6 +133,9 @@ def verify_output(html, is_local):
     assert len(re.findall(r"<style\b", html)) == html.count("</style>"), "Unbalanced <style> tags"
     assert "ek2_pub_v104_8f3a9c2d1e" in html, "Telemetry client key missing"
     assert 'id="handoverModal"' in html, "Handover modal missing"
+    assert "gemini-3.5-flash-lite" in html, "Updated Gemini default model missing"
+    assert "gemini-2.5-flash-lite" not in html, "Deprecated Gemini 2.5 model found"
+    assert "initSmartFieldMemory" in html, "Smart field memory missing"
     if is_local:
         assert "fonts.googleapis.com" not in html, "Local build must not reference Google Fonts"
         assert "Drive" not in html, "Local build must not contain 'Drive' text"
@@ -173,6 +177,7 @@ def main():
         ver = {
             "version": VERSION,
             "notes": RELEASE_NOTES,
+            "aiModel": "gemini-3.5-flash-lite",
             "exeUrl": prev_exe_url,
             "sha256": {
                 "app.py": hashlib.sha256(app_path.read_bytes()).hexdigest(),

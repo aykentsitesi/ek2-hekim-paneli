@@ -1267,7 +1267,7 @@
     .upd-btn:hover { background: #f4d47c; }
 
   
-    /* ===== v1.2.0: YEREL PIN KİLİDİ & GÜVENLİK / GERİ YÜKLEME ===== */
+    /* ===== v1.2.1: YEREL PIN KİLİDİ & GÜVENLİK / GERİ YÜKLEME ===== */
     .pin-lock-overlay {
       position: fixed; inset: 0; z-index: 99999;
       background: radial-gradient(circle at top, #16243d 0%, #07101e 100%);
@@ -1288,7 +1288,7 @@
     }
 
   
-    /* ===== v1.2.0 P1: ÖZET PANO, PASİF PERSONEL, KLİNİK ŞERİT & ROZETLER ===== */
+    /* ===== v1.2.1 P1: ÖZET PANO, PASİF PERSONEL, KLİNİK ŞERİT & ROZETLER ===== */
     .dash-kpi-grid {
       display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px;
     }
@@ -1342,7 +1342,7 @@
     }
     .draft-pill.show { display: inline-flex; }
 
-/* ===== v1.2.0 P2: DEMO MODU ÇUBUĞU, ŞİRKET DEVİR MODALI & TEMİZ KAPATMA ===== */
+/* ===== v1.2.1 P2: DEMO MODU ÇUBUĞU, ŞİRKET DEVİR MODALI & TEMİZ KAPATMA ===== */
     .demo-banner {
       display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
       padding: 9px 22px; background: linear-gradient(90deg, #92400e 0%, #b45309 100%);
@@ -1365,12 +1365,73 @@
       position: fixed; inset: 0; z-index: 999999; background: #07101e; color: #f8fafc;
       display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px;
     }
+/* ===== v1.2.1: SAF CSS BİLGİ BALONLARI, AKILLI ALAN HAFIZASI, VİTAL KIYAS & LİSANS ===== */
+.info-tip {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; border-radius: 50%; margin-left: 4px;
+  background: #e2e8f0; color: #0f213d; font-size: 10.5px; font-weight: 800;
+  cursor: help; position: relative; vertical-align: middle; flex-shrink: 0;
+}
+.info-tip:hover, .info-tip:focus { background: #0f213d; color: #f4d47c; outline: none; }
+.info-tip::after {
+  content: attr(data-tip);
+  position: absolute; left: 50%; bottom: calc(100% + 7px); transform: translateX(-50%);
+  width: max-content; max-width: 270px; white-space: normal; line-height: 1.38;
+  background: #0b1628; color: #f8fafc; font-size: 11.5px; font-weight: 500;
+  padding: 7px 10px; border-radius: 8px; border: 1px solid #d4af37;
+  box-shadow: 0 8px 22px rgba(7, 16, 30, 0.35);
+  opacity: 0; pointer-events: none; transition: opacity .14s ease; z-index: 999;
+  text-align: left;
+}
+.info-tip:hover::after, .info-tip:focus::after { opacity: 1; }
+
+.prev-vital-strip {
+  display: none; margin-top: 8px; padding: 7px 11px; border-radius: 8px;
+  background: #f0f9ff; border: 1px solid #bae6fd; color: #0c4a6e;
+  font-size: 12px; font-weight: 600;
+}
+.prev-vital-strip.show { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.prev-vital-delta { padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.prev-vital-delta.up { background: #fef3c7; color: #92400e; }
+.prev-vital-delta.down { background: #dcfce7; color: #166534; }
+
+.hist-chip-bar {
+  display: none; flex-wrap: wrap; gap: 5px; margin-top: 4px;
+  padding: 5px 7px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 7px;
+}
+.hist-chip-bar.open { display: flex; }
+.hist-chip {
+  border: 1px solid #cbd5e1; background: #fff; color: #334155;
+  border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 600;
+  cursor: pointer; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.hist-chip:hover { background: #eef2ff; border-color: #0f213d; color: #0b1628; }
+
+.lic-warn-banner {
+  display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 8px 20px; background: #fffbeb; color: #92400e;
+  border-bottom: 1.5px solid #f59e0b; font-size: 12.5px; font-weight: 600;
+}
+.lic-warn-banner.show { display: flex; }
+
+.tpl-warn-bar {
+  display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 7px 20px; background: #fef2f2; color: #991b1b;
+  border-bottom: 1.5px solid #fca5a5; font-size: 12px; font-weight: 600;
+}
+.tpl-warn-bar.show { display: flex; }
+
+.kbd-hint {
+  display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 10px;
+  background: rgba(255,255,255,0.12); color: #f4d47c; margin-left: auto; font-family: monospace;
+}
+
   </style>
 </head>
 <body>
 <div id="toastHost" class="toast-host"></div>
 
-<!-- YEREL PIN KİLİT EKRANI (v1.2.0) -->
+<!-- YEREL PIN KİLİT EKRANI (v1.2.1) -->
 <div id="pinLockOverlay" class="pin-lock-overlay">
   <div class="pin-lock-card">
     <div style="font-size:34px;margin-bottom:6px">🔐</div>
@@ -1379,6 +1440,19 @@
     <input id="pinUnlockInput" type="password" placeholder="PIN kodunuz" autocomplete="off" style="text-align:center;font-size:17px;letter-spacing:0.18em;margin-bottom:10px">
     <button type="button" id="btnPinUnlock" class="success-btn" style="width:100%;padding:10px" onclick="submitPinUnlock()">🔓 Kilidi Aç</button>
     <div id="pinUnlockMsg" class="message" style="text-align:left"></div>
+  </div>
+</div>
+
+<!-- YEREL LİSANS & CİHAZ AKTİVASYON EKRANI (v1.2.1 — LICENSE_CHECK_ENABLED=True iken aktif) -->
+<div id="licenseLockOverlay" class="pin-lock-overlay" style="z-index:100000">
+  <div class="pin-lock-card" style="width:min(450px,95vw)">
+    <div style="font-size:34px;margin-bottom:6px">🔑</div>
+    <h2>EK-2 Hekim Paneli Lisans Aktivasyonu</h2>
+    <p id="licOverlayDesc">Bu bilgisayarı etkinleştirmek için size tanımlanan lisans anahtarını giriniz.</p>
+    <input id="licKeyInput" type="text" placeholder="EK2-XXXX-XXXX" autocomplete="off" style="text-align:center;font-size:16px;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:10px">
+    <button type="button" id="btnLicActivate" class="success-btn" style="width:100%;padding:10px" onclick="submitLicenseActivate()">✓ Lisansı Doğrula ve Etkinleştir</button>
+    <div id="licMachineIdHint" class="note" style="margin-top:8px;font-family:monospace"></div>
+    <div id="licActivateMsg" class="message" style="text-align:left"></div>
   </div>
 </div>
 
@@ -1449,6 +1523,16 @@
       </div>
     </div>
     
+    
+    <div id="licenseWarnBanner" class="lic-warn-banner">
+      <span id="licenseWarnText"></span>
+      <button type="button" class="secondary" style="padding:4px 10px;font-size:12px" onclick="openLicenseModalManually()">🔑 Lisansı Yenile</button>
+    </div>
+    
+    <div id="tplWarnBar" class="tpl-warn-bar">
+      <span id="tplWarnText"></span>
+      <button type="button" class="secondary" style="padding:3px 8px;font-size:11.5px" onclick="$('tplWarnBar').classList.remove('show')">✕</button>
+    </div>
     <div id="mobInstallBar" class="mob-install-bar">
       <span>📱 <b>Uygulama Gibi Kullanın:</b> Bu paneli telefonunuzun ana ekranına veya bilgisayarınıza tek tıkla ekleyebilirsiniz.</span>
       <div style="display:flex;gap:6px;align-items:center">
@@ -1458,7 +1542,7 @@
       </div>
     </div>
 
-        <!-- ==================== MOD 0: SABAH ÖZET PANOSU (v1.2.0 LAZY-LOAD) ==================== -->
+        <!-- ==================== MOD 0: SABAH ÖZET PANOSU (v1.2.1 LAZY-LOAD) ==================== -->
     <div id="viewDash" class="mode-view">
       <div class="ctx-bar">
         <button type="button" class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
@@ -1606,7 +1690,7 @@
               </div>
               <div class="f-row compact"><label>Sertifika Geçerlilik</label><input id="eFirstAidDate" type="date"></div>
               <div class="f-row compact"><label>Ev Adresi</label><input id="eAddress"></div>
-              <div class="f-row compact"><label title="Normal periyottan erken kontrol gerekiyorsa (gebe, kronik, kısıtlı vb.)">Özel Kontrol Tar.</label><input id="eCustomNextDate" type="date"></div>
+              <div class="f-row compact"><label>Özel Kontrol Tar.<span class="info-tip" tabindex="0" data-tip="Gebe, kronik hastalık veya kısıtlı çalışan için standart periyottan (1/3/5 yıl; 18 yaş altı 6 ay) daha erken kontrol tarihi tanımlarsanız Özet Pano bu tarihi esas alır.">?</span></label><input id="eCustomNextDate" type="date"></div>
               <div class="f-row compact"><label>Risk / Takip Notu</label><input id="eRiskNote" placeholder="Gebe, HT takip, kısıtlı vb."></div>
             </div>
             <div class="f-row compact top" style="margin-top:12px">
@@ -1622,7 +1706,7 @@
             <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">
               <button type="button" id="btnSaveEmp" onclick="saveEmployee()">Çalışanı Kaydet</button>
               <button type="button" id="btnTransferEmp" class="secondary" style="display:none" onclick="openTransferModal()">🔄 Şirket Değiştir / Transfer</button>
-              <button type="button" id="btnToggleEmpStatus" class="secondary" style="display:none" onclick="toggleEmployeePassiveStatus()">⏸️ Pasife Al (Ayrıldı)</button>
+              <button type="button" id="btnToggleEmpStatus" class="secondary" style="display:none" onclick="toggleEmployeePassiveStatus()">⏸️ Pasife Al (Ayrıldı)</button><span class="info-tip" tabindex="0" data-tip="İşten ayrılan çalışanı silmek yerine Pasife Alın: 15 yıllık yasal tıbbi arşivi korunur, günlük sıradan ve geciken muayene uyarılarından düşer.">?</span>
               <button type="button" id="btnDeleteEmp" class="danger-btn" style="display:none" onclick="confirmAction(this, deleteLoadedEmployee)">🗑️ Kaydı Sil</button>
               <details id="tcFixWrap" style="display:none;margin-left:auto">
                 <summary class="note" style="cursor:pointer">Yanlış T.C. düzelt</summary>
@@ -1784,6 +1868,7 @@
               <div><label>BKİ (Oto)</label><input id="examBmi" readonly></div>
             </div>
             <div id="bmiClass" style="display:none"></div>
+            <div id="prevVitalStrip" class="prev-vital-strip"></div>
 
             <div style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px">
               <b style="color:var(--primary)">Sistem Muayeneleri</b>
@@ -1990,7 +2075,7 @@
 
                 <div>
                   <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
-                    <b style="color:var(--primary)">Açıklama</b>
+                    <b style="color:var(--primary)">Açıklama <span class="info-tip" tabindex="0" data-tip="KVKK ve Tıbbi Gizlilik: EK-3 işverene teslim edilir. Buraya kesinlikle hastalık adı, tanı veya ilaç yazmayın; yalnızca çalışma koşulu, kısıtlama ve KKD gerekliliğini belirtin.">?</span></b>
                     <button type="button" class="secondary" style="padding:3px 9px;font-size:11.5px" onclick="e3AutoExplain(true)">Taslağı Yenile</button>
                     <button type="button" class="ai-btn" id="btnAiEk3" onclick="aiPolishText('e3Expl', 'ek3', 'btnAiEk3')">✨ AI ile Düzenle</button>
                     <button type="button" class="ai-btn safe" id="btnAiEk3Safe" onclick="aiGenerateSafeEk3FromEk2()">🛡️ EK-2'den Güvenli Taslak</button>
@@ -2903,7 +2988,7 @@
   <div class="dr-body" id="drBody"></div>
 </aside>
 
-<!-- ŞİRKET EKLE / DÜZENLE / SİL MODALI (v1.2.0) -->
+<!-- ŞİRKET EKLE / DÜZENLE / SİL MODALI (v1.2.1) -->
 <div class="modal" id="companyModal">
   <div class="dr-head">
     <b id="companyModalTitle">Yeni İşyeri / Şirket Ekle</b>
@@ -2963,9 +3048,13 @@
           </span>
         </label>
         <div id="aiKeyWrap" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #e6d199">
-          <div class="f-row">
+          <div class="f-row" style="margin-bottom:6px">
             <label>Gemini API Anahtarı</label>
             <input id="geminiApiKey" type="password" placeholder="Yalnızca tarayıcınızda yerel saklanır">
+          </div>
+          <div class="f-row">
+            <label>AI Modeli <span class="info-tip" tabindex="0" data-tip="Boş bırakırsanız sistem otomatik en güncel Gemini Flash-Lite modelini seçer ve eskiyen modelleri kendiliğinden değiştirir.">?</span></label>
+            <input id="geminiModelInput" type="text" placeholder="Otomatik (gemini-3.5-flash-lite — boş bırakmanız önerilir)">
           </div>
           <div class="note" style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
             <span>Anahtarınız yok mu?</span>
@@ -2980,6 +3069,7 @@
         <a href="/backup" class="both-btn" style="padding:8px 13px;border-radius:9px;text-decoration:none;font-size:13px;font-weight:600;margin-left:auto">💾 Yedek İndir (ZIP)</a>
         <button type="button" class="secondary" id="btnCheckUpd" onclick="checkLocalUpdate(true)">🔄 Güncelleme Kontrol</button>
         <button type="button" class="secondary" onclick="clearPdfAssetCache()">🗑 PDF Önbelleğini Temizle</button>
+        <button type="button" class="secondary" onclick="clearSmartFieldMemory()">🧹 Öneri Hafızasını Temizle</button>
       </div>
       <div id="doctorMessage" class="message"></div>
     </div>
@@ -3047,9 +3137,15 @@
 
     <!-- EXCEL -->
     <div id="stPaneExcel" style="display:none">
-      <p class="note">Excel dosyasındaki personel, EK-2 ekranında seçili olan şirkete aktarılır. Hem personel kaydı hem toplu EK-3 üretmek isterseniz <b>EK-3 Sonuç Belgesi → Toplu Tablo & Excel</b> ekranını da doğrudan kullanabilirsiniz.</p>
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
-        <button type="button" class="secondary" onclick="downloadE3ExcelTemplate()">📄 Örnek Excel Şablonu İndir</button>
+      <div class="pwa-platform-box" style="border-left-color:#15803d;background:#f0fdf4;margin-bottom:12px">
+        <b>📊 Birleşik 22 Sütunlu Personel & Excel Merkezi</b>
+        <span class="note">Tüm tekli ve toplu personel Excel işlemlerini artık sol menüdeki <b>👥 Personel & Excel Aktar</b> ekranından tek merkezde yapabilirsiniz.</span>
+        <div style="margin-top:8px">
+          <button type="button" class="success-btn" onclick="closeAllOverlays();setMode('emp')">👥 Personel & Excel Aktar Ekranını Aç →</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+        <button type="button" class="secondary" onclick="downloadE3ExcelTemplate()">📄 22 Sütunlu Standart Şablon İndir (.xlsx)</button>
         
         <span id="importTemplateLink" class="note"></span>
       </div>
@@ -3058,7 +3154,7 @@
       <div id="importPreview" style="margin-top:10px"></div>
     </div>
     
-    <!-- GÜVENLİK & YEDEK (YEREL v1.2.0) -->
+    <!-- GÜVENLİK & YEDEK (YEREL v1.2.1) -->
     <div id="stPaneSec" style="display:none">
       <div class="pwa-platform-box" style="border-left-color:#0f213d">
         <b>🔐 Yerel Giriş PIN Kilidi (PBKDF2-SHA256)</b>
@@ -3092,6 +3188,16 @@
           </label>
         </div>
         <div id="secRestoreMsg" class="message"></div>
+      </div>
+
+      <div class="pwa-platform-box" style="border-left-color:#0284c7;background:#f0f9ff">
+        <b>🗓️ Otomatik Günlük Yedekleme (00_OTO_YEDEK — Son 7 Gün)</b>
+        <span class="note" id="secAutoBackupStatus">Kontrol ediliyor...</span>
+      </div>
+
+      <div class="pwa-platform-box" style="border-left-color:#c9a23f;background:#fdfaf0">
+        <b>🔑 Lisans & Cihaz Durumu</b>
+        <span class="note" id="secLicenseStatus">Kontrol ediliyor...</span>
       </div>
 
       <div class="pwa-platform-box" style="border-left-color:#475569">
@@ -3203,7 +3309,10 @@
     <!-- CANLI ÖNİZLEME -->
     <div>
       <b style="font-size:12.5px;color:var(--primary)">Canlı Önizleme (İlk 3 Geçerli Satır)</b>
-      <div id="mapPreviewStats" class="note" style="margin-top:2px"></div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px">
+        <div id="mapPreviewStats" class="note"></div>
+        <button type="button" id="btnDlSkippedExcel" class="secondary" style="display:none;padding:3px 9px;font-size:11.5px" onclick="downloadSkippedExcelRows()">📥 Atlanan Satırları Excel İndir</button>
+      </div>
       <div id="mapPreviewTable" class="map-preview-wrap"></div>
     </div>
     <div id="mapErrorMsg" class="message"></div>
@@ -3353,7 +3462,7 @@
   </div>
   <div class="dr-body">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;background:#f8fafc;border:1px solid var(--border-soft);border-radius:8px;margin-bottom:12px;font-size:12px">
-      <span>Gönderim Ortamı: <b id="fbEnvBadge">Yerel · v1.2.0</b></span>
+      <span>Gönderim Ortamı: <b id="fbEnvBadge">Yerel · v1.2.1</b></span>
       <span class="note">KVKK Güvenli (Hasta verisi gönderilmez)</span>
     </div>
 
@@ -3389,7 +3498,7 @@
   </div>
 </div>
 
-<!-- ŞİRKET DEVİR PAKETİ (EXPORT / IMPORT) MODALI (v1.2.0 P2) -->
+<!-- ŞİRKET DEVİR PAKETİ (EXPORT / IMPORT) MODALI (v1.2.1 P2) -->
 <div class="modal" id="handoverModal" style="width:min(660px, 95vw)">
   <div class="dr-head">
     <b>📦 Şirket Devir Paketi (Export / Import)</b>
@@ -3416,12 +3525,24 @@
     </div>
 
     <div class="pwa-platform-box" style="border-left-color:#c9a23f;background:#fdfaf0;margin-top:12px">
-      <b>📥 Başka Hekimden Gelen Devir Paketini İçe Aktar (Import)</b>
-      <span class="note">Başka bir işyeri hekiminden aldığınız Tam Tıbbi Devir paketini (<span id="hoImportExtHint">.zip</span>) seçerek mevcut şirketlerinize zarar vermeden veritabanınıza aktarabilirsiniz.</span>
+      <b>📥 Başka Hekimden / Buluttan Gelen Şirket Devir Paketini İçe Aktar <span class="info-tip" tabindex="0" data-tip="Hem Yerel (.zip) hem Bulut (.json) Tam Tıbbi Devir paketleri otomatik tanınır ve mevcut şirketlerinize zarar vermeden eklenir.">?</span></b>
+      <span class="note">Başka bir hekimden veya Bulut/Yerel sürümünden aldığınız Tam Tıbbi Devir paketini (<span id="hoImportExtHint">.zip / .json</span>) seçin.</span>
       <div style="margin-top:8px">
         <label class="ctx-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:0">
-          📂 Devir Paketi Seç & İçe Aktar
+          📂 Şirket Devir Paketi Seç (.zip / .json)
           <input type="file" id="hoImportFile" accept=".zip,.json" style="display:none" onchange="onImportHandoverFile(this)">
+        </label>
+      </div>
+    </div>
+
+    <div class="pwa-platform-box" style="border-left-color:#0284c7;background:#f0f9ff;margin-top:10px">
+      <b>🌐 Evrensel Sistem Göçü (Bulut ↔ Yerel — Tüm Şirketler Tek Dosyada) <span class="info-tip" tabindex="0" data-tip="Tüm işyerlerini, çalışanları, muayeneleri, formları ve poliklinik defterini tek bir evrensel .json dosyasıyla Bulut ile Yerel arasında kayıpsız taşıyabilirsiniz.">?</span></b>
+      <span class="note">Buluttan Yerele veya Yerelden Buluta tüm sistemi tek seferde aktarmak için kullanın.</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button type="button" class="both-btn" style="padding:6px 12px;font-size:12px" onclick="exportFullSystemMigration()">⬇ Tüm Sistemi Dışa Aktar (.json)</button>
+        <label class="ctx-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 12px;font-size:12px">
+          📂 Tüm Sistemi İçe Aktar (.json / .zip)
+          <input type="file" id="sysMigImportFile" accept=".json,.zip" style="display:none" onchange="onImportFullSystemMigration(this)">
         </label>
       </div>
     </div>
@@ -3455,6 +3576,10 @@ function callGas(name) {
       if (r.status === 401 && data && data.locked) {
         showPinLockScreen(data.error || 'Oturum kilitli.');
         throw new Error(data.error || 'Oturum kilitli.');
+      }
+      if (r.status === 402 && data && data.licenseRequired) {
+        if (typeof showLicenseLockScreen === 'function') showLicenseLockScreen(data.error || 'Lisans aktivasyonu gerekli.');
+        throw new Error(data.error || 'Lisans aktivasyonu gerekli.');
       }
       if (!r.ok || !data || !data.ok) throw new Error((data && data.error) || 'Yerel sunucu hatası.');
       return data.result;
@@ -3701,6 +3826,10 @@ async function initApp() {
     companyHazards = Object.assign(getLocalHazards(), data.hazards || {});
     if (Array.isArray(data.directory)) employeeDirectory = data.directory;
 
+    if (data && data.aiModel) { window._remoteAiModel = String(data.aiModel).trim(); }
+    if (data && data.templateStatus && typeof renderTemplateStatusNotice === 'function') {
+      renderTemplateStatusNotice(data.templateStatus);
+    }
     saveBootCache({ companies, doctor: doc, hazards: companyHazards, directory: employeeDirectory });
 
     // 3. AĞIR VERİLER (Kaşe/İmza ve Öneriler): Açılışı bekletmeden sessizce arka planda yükle
@@ -3915,9 +4044,19 @@ $('tc').addEventListener('input', () => {
   if (!/^\d{11}$/.test(tc)) { quickFillLastTc = ''; return; }
   if (tc === quickFillLastTc) return;
   quickFillLastTc = tc;
+  window._prevExamVitalRef = null;
+  if (typeof renderPrevVitalStrip === 'function') renderPrevVitalStrip();
   callGas('findLatestRecordByTc', tc).then(r => {
     if (val('tc') !== tc || !r || !r.found) return;
     quickFillData = r;
+    const exPrev = (r.record && r.record.examination) || {};
+    window._prevExamVitalRef = {
+      examDate: r.examDate || exPrev.examDate || '',
+      bpSys: exPrev.bpSys || '', bpDia: exPrev.bpDia || '',
+      pulse: exPrev.pulse || '', weight: exPrev.weight || '',
+      height: exPrev.height || '', bmi: exPrev.bmi || ''
+    };
+    if (typeof renderPrevVitalStrip === 'function') renderPrevVitalStrip();
     $('btnQuickFill').classList.add('show');
     $('btnQuickFill').title = 'Son muayene: ' + (r.examDate || '—');
   }).catch(() => {});
@@ -4268,6 +4407,7 @@ document.addEventListener('input', e => {
     if (nx && nx.classList.contains('field-error')) nx.remove();
   }
   if (e.target.id === 'examHeight' || e.target.id === 'examWeight') updateBmi();
+  if (['examBpSys','examBpDia','examPulse','examHeight','examWeight'].includes(e.target.id) && typeof renderPrevVitalStrip === 'function') renderPrevVitalStrip();
   if (e.target.id === 'eOccupation') syncConclusionJob();
   if (e.target.id === 'conclusionOther' || e.target.id === 'conclusionText') updateConclusionUI();
   queueStatus();
@@ -5060,6 +5200,11 @@ const MAP_FIELDS = [
   { key:'childrenCount', group:'emp', label:'Çocuk Sayısı', aliases:['cocuksayisi','cocuk'] },
   { key:'firstAid', group:'emp', label:'İlkyardımcı Sert.', aliases:['ilkyardimcisertifikasi','ilkyardimcisertifika','ilkyardimci','ilkyardim'] },
   { key:'firstAidDate', group:'emp', label:'İlkyardım Geçerlilik', aliases:['ilkyardimcigecerliliktarihi','ilkyardimcigecerlilik','sertifikagecerlilik','sertifikagecerliliktarihi'] },
+  { key:'status', group:'emp', label:'Durum (Aktif/Pasif)', aliases:['durum','calismadurumu','statu','aktifpasif'] },
+  { key:'leftDate', group:'emp', label:'Ayrılış Tarihi', aliases:['ayrilistarihi','cikistarihi','istencikis','istencikistarihi'] },
+  { key:'leftNote', group:'emp', label:'Ayrılış Notu', aliases:['ayrilisnotu','cikisnedeni','ayrilisnedeni'] },
+  { key:'customNextDate', group:'emp', label:'Özel Kontrol Tarihi', aliases:['ozelkontroltarihi','ozelkontrol','erkenkontrol','kontroltarihi'] },
+  { key:'riskNote', group:'emp', label:'Risk / Takip Notu', aliases:['risktakipnotu','risknotu','takipnotu','ozelnot'] },
 
   // EK-3 Alanları
   { key:'bloodGroup', group:'ek3', label:'Kan Grubu', aliases:['kangrubu','kan','kangrup'] },
@@ -5302,6 +5447,7 @@ function buildRowsFromMapping() {
 
   const rows = [];
   const skipped = [];
+  const skippedDetails = [];
   const seenTc = new Set();
 
   for (let r = start; r < grid.length; r++) {
@@ -5309,18 +5455,22 @@ function buildRowsFromMapping() {
     if (!row || row.every(c => String(c == null ? '' : c).trim() === '')) continue;
 
     const g = key => (m[key] === undefined ? '' : row[m[key]]);
-    const tc = String(g('tc') || '').replace(/\D/g, '');
+    const rawTc = String(g('tc') || '').trim();
+    const tc = rawTc.replace(/\D/g, '');
     let fullName = String(g('name') || '').trim();
     if (!fullName) {
       fullName = [String(g('firstName') || '').trim(), String(g('lastName') || '').trim()].filter(Boolean).join(' ');
     }
 
     if (!/^\d{11}$/.test(tc) || !fullName) {
+      const reason = !/^\d{11}$/.test(tc) ? 'Geçersiz T.C. (11 rakam değil)' : 'Ad Soyad eksik';
       skipped.push(r + 1);
+      skippedDetails.push({ rowNum: r + 1, tc: rawTc, name: fullName, reason });
       continue;
     }
     if (seenTc.has(tc)) {
       skipped.push(r + 1);
+      skippedDetails.push({ rowNum: r + 1, tc, name: fullName, reason: 'Dosyada mükerrer T.C.' });
       continue;
     }
     seenTc.add(tc);
@@ -5359,6 +5509,11 @@ function buildRowsFromMapping() {
       department: String(g('department') || '').trim(),
       firstAid,
       firstAidValidUntil: toIsoDate(g('firstAidDate')),
+      status: (/pasif|passive/i.test(String(g('status') || ''))) ? 'passive' : 'active',
+      leftDate: toIsoDate(g('leftDate')),
+      leftNote: String(g('leftNote') || '').trim(),
+      customNextDate: toIsoDate(g('customNextDate')),
+      riskNote: String(g('riskNote') || '').trim(),
       bloodGroup: normBlood(g('bloodGroup')),
       tetanus,
       tetYear,
@@ -5381,7 +5536,8 @@ function buildRowsFromMapping() {
     });
   }
 
-  return { rows, skipped };
+  EXCEL_MAP_STATE.lastSkippedDetails = skippedDetails;
+  return { rows, skipped, skippedDetails };
 }
 
 function renderMapSamplePreview() {
@@ -5396,10 +5552,11 @@ function renderMapSamplePreview() {
     return;
   }
 
-  const { rows, skipped } = buildRowsFromMapping();
+  const { rows, skipped, skippedDetails } = buildRowsFromMapping();
   $('mapConfirmBtn').disabled = rows.length === 0;
   $('mapPreviewStats').innerHTML = '<b>' + rows.length + '</b> geçerli personel bulundu' +
-    (skipped.length ? ' · <span style="color:var(--warn)">' + skipped.length + ' satır eksik/hatalı T.C. veya tekrar nedeniyle atlanacak (Satır: ' + skipped.slice(0, 8).join(', ') + (skipped.length > 8 ? '...' : '') + ')</span>' : '') + '.';
+    (skipped.length ? ' · <span style="color:var(--warn)">' + skipped.length + ' satır atlanacak (Satır: ' + skipped.slice(0, 8).join(', ') + (skipped.length > 8 ? '...' : '') + ')</span>' : '') + '.';
+  if ($('btnDlSkippedExcel')) $('btnDlSkippedExcel').style.display = (skippedDetails && skippedDetails.length) ? 'inline-block' : 'none';
 
   const isEk3 = EXCEL_MAP_STATE.targetMode === 'ek3';
   const cols = isEk3
@@ -5533,6 +5690,7 @@ function downloadE3ExcelTemplate() {
     'TC Kimlik No', 'Ad Soyad', 'Doğum Tarihi', 'Cinsiyet', 'Telefon', 'Adres',
     'Eğitim Durumu', 'Meslek', 'Bölüm', 'İşe Başlama Tarihi', 'Doğum Yeri',
     'Medeni Durum', 'Çocuk Sayısı', 'İlkyardımcı Sertifikası', 'İlkyardımcı Geçerlilik Tarihi',
+    'Durum', 'Ayrılış Tarihi', 'Ayrılış Notu', 'Özel Kontrol Tarihi', 'Risk / Takip Notu',
     'Kan Grubu', 'Tetanoz', 'Tetanoz Yılı', 'Muayene Tarihi', 'Muayene Sebebi',
     'Görevde', 'Gece', 'Yüksekte', 'Kapalı Alan', 'Gürültü', 'Gözlük', 'Kulak Koruyucu', 'Açıklama'
   ];
@@ -5540,13 +5698,26 @@ function downloadE3ExcelTemplate() {
     '10000000146', 'Örnek Personel', '15.05.1990', 'Erkek', '05320000000', 'Örnek Mah. No:1',
     'Lisans', 'Mühendis', 'Üretim', '01.03.2022', 'İstanbul',
     'Evli', '1', 'Var', '10.06.2028',
+    'Aktif', '', '', '', '',
     'A Rh+', 'Var', '2024', formatDateTr(todayIsoLocal()), 'Periyodik',
     'Çalışabilir', 'Çalışabilir', 'Çalışabilir', 'Çalışabilir', 'Çalışabilir', 'Yok', 'Yok', ''
   ];
   const ws = XLSX.utils.aoa_to_sheet([headers, sample]);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'PERSONEL_EK3');
-  XLSX.writeFile(wb, 'PERSONEL_VE_EK3_SABLONU.xlsx');
+  XLSX.utils.book_append_sheet(wb, ws, 'PERSONEL_22_SUTUN');
+  XLSX.writeFile(wb, 'EK2_STANDART_PERSONEL_SABLONU_v1.2.1.xlsx');
+}
+
+function downloadSkippedExcelRows() {
+  const list = EXCEL_MAP_STATE.lastSkippedDetails || [];
+  if (!list.length || !window.XLSX) return;
+  const aoa = [['Excel Satır No', 'T.C. Kimlik No', 'Ad Soyad', 'Atlanma Nedeni']].concat(
+    list.map(x => [x.rowNum, x.tc, x.name, x.reason])
+  );
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'ATLANAN_SATIRLAR');
+  XLSX.writeFile(wb, 'EK2_ATLANAN_SATIRLAR_' + todayIsoLocal() + '.xlsx');
 }
 
 /* AYARLAR MODALI EXCEL AKTARIM */
@@ -6444,9 +6615,18 @@ function initAddressAndBirthPlaceHelpers() {
   }
 })();
 
-/* ===== AI İLE DÜZENLE (GEMINI API) ===== */
+/* ===== AI İLE DÜZENLE (GEMINI API — v1.2.1 OTO-MODEL KEŞFİ & YUMUŞAK HATA YÖNETİMİ) ===== */
 const GEMINI_KEY_STORAGE = 'ek2_gemini_api_key';
-const GEMINI_MODEL = 'gemini-2.5-flash-lite';
+const GEMINI_MODEL_USER_STORAGE = 'ek2_gemini_model_user';
+const GEMINI_MODEL_AUTO_STORAGE = 'ek2_gemini_model_auto';
+const GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const GEMINI_FALLBACK_CANDIDATES = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.5-flash',
+  'gemini-3.0-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.0-flash'
+];
 
 let _aiKeyModalResolver = null;
 function requestGeminiApiKeyModal() {
@@ -6495,45 +6675,155 @@ function getGeminiApiKey() {
   try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch (e) { return ''; }
 }
 
-(function syncGeminiKeyInput() {
+function getPreferredGeminiModel() {
+  const inp = $('geminiModelInput');
+  const userInp = inp ? inp.value.trim() : '';
+  if (userInp) {
+    try { localStorage.setItem(GEMINI_MODEL_USER_STORAGE, userInp); } catch (e) {}
+    return userInp;
+  }
+  try {
+    const u = localStorage.getItem(GEMINI_MODEL_USER_STORAGE);
+    if (u && u.trim()) return u.trim();
+  } catch (e) {}
+  if (window._remoteAiModel && String(window._remoteAiModel).trim()) {
+    return String(window._remoteAiModel).trim();
+  }
+  try {
+    const auto = localStorage.getItem(GEMINI_MODEL_AUTO_STORAGE);
+    if (auto && auto.trim()) return auto.trim();
+  } catch (e) {}
+  return GEMINI_DEFAULT_MODEL;
+}
+
+(function syncGeminiKeyAndModelInput() {
   const inp = $('geminiApiKey');
-  if (!inp) return;
-  try { inp.value = localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch (e) {}
-  inp.addEventListener('change', () => {
-    try { localStorage.setItem(GEMINI_KEY_STORAGE, inp.value.trim()); } catch (e) {}
-  });
+  if (inp) {
+    try { inp.value = localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch (e) {}
+    inp.addEventListener('change', () => {
+      try { localStorage.setItem(GEMINI_KEY_STORAGE, inp.value.trim()); } catch (e) {}
+    });
+  }
+  const minp = $('geminiModelInput');
+  if (minp) {
+    try { minp.value = localStorage.getItem(GEMINI_MODEL_USER_STORAGE) || ''; } catch (e) {}
+    minp.addEventListener('change', () => {
+      try { localStorage.setItem(GEMINI_MODEL_USER_STORAGE, minp.value.trim()); } catch (e) {}
+    });
+  }
 })();
 
-/* ===== v1.2.0: MERKEZİ KVKK-MASKELEMELİ GEMINI İSTEMCİSİ ===== */
+function formatFriendlyGeminiError_(status, rawMsg) {
+  const m = String(rawMsg || '');
+  if (!navigator.onLine) return 'İnternet bağlantısı yok — metni elle düzenlemeye devam edebilirsiniz.';
+  if (status === 401 || status === 403 || /API_KEY_INVALID|permission|invalid.*key/i.test(m)) {
+    return 'Gemini API anahtarınız geçersiz veya yetkisiz. Ayarlar > Hekim Bilgileri ekranından kontrol edebilir, o sırada metni elle düzenleyebilirsiniz.';
+  }
+  if (status === 429 || /quota|rate limit|RESOURCE_EXHAUSTED/i.test(m)) {
+    return 'Ücretsiz API kullanım kotanız geçici olarak doldu. Kısa süre sonra tekrar deneyebilir veya metni elle düzenleyebilirsiniz.';
+  }
+  if (/no longer available|not found|deprecated|not supported/i.test(m)) {
+    return 'Kullanılan yapay zekâ modeli güncelleniyor; otomatik yedek model bulunamadı. Ayarlar > AI Modeli kutusuna güncel bir Gemini model adı yazabilirsiniz.';
+  }
+  return 'Yapay zekâ şu an yanıt veremedi (' + (status || 'ağ') + '). Metni elle düzenleyebilirsiniz.';
+}
+
+async function discoverLatestGeminiModel_(apiKey, failedModel) {
+  try {
+    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey));
+    if (!resp.ok) return '';
+    const data = await resp.json();
+    const models = (data && data.models) || [];
+    const usable = models
+      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map(m => String(m.name || '').replace(/^models\//, ''))
+      .filter(name => /^gemini-/i.test(name) && !/embedding|imagen|veo|tts|audio|live/i.test(name) && name !== failedModel);
+    if (!usable.length) return '';
+
+    // En güncel flash-lite -> flash -> diğer gemini sıralaması
+    const score = name => {
+      let s = 0;
+      const verM = name.match(/gemini-(\d+)(?:\.(\d+))?/i);
+      if (verM) s += parseInt(verM[1], 10) * 100 + parseInt(verM[2] || '0', 10) * 10;
+      if (/flash-lite/i.test(name)) s += 50;
+      else if (/flash/i.test(name)) s += 30;
+      if (/preview|exp/i.test(name)) s -= 5;
+      return s;
+    };
+    usable.sort((a, b) => score(b) - score(a));
+    return usable[0] || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+/* ===== v1.2.1: MERKEZİ KVKK-MASKELEMELİ & OTO-YEDEKLİ GEMINI İSTEMCİSİ ===== */
 async function callGeminiSafe(opts) {
   if (!isAiEnabled()) {
     throw new Error('Yapay Zekâ Asistanı kapalı. Ayarlar > Hekim Bilgileri bölümünden etkinleştirebilirsiniz.');
   }
   const apiKey = (opts && opts.apiKey) || getGeminiApiKey();
   if (!apiKey) {
-    throw new Error('Gemini API anahtarı bulunamadı.');
+    throw new Error('Gemini API anahtarı bulunamadı. Ayarlar ekranından anahtarınızı ekleyebilirsiniz.');
   }
   const systemPrompt = String((opts && opts.systemPrompt) || '').trim();
   const safeUserText = maskSensitiveForAi(String((opts && opts.userText) || ''));
   const genCfg = { temperature: (opts && typeof opts.temperature === 'number') ? opts.temperature : 0.2 };
   if (opts && opts.responseJson) genCfg.responseMimeType = 'application/json';
 
-  const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ parts: [{ text: safeUserText }] }],
-      generationConfig: genCfg
-    })
+  const bodyStr = JSON.stringify({
+    system_instruction: { parts: [{ text: systemPrompt }] },
+    contents: [{ parts: [{ text: safeUserText }] }],
+    generationConfig: genCfg
   });
-  const data = await resp.json();
-  if (!resp.ok) {
-    throw new Error((data && data.error && data.error.message) || ('API hatası (' + resp.status + ')'));
+
+  const invokeModel = async modelName => {
+    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelName) + ':generateContent?key=' + encodeURIComponent(apiKey), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: bodyStr
+    });
+    const data = await resp.json().catch(() => ({}));
+    return { ok: resp.ok, status: resp.status, data };
+  };
+
+  let curModel = getPreferredGeminiModel();
+  let res;
+  try {
+    res = await invokeModel(curModel);
+  } catch (netErr) {
+    throw new Error(formatFriendlyGeminiError_(0, netErr && netErr.message));
   }
-  let text = (((((data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
+
+  // Model emekli / bulunamadıysa otomatik /v1beta/models keşfi + yedek zinciri ile kod güncellemesiz devam et
+  const errMsg0 = (res.data && res.data.error && res.data.error.message) || '';
+  const isModelRetired = !res.ok && (res.status === 404 || (res.status === 400 && /no longer available|not found|deprecated|not supported/i.test(errMsg0)));
+  if (isModelRetired) {
+    const discovered = await discoverLatestGeminiModel_(apiKey, curModel);
+    const tryList = [...new Set([discovered].concat(GEMINI_FALLBACK_CANDIDATES).filter(m => m && m !== curModel))];
+    for (let i = 0; i < tryList.length; i++) {
+      const cand = tryList[i];
+      try {
+        const retry = await invokeModel(cand);
+        if (retry.ok) {
+          res = retry;
+          curModel = cand;
+          try { localStorage.setItem(GEMINI_MODEL_AUTO_STORAGE, cand); } catch (e) {}
+          showToast('AI modeli otomatik olarak ' + cand + ' sürümüne güncellendi.', 'info');
+          break;
+        }
+      } catch (e) {}
+    }
+  }
+
+  if (!res.ok) {
+    const rawMsg = (res.data && res.data.error && res.data.error.message) || '';
+    throw new Error(formatFriendlyGeminiError_(res.status, rawMsg));
+  }
+
+  let text = (((((res.data.candidates || [])[0] || {}).content || {}).parts || [])[0] || {}).text || '';
   text = text.trim();
-  if (!text) throw new Error('Yapay zekadan boş yanıt döndü.');
+  if (!text) throw new Error('Yapay zekâ boş yanıt döndürdü; metni elle düzenleyebilirsiniz.');
   if (opts && opts.responseJson) {
     text = text.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/, '').trim();
     return JSON.parse(text);
@@ -6948,7 +7238,7 @@ const BOOT_CACHE_KEY = 'ek2_boot_cache_v9';
 
 function saveBootCache(obj) {
   try {
-    // KVKK (v1.2.0): Çalışan kimlik rehberi (directory) localStorage'a yazılmaz; yalnızca aktif oturum belleğinde (RAM) tutulur.
+    // KVKK (v1.2.1): Çalışan kimlik rehberi (directory) localStorage'a yazılmaz; yalnızca aktif oturum belleğinde (RAM) tutulur.
     const slim = {
       companies: obj.companies || [],
       doctor: obj.doctor || {},
@@ -10930,7 +11220,7 @@ window.addEventListener('DOMContentLoaded', initMobileInstallBanner);
 
 
 /* ===== v1.0.3: MERKEZİ KURULUM / GÜNCELLEME SAYACI & GERİ BİLDİRİM MODÜLÜ ===== */
-const PANEL_APP_VERSION = '1.2.0';
+const PANEL_APP_VERSION = '1.2.1';
 const TELEMETRY_CLIENT_KEY = 'ek2_pub_v104_8f3a9c2d1e';
 // Merkezi Takip & Geri Bildirim Web Uygulaması URL'si (Telemetry_Merkezi_Code.gs dağıtım linki):
 const TELEMETRY_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyjZUGNrKSaXo_yQ-Rea15XoPNB93Vj0lqtZ14FhD3hqHhjE_hqsmzmeT1AGPFbMUtQAw/exec';
@@ -11075,7 +11365,7 @@ async function checkLocalUpdate(manual) {
     } else if (manual) {
       if (r && !r.configured) showToast('Güncelleme deposu (UPDATE_REPO) henüz ayarlanmamış.', 'warn');
       else if (r && r.offline) showToast('İnternet bağlantısı yok — çevrimdışı modda çalışılıyor.', 'info');
-      else showToast('✓ Paneliniz güncel (v' + ((r && r.currentVersion) || '1.2.0') + ').', 'success');
+      else showToast('✓ Paneliniz güncel (v' + ((r && r.currentVersion) || '1.2.1') + ').', 'success');
     }
   } catch (err) {
     if (manual) showToast('Güncelleme kontrol edilemedi: ' + err.message, 'error');
@@ -11132,7 +11422,7 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 
-/* ===== v1.2.0: YEREL CSRF, PIN KİLİDİ, YEDEKTEN GERİ YÜKLEME & HATA GÜNLÜĞÜ ===== */
+/* ===== v1.2.1: YEREL CSRF, PIN KİLİDİ, YEDEKTEN GERİ YÜKLEME & HATA GÜNLÜĞÜ ===== */
 function getLocalCsrfToken() {
   const m = document.querySelector('meta[name="ek2-csrf"]');
   return m ? (m.getAttribute('content') || '') : '';
@@ -11286,7 +11576,91 @@ window.addEventListener('DOMContentLoaded', () => {
 
 
 
-/* ===== v1.2.0 P1: ŞİRKET/ÇALIŞAN YÖNETİMİ, 18 YAŞ ALTI & ÖZEL KONTROL, POLİKLİNİK KLİNİK ŞERİT, ÖZET PANO & F5 OTOMATİK TASLAK ===== */
+
+/* ===== v1.2.1: YEREL LİSANS & CİHAZ KİLİDİ + OTOMATİK GÜNLÜK YEDEK DURUMU ===== */
+function showLicenseLockScreen(msg, machineId) {
+  const ov = $('licenseLockOverlay');
+  if (!ov) return;
+  ov.classList.add('open');
+  if (machineId && $('licMachineIdHint')) $('licMachineIdHint').textContent = 'Cihaz Kimliği: ' + machineId;
+  if (msg) message('licActivateMsg', msg, 'error');
+  else message('licActivateMsg', '', '');
+  setTimeout(() => { if ($('licKeyInput')) $('licKeyInput').focus(); }, 60);
+}
+
+function openLicenseModalManually() {
+  showLicenseLockScreen('', window._localMachineId || '');
+}
+
+async function checkLocalLicenseStatus() {
+  if (!isLocalRuntime()) return;
+  try {
+    const r = await fetch('/license/status', { cache: 'no-store' });
+    const d = await r.json();
+    window._localMachineId = d.machineId || '';
+    if ($('secLicenseStatus')) {
+      if (!d.enabled) {
+        $('secLicenseStatus').innerHTML = 'Lisans kilidi şu an <b>kapalı (serbest mod)</b> · Cihaz Kimliği: <code>' + escHtml(d.machineId || '—') + '</code>';
+      } else if (d.licensed) {
+        $('secLicenseStatus').innerHTML = '<b style="color:#15803d">✓ Aktif</b> · ' + escHtml(d.holder || d.keyMasked || '') +
+          (d.expiresAt ? (' · Bitiş: ' + escHtml(d.expiresAt)) : '') +
+          ' · Çevrimdışı hak: <b>' + (d.offlineDaysRemaining || 0) + ' gün</b> · Cihaz: <code>' + escHtml(d.machineId || '') + '</code>';
+      } else {
+        $('secLicenseStatus').innerHTML = '<b style="color:#b91c1c">✗ Etkinleştirilmedi</b> · Cihaz: <code>' + escHtml(d.machineId || '') + '</code>';
+      }
+    }
+    if (d.enabled && !d.licensed) {
+      showLicenseLockScreen(d.message || 'Lisans doğrulaması gerekli.', d.machineId);
+    } else {
+      if ($('licenseLockOverlay')) $('licenseLockOverlay').classList.remove('open');
+      if (d.enabled && d.warnExpiring && $('licenseWarnBanner')) {
+        $('licenseWarnText').textContent = '⚠️ Çevrimdışı lisans sürenizin dolmasına ' + d.offlineDaysRemaining + ' gün kaldı. İnternete bağlıyken doğrulama yapmanız önerilir.';
+        $('licenseWarnBanner').classList.add('show');
+      }
+    }
+  } catch (e) {}
+}
+
+async function submitLicenseActivate() {
+  const key = val('licKeyInput').toUpperCase();
+  if (!key) return message('licActivateMsg', 'Lütfen lisans anahtarınızı giriniz.', 'error');
+  const btn = $('btnLicActivate');
+  if (btn) { btn.disabled = true; btn.textContent = 'Doğrulanıyor...'; }
+  try {
+    const r = await fetch('/license/activate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-EK2-Token': getLocalCsrfToken() },
+      body: JSON.stringify({ key })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error((d && d.error) || 'Lisans doğrulanamadı.');
+    message('licActivateMsg', '✓ Lisans etkinleştirildi! Panel açılıyor...', 'success');
+    setTimeout(() => window.location.reload(), 700);
+  } catch (err) {
+    message('licActivateMsg', err.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✓ Lisansı Doğrula ve Etkinleştir'; }
+  }
+}
+
+async function loadLocalAutoBackupStatus() {
+  if (!isLocalRuntime() || !$('secAutoBackupStatus')) return;
+  try {
+    const r = await callGas('getAutoBackupStatus');
+    if (r && r.count > 0) {
+      $('secAutoBackupStatus').innerHTML = '<b style="color:#15803d">✓ Aktif</b> — Son otomatik yedek: <b>' + escHtml(r.latest) + '</b> (toplam ' + r.count + '/7 günlük yedek saklanıyor).';
+    } else {
+      $('secAutoBackupStatus').textContent = 'Günlük otomatik yedekleme etkin; ilk kayıttan sonra 00_OTO_YEDEK/ klasöründe saklanır.';
+    }
+  } catch (e) {}
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  checkLocalLicenseStatus();
+  setTimeout(loadLocalAutoBackupStatus, 1800);
+});
+
+/* ===== v1.2.1 P1: ŞİRKET/ÇALIŞAN YÖNETİMİ, 18 YAŞ ALTI & ÖZEL KONTROL, POLİKLİNİK KLİNİK ŞERİT, ÖZET PANO & F5 OTOMATİK TASLAK ===== */
 let loadedEmployeeStatus = 'active';
 let loadedEmployeeLeftDate = '';
 let loadedEmployeeLeftNote = '';
@@ -11464,7 +11838,7 @@ async function loadPolkClinicalSummary(tc, companyId) {
     try {
       s = await callGas('getEmployeeClinicalSummary', tc, companyId || '');
     } catch (eFallback) {
-      // Bulut sürümünde Code.gs henüz v1.2.0 değilse mevcut findLatestRecordByTc ile klinik özeti doldur
+      // Bulut sürümünde Code.gs henüz v1.2.1 değilse mevcut findLatestRecordByTc ile klinik özeti doldur
       const lr = await callGas('findLatestRecordByTc', tc).catch(() => null);
       if (lr && lr.found && lr.record) {
         const h = lr.record.personalAndWorkHistory || {}, emp = lr.record.employee || {};
@@ -11605,12 +11979,13 @@ function renderDashboardTables(data) {
     if (!list.length) {
       host.innerHTML = '<div style="padding:18px;text-align:center" class="note">✓ Bu filtrede bekleyen muayene uyarısı bulunmuyor.</div>';
     } else {
-      host.innerHTML = '<table class="e3-table"><thead><tr><th>İşyeri</th><th>Ad Soyad</th><th>Görevi</th><th>Son Muayene</th><th>Hedef Tarih</th><th>Durum / Kural</th><th>Risk Notu</th></tr></thead><tbody>' +
+      host.innerHTML = '<table class="e3-table"><thead><tr><th>İşyeri</th><th>Ad Soyad</th><th>Görevi</th><th>Son Muayene</th><th>Hedef Tarih</th><th>Durum / Kural</th><th>Risk Notu</th><th>Hızlı İşlem</th></tr></thead><tbody>' +
         list.map(r => {
           const stTxt = r.cls === 'over' ? ('Süresi Geçti (' + Math.abs(r.diffDays) + ' gün)')
             : (r.cls === 'soon' ? (r.diffDays + ' gün kaldı')
             : (r.cls === 'none' ? 'Muayene Yok' : 'Güncel'));
-          return '<tr style="cursor:pointer" onclick="dashJumpToEmployee(\'' + escHtml(r.companyId) + '\',\'' + escHtml(r.tc) + '\')">' +
+          const cidEsc = escHtml(r.companyId), tcEsc = escHtml(r.tc);
+          return '<tr style="cursor:pointer" onclick="dashJumpToEmployee(\'' + cidEsc + '\',\'' + tcEsc + '\')">' +
             '<td>' + escHtml(r.companyName) + '</td>' +
             '<td><b>' + escHtml(r.name) + '</b></td>' +
             '<td>' + escHtml(r.occupation || '—') + '</td>' +
@@ -11619,7 +11994,12 @@ function renderDashboardTables(data) {
             '<td><span class="q-badge ' + escHtml(r.cls) + '">' + escHtml(stTxt) + '</span> ' +
             (r.isUnder18 ? '<span class="q-badge u18">18 Yaş Altı</span> ' : '') +
             (r.customNextDate ? '<span class="q-badge cust">Özel Kontrol</span>' : '') + '</td>' +
-            '<td>' + escHtml(r.riskNote || '—') + '</td></tr>';
+            '<td>' + escHtml(r.riskNote || '—') + '</td>' +
+            '<td onclick="event.stopPropagation()" style="white-space:nowrap">' +
+            '<button type="button" class="ctx-btn" style="padding:3px 7px;font-size:11px;margin-right:3px" title="EK-2 Muayene aç" onclick="dashJumpToEmployeeMode(\'' + cidEsc + '\',\'' + tcEsc + '\',\'ek2\')">🩺 EK-2</button>' +
+            '<button type="button" class="secondary" style="padding:3px 7px;font-size:11px;margin-right:3px" title="EK-3 Sonuç aç" onclick="dashJumpToEmployeeMode(\'' + cidEsc + '\',\'' + tcEsc + '\',\'ek3\')">📋 EK-3</button>' +
+            '<button type="button" class="secondary" style="padding:3px 7px;font-size:11px" title="Poliklinik kaydı aç" onclick="dashJumpToEmployeeMode(\'' + cidEsc + '\',\'' + tcEsc + '\',\'polk\')">📖 Pol.</button>' +
+            '</td></tr>';
         }).join('') + '</tbody></table>';
     }
   }
@@ -11641,7 +12021,24 @@ function renderDashboardTables(data) {
 }
 
 function dashJumpToEmployee(companyId, tc) {
-  setMode('ek2');
+  dashJumpToEmployeeMode(companyId, tc, 'ek2');
+}
+
+function dashJumpToEmployeeMode(companyId, tc, mode) {
+  const m = mode || 'ek2';
+  setMode(m);
+  if (m === 'ek3') {
+    if (typeof e3Tab === 'function') e3Tab('single');
+    if (companyId && $('e3Company')) { $('e3Company').value = companyId; syncCompanySearchUi(); }
+    if ($('e3Tc')) { $('e3Tc').value = tc; if (typeof e3Search === 'function') e3Search(); }
+    return;
+  }
+  if (m === 'polk') {
+    if (typeof polkTab === 'function') polkTab('entry');
+    if (companyId && $('pCompany')) { $('pCompany').value = companyId; syncCompanySearchUi(); }
+    if ($('pTc')) { $('pTc').value = tc; if (typeof polkSearch === 'function') polkSearch(); }
+    return;
+  }
   if (companyId) { $('company').value = companyId; syncCompanySearchUi(); }
   $('tc').value = tc;
   quickFillLastTc = '';
@@ -11802,7 +12199,7 @@ window.addEventListener('DOMContentLoaded', () => {
   setTimeout(restoreEk2AutoDraftIfPresent, 280);
 });
 
-/* ===== v1.2.0 P2: ŞİRKET DEVİR PAKETİ (EXPORT/IMPORT), 1 TIKLA DEMO MODU & TEMİZ KAPATMA ===== */
+/* ===== v1.2.1 P2: ŞİRKET DEVİR PAKETİ (EXPORT/IMPORT), 1 TIKLA DEMO MODU & TEMİZ KAPATMA ===== */
 let isDemoModeActive = false;
 
 function openHandoverModal(preselectCompanyId) {
@@ -11814,7 +12211,7 @@ function openHandoverModal(preselectCompanyId) {
     if (pick && companies.some(c => String(c.id) === pick)) sel.value = pick;
   }
   if ($('hoImportExtHint')) {
-    $('hoImportExtHint').textContent = isLocalRuntime() ? '.zip' : '.json';
+    $('hoImportExtHint').textContent = '.zip veya .json';
   }
   message('hoMsg', '', '');
   openModal('handoverModal');
@@ -11854,9 +12251,10 @@ async function onImportHandoverFile(input) {
   try {
     if (isLocalRuntime()) {
       const buf = await file.arrayBuffer();
+      const ctype = /\.json$/i.test(file.name) ? 'application/json' : 'application/zip';
       const r = await fetch('/import-company', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/zip', 'X-EK2-Token': getLocalCsrfToken() },
+        headers: { 'Content-Type': ctype, 'X-EK2-Token': getLocalCsrfToken() },
         body: buf
       });
       const d = await r.json();
@@ -11978,6 +12376,324 @@ async function shutdownLocalServer() {
 window.addEventListener('DOMContentLoaded', () => {
   syncDemoModeBanner();
 });
+
+/* ===== v1.2.1: EVRENSEL SİSTEM GÖÇÜ (BULUT <-> YEREL — TÜM ŞİRKETLER TEK DOSYADA) ===== */
+async function exportFullSystemMigration() {
+  message('hoMsg', 'Tüm sistem evrensel göç dosyası hazırlanıyor...', 'info');
+  if (isLocalRuntime()) {
+    window.location.href = '/export-system?format=json';
+    setTimeout(() => message('hoMsg', '✓ Evrensel sistem göç dosyası (.json) indirme başlatıldı.', 'success'), 700);
+    return;
+  }
+  try {
+    const res = await callGas('exportAllSystemBundle');
+    const blob = new Blob([JSON.stringify(res.bundle, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = res.fileName || ('EK2_SISTEM_GOCU_' + todayIsoLocal() + '.json');
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    message('hoMsg', '✓ ' + (res.message || 'Tüm sistem dışa aktarıldı.'), 'success');
+  } catch (err) {
+    message('hoMsg', 'Hata: ' + err.message, 'error');
+  }
+}
+
+async function onImportFullSystemMigration(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  if (!confirm('Seçilen evrensel göç dosyasındaki (' + file.name + ') tüm şirketler ve kayıtlar mevcut verilerinize zarar vermeden eklenecektir. Devam edilsin mi?')) return;
+  message('hoMsg', 'Evrensel sistem göçü işleniyor...', 'info');
+  try {
+    if (isLocalRuntime()) {
+      const buf = await file.arrayBuffer();
+      const ctype = /\.zip$/i.test(file.name) ? 'application/zip' : 'application/json';
+      const r = await fetch('/import-system', {
+        method: 'POST',
+        headers: { 'Content-Type': ctype, 'X-EK2-Token': getLocalCsrfToken() },
+        body: buf
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok) throw new Error((d && d.error) || 'Sistem göçü başarısız.');
+      invalidateDashboardCache();
+      companies = await callGas('getCompanies');
+      fillCompanySelects();
+      message('hoMsg', '✓ ' + d.message, 'success');
+      showToast(d.message, 'success');
+    } else {
+      const txt = await file.text();
+      const data = JSON.parse(txt);
+      const r = await callGas('importAllSystemBundle', data);
+      invalidateDashboardCache();
+      companies = await callGas('getCompanies');
+      fillCompanySelects();
+      message('hoMsg', '✓ ' + r.message, 'success');
+      showToast(r.message, 'success');
+    }
+    if ($('viewDash') && $('viewDash').classList.contains('active')) loadDashboardSummary(true);
+  } catch (err) {
+    message('hoMsg', 'Hata: ' + err.message, 'error');
+  }
+}
+
+/* ===== v1.2.1: AKILLI ALAN HAFIZASI, VİTAL KIYAS, GERÇEK T.C. KONTROLÜ, KISAYOLLAR & ŞABLON DURUMU ===== */
+
+/* 1. AKILLI ALAN HAFIZASI (0 ms yerel localStorage — KVKK kimlik alanları kesinlikle hariç) */
+const SMART_FIELD_HIST_KEY = 'ek2_field_hist_v1';
+const SMART_FIELD_MAX = 25;
+
+// Yalnızca tekrarlanan klinik / operasyonel alanlar (T.C., Ad Soyad, Telefon, Adres, Doğum Tarihi KESİNLİKLE HARİÇ!)
+const SMART_INPUT_IDS = [
+  'eRiskNote', 'vaccineTetanus', 'vaccineHepatitis', 'vaccineOther',
+  'conclusionText', 'conclusionOther', 'rFacility',
+  'flOrg', 'flCodes', 'kPlace', 'kTask', 'kBodyPart', 'kFirstAid', 'kHospital',
+  'sHospital', 'pDiagnosis'
+];
+const SMART_TEXTAREA_IDS = [
+  'jobDescription', 'personalHistory', 'chronicDiseases', 'conclusionNote',
+  'e3Expl', 'rHistory', 'rPhysical', 'rTests', 'rDiagnosis', 'rTreatment', 'rRestrictions',
+  'flDiag', 'flDecisionText', 'sClinical', 'sQuestion', 'pComplaint', 'pMeds'
+];
+
+function _loadFieldHistStore() {
+  try { return JSON.parse(localStorage.getItem(SMART_FIELD_HIST_KEY) || '{}'); } catch (e) { return {}; }
+}
+function _saveFieldHistStore(store) {
+  try { localStorage.setItem(SMART_FIELD_HIST_KEY, JSON.stringify(store)); } catch (e) {}
+}
+
+function recordSmartFieldValue(fieldId, rawVal) {
+  const v = String(rawVal || '').trim();
+  if (v.length < 3 || v.length > 260) return;
+  if (/^\d{11}$/.test(v)) return; // T.C. benzeri sayıları kaydetme
+  const store = _loadFieldHistStore();
+  const list = Array.isArray(store[fieldId]) ? store[fieldId] : [];
+  const next = [v].concat(list.filter(x => x.toLocaleLowerCase('tr') !== v.toLocaleLowerCase('tr'))).slice(0, SMART_FIELD_MAX);
+  store[fieldId] = next;
+  _saveFieldHistStore(store);
+  _refreshInputDatalist(fieldId, next);
+}
+
+function _refreshInputDatalist(fieldId, items) {
+  const el = $(fieldId);
+  if (!el || el.tagName !== 'INPUT') return;
+  const dlId = 'dl_sf_' + fieldId;
+  let dl = $(dlId);
+  if (!dl) {
+    dl = document.createElement('datalist');
+    dl.id = dlId;
+    document.body.appendChild(dl);
+    el.setAttribute('list', dlId);
+  }
+  dl.innerHTML = (items || []).map(v => '<option value="' + escHtml(v) + '"></option>').join('');
+}
+
+function _attachTextareaHistBar(fieldId) {
+  const ta = $(fieldId);
+  if (!ta || ta.dataset.sfReady) return;
+  ta.dataset.sfReady = '1';
+  const bar = document.createElement('div');
+  bar.className = 'hist-chip-bar';
+  bar.id = 'sfbar_' + fieldId;
+  ta.insertAdjacentElement('afterend', bar);
+
+  const renderBar = () => {
+    const store = _loadFieldHistStore();
+    const list = Array.isArray(store[fieldId]) ? store[fieldId] : [];
+    const q = ta.value.trim().toLocaleLowerCase('tr');
+    const filtered = list.filter(x => !q || x.toLocaleLowerCase('tr').includes(q)).slice(0, 6);
+    if (!filtered.length) { bar.classList.remove('open'); return; }
+    bar.innerHTML = '<span class="note" style="font-size:10.5px;align-self:center">Önceki:</span>' +
+      filtered.map((item, idx) =>
+        '<button type="button" class="hist-chip" data-i="' + idx + '" title="' + escHtml(item) + '">' + escHtml(item) + '</button>'
+      ).join('');
+    bar.querySelectorAll('.hist-chip').forEach(btn => {
+      btn.onmousedown = e => {
+        e.preventDefault();
+        ta.value = filtered[Number(btn.dataset.i)];
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+        bar.classList.remove('open');
+      };
+    });
+    bar.classList.add('open');
+  };
+
+  ta.addEventListener('focus', renderBar);
+  ta.addEventListener('input', renderBar);
+  ta.addEventListener('blur', () => {
+    setTimeout(() => bar.classList.remove('open'), 160);
+    if (ta.value.trim().length >= 3) recordSmartFieldValue(fieldId, ta.value);
+  });
+}
+
+function initSmartFieldMemory() {
+  const store = _loadFieldHistStore();
+  SMART_INPUT_IDS.forEach(id => {
+    const el = $(id);
+    if (!el || el.dataset.sfReady) return;
+    el.dataset.sfReady = '1';
+    if (Array.isArray(store[id]) && store[id].length) _refreshInputDatalist(id, store[id]);
+    el.addEventListener('blur', () => { if (el.value.trim().length >= 3) recordSmartFieldValue(id, el.value); });
+  });
+  SMART_TEXTAREA_IDS.forEach(id => _attachTextareaHistBar(id));
+}
+
+function clearSmartFieldMemory() {
+  try { localStorage.removeItem(SMART_FIELD_HIST_KEY); } catch (e) {}
+  SMART_INPUT_IDS.forEach(id => _refreshInputDatalist(id, []));
+  document.querySelectorAll('.hist-chip-bar').forEach(b => { b.innerHTML = ''; b.classList.remove('open'); });
+  showToast('✓ Tüm kutucuk öneri hafızası temizlendi.', 'success');
+}
+
+/* 2. ÖNCEKİ MUAYENE İLE CANLI VİTAL & KİLO KIYASLAMA ŞERİDİ */
+function renderPrevVitalStrip() {
+  const host = $('prevVitalStrip');
+  if (!host) return;
+  const ref = window._prevExamVitalRef;
+  if (!ref || (!ref.bpSys && !ref.weight && !ref.pulse)) {
+    host.classList.remove('show');
+    host.innerHTML = '';
+    return;
+  }
+  const parts = [];
+  if (ref.bpSys || ref.bpDia) parts.push('TA ' + (ref.bpSys || '–') + '/' + (ref.bpDia || '–'));
+  if (ref.pulse) parts.push('Nb ' + ref.pulse);
+  if (ref.weight) parts.push(ref.weight + ' kg');
+  if (ref.bmi) parts.push('BKİ ' + ref.bmi);
+
+  let deltaHtml = '';
+  const curW = parseFloat(val('examWeight')), prevW = parseFloat(ref.weight);
+  if (curW > 0 && prevW > 0) {
+    const diff = +(curW - prevW).toFixed(1);
+    if (Math.abs(diff) >= 0.5) {
+      deltaHtml += ' <span class="prev-vital-delta ' + (diff > 0 ? 'up' : 'down') + '">' + (diff > 0 ? '+' : '') + diff + ' kg</span>';
+    }
+  }
+  const curSys = parseFloat(val('examBpSys')), prevSys = parseFloat(ref.bpSys);
+  if (curSys > 0 && prevSys > 0 && Math.abs(curSys - prevSys) >= 15) {
+    const dSys = Math.round(curSys - prevSys);
+    deltaHtml += ' <span class="prev-vital-delta ' + (dSys > 0 ? 'up' : 'down') + '">TA ' + (dSys > 0 ? '+' : '') + dSys + ' mmHg</span>';
+  }
+
+  host.innerHTML = '<span>📊 <b>Önceki Muayene' + (ref.examDate ? (' (' + formatDateTr(ref.examDate) + ')') : '') + ':</b> ' +
+    escHtml(parts.join(' · ')) + '</span>' + deltaHtml;
+  host.classList.add('show');
+}
+
+/* 3. GERÇEK TÜRKİYE T.C. KİMLİK NO ALGORİTMA DOĞRULAMASI (Yabancı / 99xxx istisnasıyla) */
+function isValidTurkishTc(tcStr) {
+  const s = String(tcStr || '').trim();
+  if (!/^[1-9]\d{10}$/.test(s)) return false;
+  if (s.startsWith('99')) return true; // Yabancı kimlik no (99 ile başlayanlar) geçerli kabul edilir
+  const d = s.split('').map(Number);
+  const oddSum = d[0] + d[2] + d[4] + d[6] + d[8];
+  const evenSum = d[1] + d[3] + d[5] + d[7];
+  const d10 = (((oddSum * 7) - evenSum) % 10 + 10) % 10;
+  const d11 = (d.slice(0, 10).reduce((a, b) => a + b, 0)) % 10;
+  return d[9] === d10 && d[10] === d11;
+}
+
+(function hookTcAndDuplicateSafety() {
+  const tcInput = $('tc');
+  if (tcInput) {
+    tcInput.addEventListener('blur', () => {
+      const v = val('tc');
+      if (/^\d{11}$/.test(v) && !isValidTurkishTc(v)) {
+        showToast('⚠️ T.C. Kimlik No kontrol hanesi standart algoritmaya uymuyor — yazım hatası olabilir (yine de devam edebilirsiniz).', 'warn');
+      }
+    });
+  }
+
+  const origSavePdf = window.saveAndGeneratePdf;
+  if (typeof origSavePdf === 'function') {
+    window.saveAndGeneratePdf = async function() {
+      const cid = val('company'), tc = val('tc'), dt = val('examDate');
+      if (cid && /^\d{11}$/.test(tc) && dt && !lastSavedEK2ReportId) {
+        try {
+          const dup = await callGas('checkSameDayDuplicate', cid, tc, dt, 'ek2');
+          if (dup && dup.duplicate) {
+            if (!confirm('⚠️ Aynı gün mükerrer kayıt uyarısı: ' + dup.detail + '. Yine de yeni bir EK-2 muayenesi oluşturmak istiyor musunuz?')) return;
+          }
+        } catch (e) {}
+      }
+      return origSavePdf.apply(this, arguments);
+    };
+  }
+
+  const origPolkSave = window.polkSave;
+  if (typeof origPolkSave === 'function') {
+    window.polkSave = async function() {
+      const cid = val('pCompany'), tc = val('pTc'), dt = val('pDate');
+      if (cid && /^\d{11}$/.test(tc) && dt) {
+        try {
+          const dup = await callGas('checkSameDayDuplicate', cid, tc, dt, 'polk');
+          if (dup && dup.duplicate) {
+            if (!confirm('⚠️ Bu çalışan için bugün zaten poliklinik kaydı var (' + dup.detail + '). İkinci bir başvuru olarak kaydedilsin mi?')) return;
+          }
+        } catch (e) {}
+      }
+      return origPolkSave.apply(this, arguments);
+    };
+  }
+})();
+
+/* 4. ŞABLON DURUMU SESSİZ KONTROLÜ */
+function renderTemplateStatusNotice(st) {
+  const bar = $('tplWarnBar'), txt = $('tplWarnText');
+  if (!bar || !txt || !st) return;
+  const missing = [];
+  if (!st.ek2) missing.push('EK-2');
+  if (!st.ek3) missing.push('EK-3');
+  if (!st.donus) missing.push('İşe Dönüş');
+  if (!st.forklift) missing.push('Forklift');
+  if (missing.length) {
+    txt.textContent = '⚠️ Eksik PDF Şablonu (' + missing.join(', ') + '): İlgili boş PDF şablonlarını 02_PDF_SABLONLARI klasörüne eklemeniz gerekir.';
+    bar.classList.add('show');
+  } else {
+    bar.classList.remove('show');
+  }
+}
+
+/* 5. HEKİM KLAVYE KISAYOLLARI (F2: Kişi Ara, Ctrl+S: Kaydet, Alt+1..8: Modüller) */
+document.addEventListener('keydown', e => {
+  // F2 -> Aktif modüldeki kişi arama kutusuna odaklan
+  if (e.key === 'F2') {
+    e.preventDefault();
+    const map = { viewEk2:'tc', viewEk3:'e3Tc', viewRet:'rTc', viewFl:'flTc', viewPolk:'pTc', viewKaza:'kTc', viewSevk:'sTc' };
+    const act = document.querySelector('.mode-view.active');
+    const targetId = act ? map[act.id] : 'tc';
+    const inp = $(targetId);
+    if (inp) { inp.focus(); inp.select(); }
+    return;
+  }
+  // Ctrl+S -> Aktif ekranda kaydet
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    const act = document.querySelector('.mode-view.active');
+    if (!act) return;
+    if (act.id === 'viewEk2') saveCurrentEK2MedicalRecord();
+    else if (act.id === 'viewPolk') polkSave();
+    else if (act.id === 'viewEk3') e3Save();
+    else if (act.id === 'viewRet') retSave();
+    else if (act.id === 'viewFl') flSave();
+    else if (act.id === 'viewKaza') kazaSave();
+    else if (act.id === 'viewSevk') sevkSave();
+    return;
+  }
+  // Alt+1..8 -> Modüller arası hızlı geçiş
+  if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-8]$/.test(e.key)) {
+    const modes = ['dash', 'ek2', 'ek3', 'ret', 'fl', 'polk', 'kaza', 'sevk'];
+    const m = modes[Number(e.key) - 1];
+    if (m) { e.preventDefault(); setMode(m); }
+  }
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  initSmartFieldMemory();
+});
+
 </script>
 </body>
 </html>

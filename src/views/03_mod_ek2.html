@@ -96,7 +96,7 @@
               </div>
               <div class="f-row compact"><label>Sertifika Geçerlilik</label><input id="eFirstAidDate" type="date"></div>
               <div class="f-row compact"><label>Ev Adresi</label><input id="eAddress"></div>
-              <div class="f-row compact"><label title="Normal periyottan erken kontrol gerekiyorsa (gebe, kronik, kısıtlı vb.)">Özel Kontrol Tar.</label><input id="eCustomNextDate" type="date"></div>
+              <div class="f-row compact"><label>Özel Kontrol Tar.<span class="info-tip" tabindex="0" data-tip="Gebe, kronik hastalık veya kısıtlı çalışan için standart periyottan (1/3/5 yıl; 18 yaş altı 6 ay) daha erken kontrol tarihi tanımlarsanız Özet Pano bu tarihi esas alır.">?</span></label><input id="eCustomNextDate" type="date"></div>
               <div class="f-row compact"><label>Risk / Takip Notu</label><input id="eRiskNote" placeholder="Gebe, HT takip, kısıtlı vb."></div>
             </div>
             <div class="f-row compact top" style="margin-top:12px">
@@ -112,7 +112,7 @@
             <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">
               <button type="button" id="btnSaveEmp" onclick="saveEmployee()">Çalışanı Kaydet</button>
               <button type="button" id="btnTransferEmp" class="secondary" style="display:none" onclick="openTransferModal()">🔄 Şirket Değiştir / Transfer</button>
-              <button type="button" id="btnToggleEmpStatus" class="secondary" style="display:none" onclick="toggleEmployeePassiveStatus()">⏸️ Pasife Al (Ayrıldı)</button>
+              <button type="button" id="btnToggleEmpStatus" class="secondary" style="display:none" onclick="toggleEmployeePassiveStatus()">⏸️ Pasife Al (Ayrıldı)</button><span class="info-tip" tabindex="0" data-tip="İşten ayrılan çalışanı silmek yerine Pasife Alın: 15 yıllık yasal tıbbi arşivi korunur, günlük sıradan ve geciken muayene uyarılarından düşer.">?</span>
               <button type="button" id="btnDeleteEmp" class="danger-btn" style="display:none" onclick="confirmAction(this, deleteLoadedEmployee)">🗑️ Kaydı Sil</button>
               <details id="tcFixWrap" style="display:none;margin-left:auto">
                 <summary class="note" style="cursor:pointer">Yanlış T.C. düzelt</summary>
@@ -274,6 +274,7 @@
               <div><label>BKİ (Oto)</label><input id="examBmi" readonly></div>
             </div>
             <div id="bmiClass" style="display:none"></div>
+            <div id="prevVitalStrip" class="prev-vital-strip"></div>
 
             <div style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px">
               <b style="color:var(--primary)">Sistem Muayeneleri</b>

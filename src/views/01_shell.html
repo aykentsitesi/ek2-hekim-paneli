@@ -11,6 +11,19 @@
     <div id="pinUnlockMsg" class="message" style="text-align:left"></div>
   </div>
 </div>
+
+<!-- YEREL LİSANS & CİHAZ AKTİVASYON EKRANI (v1.2.1 — LICENSE_CHECK_ENABLED=True iken aktif) -->
+<div id="licenseLockOverlay" class="pin-lock-overlay" style="z-index:100000">
+  <div class="pin-lock-card" style="width:min(450px,95vw)">
+    <div style="font-size:34px;margin-bottom:6px">🔑</div>
+    <h2>EK-2 Hekim Paneli Lisans Aktivasyonu</h2>
+    <p id="licOverlayDesc">Bu bilgisayarı etkinleştirmek için size tanımlanan lisans anahtarını giriniz.</p>
+    <input id="licKeyInput" type="text" placeholder="EK2-XXXX-XXXX" autocomplete="off" style="text-align:center;font-size:16px;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:10px">
+    <button type="button" id="btnLicActivate" class="success-btn" style="width:100%;padding:10px" onclick="submitLicenseActivate()">✓ Lisansı Doğrula ve Etkinleştir</button>
+    <div id="licMachineIdHint" class="note" style="margin-top:8px;font-family:monospace"></div>
+    <div id="licActivateMsg" class="message" style="text-align:left"></div>
+  </div>
+</div>
 <!--LOCAL_ONLY_END-->
 
 
@@ -79,6 +92,16 @@
       </div>
     </div>
     <!--LOCAL_ONLY_END-->
+    <!--LOCAL_ONLY_START-->
+    <div id="licenseWarnBanner" class="lic-warn-banner">
+      <span id="licenseWarnText"></span>
+      <button type="button" class="secondary" style="padding:4px 10px;font-size:12px" onclick="openLicenseModalManually()">🔑 Lisansı Yenile</button>
+    </div>
+    <!--LOCAL_ONLY_END-->
+    <div id="tplWarnBar" class="tpl-warn-bar">
+      <span id="tplWarnText"></span>
+      <button type="button" class="secondary" style="padding:3px 8px;font-size:11.5px" onclick="$('tplWarnBar').classList.remove('show')">✕</button>
+    </div>
     <div id="mobInstallBar" class="mob-install-bar">
       <span>📱 <b>Uygulama Gibi Kullanın:</b> Bu paneli telefonunuzun ana ekranına veya bilgisayarınıza tek tıkla ekleyebilirsiniz.</span>
       <div style="display:flex;gap:6px;align-items:center">
