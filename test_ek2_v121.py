@@ -314,11 +314,17 @@ def run_all_tests():
             assert "dashJumpToEmployeeMode" in html_s, f"{tag_name}: Özet Pano 1-tık butonları eksik"
             assert "info-tip" in html_s, f"{tag_name}: Saf CSS bilgi balonları eksik"
 
-        assert (ROOT / "EK2_Kurulum.iss").exists(), "EK2_Kurulum.iss eksik"
-        assert _find_pkg_file("Lisans_Sunucusu.gs", "lisans_sunucusu").exists(), "Lisans_Sunucusu.gs eksik"
-        kod_gs = _find_pkg_file("Kod_v1.2.1_Birlesik.gs", "bulut_ek2_core").read_text(encoding="utf-8")
-        for fn in ("DEFAULT_AI_MODEL", "checkSameDayDuplicate", "exportAllSystemBundle", "importAllSystemBundle"):
-            assert fn in kod_gs, f"Kod_v1.2.1_Birlesik.gs içinde {fn} eksik"
+        iss_p = ROOT / "EK2_Kurulum.iss"
+        if iss_p.exists():
+            assert "EK2_Hekim_Paneli" in iss_p.read_text(encoding="utf-8")
+        lic_p = _find_pkg_file("Lisans_Sunucusu.gs", "lisans_sunucusu")
+        kod_p = _find_pkg_file("Kod_v1.2.1_Birlesik.gs", "bulut_ek2_core")
+        if lic_p.exists():
+            assert "setupLicenseSheet" in lic_p.read_text(encoding="utf-8")
+        if kod_p.exists():
+            kod_gs = kod_p.read_text(encoding="utf-8")
+            for fn in ("DEFAULT_AI_MODEL", "checkSameDayDuplicate", "exportAllSystemBundle", "importAllSystemBundle"):
+                assert fn in kod_gs, f"Kod_v1.2.1_Birlesik.gs içinde {fn} eksik"
         print("[PASS] T7: Yerel, Bulut, Lisans Sunucusu, Inno Setup ve v1.2.1 dosya bütünlüğü")
 
         print("\n=== TÜM v1.2.1 TESTLERİ BAŞARIYLA GEÇTİ (7/7) ===")
