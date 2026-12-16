@@ -43,11 +43,7 @@ jobs:
           LIC_SECRET: ${{ secrets.LICENSE_HMAC_SECRET }}
         run: |
           if ($env:LIC_ENABLED -eq "true") {
-            python -c "import os, pathlib; pathlib.Path('ek2_license_cfg.py').write_text(f'LICENSE_CHECK_ENABLED = True
-LICENSE_API_URL = {os.environ.get("LIC_URL", "")!r}
-LICENSE_HMAC_SECRET = {os.environ.get("LIC_SECRET", "")!r}
-LICENSE_OFFLINE_GRACE_DAYS = 14
-', encoding='utf-8'); print('[OK] Lisans kilidi derlemeye eklendi (Secrets).')"
+            python -c "import os, pathlib; lines = ['LICENSE_CHECK_ENABLED = True', 'LICENSE_API_URL = ' + repr(os.environ.get('LIC_URL', '')), 'LICENSE_HMAC_SECRET = ' + repr(os.environ.get('LIC_SECRET', '')), 'LICENSE_OFFLINE_GRACE_DAYS = 14']; pathlib.Path('ek2_license_cfg.py').write_text(chr(10).join(lines) + chr(10), encoding='utf-8'); print('[OK] Lisans kilidi derlemeye eklendi.')"
           } else {
             Write-Host "[Bilgi] LICENSE_CHECK_ENABLED secret tanimli degil -> serbest modda derlenecek."
           }
@@ -122,6 +118,7 @@ LICENSE_OFFLINE_GRACE_DAYS = 14
           tag_name: ${{ steps.meta.outputs.tag }}
           name: EK-2 Hekim Paneli ${{ steps.meta.outputs.tag }}
           generate_release_notes: true
+          fail_on_unmatched_files: false
           files: |
             dist/EK2_Hekim_Paneli.exe
             dist/EK2_Hekim_Paneli_Kurulum_*.exe
