@@ -2,10 +2,10 @@
   "version": "1.2.1",
   "notes": "v1.2.1 Klinik Zekâ, Performans ve Tam Göç Sürümü: Gemini 3.5 Flash-Lite + otomatik model keşfi, merkezi lisans & cihaz kilidi altyapısı (varsayılan kapalı), Inno Setup kurulum betiği, 0 ms Akıllı Alan Hafızası, SQLite indeks/özet hızlandırması, 22 sütunlu standart Excel + atlanan satır raporu, saf CSS bilgi balonları, klavye kısayolları, otomatik günlük 7 günlük yedekleme, canlı vital kıyas ve Evrensel Bulut↔Yerel Sistem Göçü.",
   "aiModel": "gemini-3.5-flash-lite",
-  "exeUrl": "https://github.com/aykentsitesi/ek2-hekim-paneli/releases/download/v1.2.1/EK2_Hekim_Paneli.exe",
+  "exeUrl": "",
   "sha256": {
-    "app.py": "54d255710243edd7609f4876b0f1279357ab2c34cc8ea9d8c31513e6ff8aab0b",
-    "Index.html": "f133879c0753c00a2222199ba22af09400bab4525dc334cf2a1eb154ed9b4d8b",
-    "EK2_Hekim_Paneli.exe": "81c650c22ffb741151a60e9e44cd4f2a920537ae414dcd409591de8914cdb045"
+    "app.py": "37531ebff739a4b85eec20535fdc7c7f8e2e052c167776c89942f5edcb330611",
+    "Index.html": "c71beac4eab021f7fa563f0a13de23805a72240cf832025026a5e88bea0e93dc",
+    "EK2_Hekim_Paneli.exe": ""
   }
 }

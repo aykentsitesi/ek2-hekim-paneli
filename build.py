@@ -152,12 +152,12 @@ def main():
     local_html = build_target("local")
     verify_output(local_html, is_local=True)
     local_path = ROOT / "Index.html"
-    local_path.write_text(local_html, encoding="utf-8")
+    local_path.write_text(local_html.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
 
     cloud_html = build_target("cloud")
     verify_output(cloud_html, is_local=False)
     cloud_path = ROOT / f"Index_Bulut_v{VERSION}.html"
-    cloud_path.write_text(cloud_html, encoding="utf-8")
+    cloud_path.write_text(cloud_html.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
 
     app_path = ROOT / "app.py"
     if app_path.exists():
@@ -180,12 +180,12 @@ def main():
             "aiModel": "gemini-3.5-flash-lite",
             "exeUrl": prev_exe_url,
             "sha256": {
-                "app.py": hashlib.sha256(app_path.read_bytes()).hexdigest(),
-                "Index.html": hashlib.sha256(local_path.read_bytes()).hexdigest(),
+                "app.py": hashlib.sha256(app_path.read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
+                "Index.html": hashlib.sha256(local_path.read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
                 "EK2_Hekim_Paneli.exe": prev_exe_sha,
             },
         }
-        ver_path.write_text(json.dumps(ver, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        ver_path.write_text(json.dumps(ver, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     print(f"[OK] Built {local_path.name} ({len(local_html):,} B)")
     print(f"[OK] Built {cloud_path.name} ({len(cloud_html):,} B)")
