@@ -2,10 +2,10 @@
   "version": "1.2.2",
   "notes": "v1.2.2 KVKK & Güvenlik Sertleştirme Sürümü: Tarayıcı Web Storage tıbbi veri temizliği, Path Traversal / ZIP Bomb / aktif dosya (XSS) / CSV enjeksiyonu koruması, Gemini URL & system_instruction KVKK kalkanı, Bulut dispatch() yetki doğrulaması, 15 dk oturum zaman aşımı, zorunlu lisans HMAC ve göç ID çakışma koruması.",
   "aiModel": "gemini-3.5-flash-lite",
-  "exeUrl": "",
+  "exeUrl": "https://github.com/aykentsitesi/ek2-hekim-paneli/releases/download/v1.2.2/EK2_Hekim_Paneli.exe",
   "sha256": {
     "app.py": "328dbab095a7af3bd18e3ef8f84456de204e4c75672ed8e0d080a58858e380ba",
     "Index.html": "a10dc19b3995298afc17c526891c5208b58e16b495d5980f92789474ca4663f4",
-    "EK2_Hekim_Paneli.exe": ""
+    "EK2_Hekim_Paneli.exe": "49566c862e197f79e6604172c4a1e39b921874ccfdaf4b54b318f4cae627366b"
   }
 }
