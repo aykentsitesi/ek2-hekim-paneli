@@ -1,4 +1,4 @@
-name: EK-2 Hekim Paneli — Otomatik Windows .exe, Setup ve Sürüm Yayını (v1.2.1)
+name: EK-2 Hekim Paneli — Otomatik Windows .exe, Setup ve Sürüm Yayını (v1.2.2)
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Yayınlanacak sürüm etiketi (örn. v1.2.1 — boş bırakılırsa version.json kullanılır)'
+        description: 'Yayınlanacak sürüm etiketi (örn. v1.2.2 — boş bırakılırsa version.json kullanılır)'
         required: false
         default: ''
 
@@ -57,13 +57,16 @@ jobs:
       - name: Modüler arayüzü derle (build.py)
         run: python build.py
 
-      - name: Otomatik test paketini çalıştır
+      - name: Otomatik güvenlik, özellik ve regresyon test paketlerini çalıştır (Zorunlu Yayın Kapısı)
         shell: pwsh
         run: |
-          if (Test-Path "test_ek2_v121.py") {
-            python test_ek2_v121.py
-          } elseif (Test-Path "test_ek2_v120.py") {
-            python test_ek2_v120.py
+          python test_ek2_v122_security.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python test_ek2_v121.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Test-Path "test_ek2_regresyon_v121.py") {
+            python test_ek2_regresyon_v121.py
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
       - name: EK2_Hekim_Paneli.exe derle (PyInstaller)
