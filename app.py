@@ -21,6 +21,7 @@ import re
 import secrets
 import shutil
 import socket
+import ssl
 import sqlite3
 import subprocess
 import sys
@@ -163,6 +164,67 @@ def ensure_dirs():
     seed_bundled_assets()
 
 
+def _is_ssl_verify_error(exc):
+    msg = str(exc or "")
+    reason = getattr(exc, "reason", None)
+    if isinstance(reason, ssl.SSLCertVerificationError):
+        return True
+    return "CERTIFICATE_VERIFY_FAILED" in msg or "unable to get local issuer certificate" in msg
+
+
+def _curl_win_fetch(req, timeout=30, max_bytes=None):
+    """Windows yerlesik curl.exe (Schannel) ile tam TLS dogrulamali yedek indirme."""
+    if os.name != "nt":
+        return None
+    curl_bin = shutil.which("curl.exe") or r"C:\Windows\System32\curl.exe"
+    if not Path(curl_bin).exists():
+        return None
+    url = req.full_url if isinstance(req, urllib.request.Request) else str(req)
+    method = req.get_method() if isinstance(req, urllib.request.Request) else "GET"
+    cmd = [curl_bin, "-fsSL", "--ssl-no-revoke", "--max-time", str(max(5, int(timeout)))]
+    if isinstance(req, urllib.request.Request):
+        for hk, hv in req.header_items():
+            cmd.extend(["-H", f"{hk}: {hv}"])
+        if method and method.upper() != "GET":
+            cmd.extend(["-X", method.upper()])
+    stdin_bytes = None
+    if isinstance(req, urllib.request.Request) and req.data is not None:
+        cmd.extend(["--data-binary", "@-"])
+        stdin_bytes = req.data
+    cmd.append(url)
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    res = subprocess.run(cmd, input=stdin_bytes, capture_output=True, timeout=max(10, int(timeout) + 5), creationflags=flags)
+    if res.returncode != 0:
+        raise urllib.error.URLError(res.stderr.decode("utf-8", errors="ignore").strip() or f"curl exit {res.returncode}")
+    data = res.stdout
+    if max_bytes is not None and len(data) > max_bytes:
+        return data[:max_bytes]
+    return data
+
+
+def _http_fetch_bytes(req, timeout=20, max_bytes=None):
+    """Once sistem SSL deposu, olmazsa gomulu certifi, olmazsa Windows Schannel (curl.exe) ile guvenli HTTPS okuma."""
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read(max_bytes) if max_bytes is not None else resp.read()
+    except Exception as exc:
+        if not _is_ssl_verify_error(exc):
+            raise
+        # 2. Gomulu certifi CA demeti ile dene
+        try:
+            import certifi
+            ctx = ssl.create_default_context(cafile=certifi.where())
+            with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+                return resp.read(max_bytes) if max_bytes is not None else resp.read()
+        except Exception as exc2:
+            # 3. Windows yerlesik Schannel (curl.exe) ile dene
+            if os.name == "nt":
+                win_data = _curl_win_fetch(req, timeout=timeout, max_bytes=max_bytes)
+                if win_data is not None:
+                    return win_data
+            raise exc2
+
+
 def prepare_offline_libs():
     """İlk çalıştırmada internet varsa 3 JS kütüphanesini static/ klasörüne indirir (sonrasında %100 çevrimdışı)."""
     ensure_dirs()
@@ -173,8 +235,7 @@ def prepare_offline_libs():
         try:
             print(f"[Hazırlık] Çevrimdışı kütüphane indiriliyor: {fname}...")
             req = urllib.request.Request(url, headers={"User-Agent": "EK2-Panel-Local/1.0"})
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                data = resp.read()
+            data = _http_fetch_bytes(req, timeout=15)
             if len(data) > 1000:
                 dest.write_bytes(data)
         except Exception as exc:
@@ -2086,8 +2147,7 @@ def api_checkAppUpdate():
             url,
             headers={"User-Agent": "EK2-Panel-Updater/1.2", "Cache-Control": "no-cache"},
         )
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        data = json.loads(_http_fetch_bytes(req, timeout=5).decode("utf-8"))
         latest = str(data.get("version") or eff_ver).strip()
         notes = str(data.get("notes") or "").strip()
         avail = _parse_ver(latest) > _parse_ver(eff_ver)
@@ -2141,8 +2201,7 @@ def api_applyAppUpdate(dry_run_no_exit=False):
 
     # 0. version.json ve SHA-256 özetlerini indir
     req_ver = urllib.request.Request(_github_raw_url("version.json") + f"?t={ts}", headers=headers)
-    with urllib.request.urlopen(req_ver, timeout=10) as rv:
-        vdata = json.loads(rv.read().decode("utf-8"))
+    vdata = json.loads(_http_fetch_bytes(req_ver, timeout=10).decode("utf-8"))
     latest_ver = str(vdata.get("version") or APP_VERSION).strip()
     sha_map = vdata.get("sha256") if isinstance(vdata.get("sha256"), dict) else {}
     exp_app_sha = str(sha_map.get("app.py") or "").strip().lower()
@@ -2155,8 +2214,7 @@ def api_applyAppUpdate(dry_run_no_exit=False):
 
     # 1. Her iki modda da yeni Index.html dosyasını indir ve SHA-256 ile doğrula
     req_html = urllib.request.Request(_github_raw_url("Index.html") + f"?t={ts}", headers=headers)
-    with urllib.request.urlopen(req_html, timeout=20) as r:
-        new_html = r.read()
+    new_html = _http_fetch_bytes(req_html, timeout=20)
     if len(new_html) < 50000 or b"<!DOCTYPE html>" not in new_html:
         raise ValueError("İndirilen Index.html dosyası doğrulanamadı.")
     got_html_sha = hashlib.sha256(new_html).hexdigest().lower()
@@ -2177,8 +2235,7 @@ def api_applyAppUpdate(dry_run_no_exit=False):
             if not _is_allowed_exe_download_url(exe_url):
                 raise ValueError("Güvenlik hatası: İndirme bağlantısı güvenilir GitHub kaynağında değil.")
             req_exe = urllib.request.Request(exe_url, headers=headers)
-            with urllib.request.urlopen(req_exe, timeout=90) as rx:
-                new_exe_bytes = rx.read(MAX_EXE_UPDATE_BYTES + 1)
+            new_exe_bytes = _http_fetch_bytes(req_exe, timeout=90, max_bytes=MAX_EXE_UPDATE_BYTES + 1)
             if len(new_exe_bytes) > MAX_EXE_UPDATE_BYTES:
                 raise ValueError("İndirilen .exe dosyası boyut sınırını aşıyor.")
             if len(new_exe_bytes) < 1024 or new_exe_bytes[:2] != b"MZ":
@@ -2236,8 +2293,7 @@ def api_applyAppUpdate(dry_run_no_exit=False):
 
     # 2B. PYTHON ÇALIŞMA MODU — Tam app.py + Index.html Güncellemesi
     req_app = urllib.request.Request(_github_raw_url("app.py") + f"?t={ts}", headers=headers)
-    with urllib.request.urlopen(req_app, timeout=20) as r:
-        new_app = r.read()
+    new_app = _http_fetch_bytes(req_app, timeout=20)
     if len(new_app) < 10000 or b"def main():" not in new_app:
         raise ValueError("İndirilen app.py dosyası doğrulanamadı.")
     got_app_sha = hashlib.sha256(new_app).hexdigest().lower()
@@ -2323,8 +2379,7 @@ def _post_telemetry_sync(payload):
         headers={"Content-Type": "application/json; charset=utf-8", "User-Agent": "EK2-Panel-Local/1.2.0"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        raw = resp.read().decode("utf-8", errors="ignore")
+    raw = _http_fetch_bytes(req, timeout=10).decode("utf-8", errors="ignore")
     try:
         return json.loads(raw) if raw else {"ok": True}
     except Exception:
@@ -4056,8 +4111,7 @@ def _activate_license_online(license_key):
         headers={"Content-Type": "application/json; charset=utf-8", "User-Agent": f"EK2-Panel/{APP_VERSION}"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=12) as resp:
-        data = json.loads(resp.read().decode("utf-8") or "{}")
+    data = json.loads(_http_fetch_bytes(req, timeout=12).decode("utf-8") or "{}")
 
     if not data.get("ok") or not data.get("valid"):
         raise ValueError(str(data.get("error") or "Lisans anahtarı geçersiz veya cihaz hakkı dolmuş."))

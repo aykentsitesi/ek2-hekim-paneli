@@ -17,6 +17,13 @@ if tpl_dir.exists() and tpl_dir.is_dir():
     for pdf_file in sorted(tpl_dir.glob('*.pdf')):
         bundled_datas.append((str(pdf_file), '02_PDF_SABLONLARI'))
 
+# Güncel kök SSL sertifikalarını (certifi) .exe içine otomatik göm
+try:
+    from PyInstaller.utils.hooks import collect_data_files
+    bundled_datas.extend(collect_data_files('certifi'))
+except Exception:
+    pass
+
 # Çevrimdışı JS kütüphanelerini (pdf-lib, fontkit, xlsx) .exe içine otomatik göm
 static_dir = Path('static')
 if static_dir.exists() and static_dir.is_dir():
@@ -29,7 +36,7 @@ a = Analysis(
     pathex=[],
     binaries=[],
     datas=bundled_datas,
-    hiddenimports=['sqlite3', 'http.server', 'urllib.request', 'zipfile', 'json', 'csv'],
+    hiddenimports=['sqlite3', 'http.server', 'urllib.request', 'ssl', 'certifi', 'zipfile', 'json', 'csv'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
