@@ -1,9 +1,9 @@
-; EK-2 Hekim Paneli v1.2.1 — Inno Setup Kurulum Sihirbazı Betiği
+; EK-2 Hekim Paneli v1.2.2 — Inno Setup Kurulum Sihirbazı Betiği
 ; Yönetici yetkisi gerektirmeden kullanıcı klasörüne kurar (PrivilegesRequired=lowest).
 ; Güncelleme ve kaldırmada SQLite veritabanı ve PDF arşivlerine DOKUNMAZ.
 
 #define MyAppName "EK-2 Hekim Paneli"
-#define MyAppVersion "1.2.1"
+#define MyAppVersion "1.2.2"
 #define MyAppPublisher "EK-2 İşyeri Hekimliği Paneli"
 #define MyAppExeName "EK2_Hekim_Paneli.exe"
 

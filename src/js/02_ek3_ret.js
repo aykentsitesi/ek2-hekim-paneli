@@ -592,30 +592,10 @@ const TR_NEIGHBORHOODS = [
   ['Atatürk Mah.', 'Ataşehir', 'İstanbul'], ['İçerenköy Mah.', 'Ataşehir', 'İstanbul'], ['Namık Kemal Mah.', 'Ümraniye', 'İstanbul']
 ];
 
-function getSavedAddresses() {
-  try { return JSON.parse(localStorage.getItem('ek2_saved_addresses') || '[]'); } catch (e) { return []; }
-}
-function saveAddressToCache(fullAddr) {
-  const s = String(fullAddr || '').trim();
-  if (s.length < 4) return;
-  try {
-    const list = getSavedAddresses().filter(x => x.toLocaleLowerCase('tr') !== s.toLocaleLowerCase('tr'));
-    list.unshift(s);
-    localStorage.setItem('ek2_saved_addresses', JSON.stringify(list.slice(0, 100)));
-  } catch (e) {}
-}
-
-// Kaydetme sırasında adresi otomatik önbelleğe al
-(function hookAddressCache() {
-  const origSaveEmp = window.saveEmployee;
-  if (typeof origSaveEmp === 'function') {
-    window.saveEmployee = function() { saveAddressToCache(val('eAddress')); return origSaveEmp.apply(this, arguments); };
-  }
-  const origSaveRec = window.saveCurrentEK2MedicalRecord;
-  if (typeof origSaveRec === 'function') {
-    window.saveCurrentEK2MedicalRecord = function() { saveAddressToCache(val('eAddress')); return origSaveRec.apply(this, arguments); };
-  }
-})();
+// KVKK (v1.2.2): Hasta ev adresleri localStorage'da saklanmaz; eski kalıntılar açılışta silinir.
+function getSavedAddresses() { return []; }
+function saveAddressToCache() {}
+try { localStorage.removeItem('ek2_saved_addresses'); } catch (e) {}
 
 function initAddressAndBirthPlaceHelpers() {
   // 1. Doğum yeri datalist'ine il + ilçe ekle
@@ -858,7 +838,7 @@ async function callGeminiSafe(opts) {
   if (!apiKey) {
     throw new Error('Gemini API anahtarı bulunamadı. Ayarlar ekranından anahtarınızı ekleyebilirsiniz.');
   }
-  const systemPrompt = String((opts && opts.systemPrompt) || '').trim();
+  const systemPrompt = maskSensitiveForAi(String((opts && opts.systemPrompt) || '').trim());
   const safeUserText = maskSensitiveForAi(String((opts && opts.userText) || ''));
   const genCfg = { temperature: (opts && typeof opts.temperature === 'number') ? opts.temperature : 0.2 };
   if (opts && opts.responseJson) genCfg.responseMimeType = 'application/json';

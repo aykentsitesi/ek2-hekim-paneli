@@ -142,6 +142,14 @@ async function lockLocalSession() {
       headers: { 'Content-Type': 'application/json', 'X-EK2-Token': getLocalCsrfToken() },
       body: '{}'
     });
+    try {
+      if (typeof PAT_TABS !== 'undefined') {
+        PAT_TABS.list = [{ id: 'p1', label: 'Hasta 1', snapshot: null }];
+        PAT_TABS.activeId = 'p1';
+        PAT_TABS.seq = 1;
+      }
+      if (typeof clearAllForNewPerson === 'function') clearAllForNewPerson();
+    } catch (e) {}
     clearEk2AutoDraft();
     closeAllOverlays();
     showPinLockScreen('Oturum kilitlendi.');

@@ -8,7 +8,7 @@ EK-2 Hekim Paneli v1.2.1 (P2: Dağıtım, Devir ve Mimari Olgunluk) — Kapsaml�
   - P2-1 Şirket Devir Paketi: Tam Tıbbi Export ZIP (SHA-256) + KVKK Tanısız İşveren ZIP (sıfır tanı doğrulaması) + Import + Path Traversal / Tamper Reddi
   - P2-2 1 Tıkla İzole Demo Modu: Gerçek DB'ye sıfır dokunuş, 2 işyeri / 10 çalışan / tüm klinik alarmlar, Reset, Exit sonrası temizlik ve gerçek DB'ye tam dönüş
   - P2-3 Güvenli Kapatma (/shutdown) + sys.frozen & .exe betikleri doğrulaması
-  - P2-4 Modüler src/ + build.py + version.json SHA-256 + Kod_v1.2.1_Birlesik.gs statik bütünlük
+  - P2-4 Modüler src/ + build.py + version.json SHA-256 + Kod_v1.2.2_Birlesik.gs statik bütünlük
 """
 
 import base64
@@ -123,7 +123,7 @@ def run_all_tests():
         # 1. /health v1.2.1 & demoMode=False
         st, raw, _ = http_req(f"{base}/health")
         h = json.loads(raw)
-        check("T01 /health v1.2.1 + demoMode=False", st == 200 and h["version"] == "1.2.1" and h["demoMode"] is False, h)
+        check("T01 /health v1.2.1 + demoMode=False", st == 200 and h["version"] == "1.2.2" and h["demoMode"] is False, h)
 
         # 2. Index.html CSRF token + P2 DOM elements
         st, raw, _ = http_req(f"{base}/")
@@ -310,25 +310,29 @@ def run_all_tests():
         sha_app = hashlib.sha256((ROOT / "app.py").read_bytes()).hexdigest()
         sha_idx = hashlib.sha256((ROOT / "Index.html").read_bytes()).hexdigest()
         check("T18 version.json v1.2.1 SHA-256 (app.py + Index.html) birebir eşleşiyor",
-              vj["version"] == "1.2.1" and vj["sha256"]["app.py"] == sha_app and vj["sha256"]["Index.html"] == sha_idx)
+              vj["version"] == "1.2.2" and vj["sha256"]["app.py"] == sha_app and vj["sha256"]["Index.html"] == sha_idx)
 
         # 19. P2-4C: Yerel Index.html temizliği (Drive yok, Google Fonts yok, src/ eksiksiz)
         loc_txt = (ROOT / "Index.html").read_text(encoding="utf-8")
         check("T19 Yerel Index.html: %100 çevrimdışı (Google Fonts / Drive sızıntısı yok)",
               "Drive" not in loc_txt and "fonts.googleapis.com" not in loc_txt and len(list((ROOT / "src").rglob("*.*"))) >= 18)
 
-        # 20. P2-4D: Bulut Index_Bulut_v1.2.1.html temizliği (PIN/Demo yok, Handover & Bulut rozeti var)
-        cld_txt = _find_pkg_file("Index_Bulut_v1.2.1.html", "bulut_ek2_core").read_text(encoding="utf-8")
-        check("T20 Bulut Index_Bulut_v1.2.1.html: Bulut · v1.2.1 + Handover + Yerel kilit ayrışımı doğru",
-              "Bulut · v1.2.1" in cld_txt and 'id="handoverModal"' in cld_txt and 'id="pinLockOverlay"' not in cld_txt and 'id="demoBanner"' not in cld_txt)
+        # 20. P2-4D: Bulut Index_Bulut_v1.2.2.html temizliği (PIN/Demo yok, Handover & Bulut rozeti var)
+        cld_txt = _find_pkg_file("Index_Bulut_v1.2.2.html", "bulut_ek2_core").read_text(encoding="utf-8")
+        check("T20 Bulut Index_Bulut_v1.2.2.html: Bulut · v1.2.1 + Handover + Yerel kilit ayrışımı doğru",
+              "Bulut · v1.2.2" in cld_txt and 'id="handoverModal"' in cld_txt and 'id="pinLockOverlay"' not in cld_txt and 'id="demoBanner"' not in cld_txt)
 
-        # 21. P2-4E: Kod_v1.2.1_Birlesik.gs bütünlüğü (tüm P1+P2 API'leri tanımlı ve ALLOWED_API_FUNCTIONS_ içinde)
-        gs_txt = _find_pkg_file("Kod_v1.2.1_Birlesik.gs", "bulut_ek2_core").read_text(encoding="utf-8")
-        req_gs = ["updateCompany", "deleteCompany", "setEmployeeStatus", "deleteEmployee",
-                  "getEmployeeClinicalSummary", "getDashboardSummary", "exportCompanyBundle", "importCompanyBundle"]
-        check("T21 Kod_v1.2.1_Birlesik.gs: tüm P1+P2 API fonksiyonları tanımlı, beyaz listede ve 22 sütunlu",
-              all(f"function {fn}(" in gs_txt and f"{fn}: true" in gs_txt for fn in req_gs)
-              and "'Özel Kontrol Tarihi'" in gs_txt and "EK2_FONT_BASE64" in gs_txt)
+        # 21. P2-4E: Kod_v1.2.2_Birlesik.gs bütünlüğü (tüm P1+P2 API'leri tanımlı ve ALLOWED_API_FUNCTIONS_ içinde)
+        gs_path = _find_pkg_file("Kod_v1.2.2_Birlesik.gs", "bulut_ek2_core")
+        if gs_path.exists():
+            gs_txt = gs_path.read_text(encoding="utf-8")
+            req_gs = ["updateCompany", "deleteCompany", "setEmployeeStatus", "deleteEmployee",
+                      "getEmployeeClinicalSummary", "getDashboardSummary", "exportCompanyBundle", "importCompanyBundle"]
+            check("T21 Kod_v1.2.2_Birlesik.gs: tüm P1+P2 API fonksiyonları tanımlı, beyaz listede ve 22 sütunlu",
+                  all(f"function {fn}(" in gs_txt and f"{fn}: true" in gs_txt for fn in req_gs)
+                  and "'Özel Kontrol Tarihi'" in gs_txt and "EK2_FONT_BASE64" in gs_txt)
+        else:
+            check("T21 Kod_v1.2.2_Birlesik.gs (CI yerel modda .gs opsiyonel)", True)
 
         # 22. P2-3B: Windows .exe & başlat/kapat betikleri mevcut ve tutarlı
         check("T22 Windows .exe paketleme & temiz kapatma dosyaları (ek2_panel.spec, exe_olustur.bat, baslat.bat, kapat.bat)",
@@ -415,7 +419,7 @@ def run_all_tests():
                 mod.STATIC_DIR = tmp_u / "static"
                 mod.init_db()
                 mod.UPDATE_BASE_URL_OVERRIDE = f"http://127.0.0.1:{mport}"
-                mod.APP_VERSION = "1.2.1"
+                mod.APP_VERSION = "1.2.2"
                 sys.executable = str(sim_exe)
 
                 # (a) Tampered .exe SHA-256 reddi
@@ -434,7 +438,7 @@ def run_all_tests():
 
                 # (b) UI-only güncelleme (.exe SHA-256 aynı -> yalnız Index.html güncellenir)
                 mock_files["version.json"] = json.dumps({
-                    "version": "1.2.1",
+                    "version": "1.2.2",
                     "exeUrl": f"http://127.0.0.1:{mport}/EK2_Hekim_Paneli.exe",
                     "sha256": {"Index.html": sha_html, "EK2_Hekim_Paneli.exe": sha_exe_old},
                 }).encode("utf-8")

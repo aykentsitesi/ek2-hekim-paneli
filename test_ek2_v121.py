@@ -301,8 +301,8 @@ def run_all_tests():
 
         # [T7] Arayüz, Bulut .gs, Lisans .gs ve Inno Setup çıktı bütünlüğü
         idx_local = (ROOT / "Index.html").read_text(encoding="utf-8")
-        idx_cloud = _find_pkg_file("Index_Bulut_v1.2.1.html", "bulut_ek2_core").read_text(encoding="utf-8")
-        for tag_name, html_s in (("Index.html", idx_local), ("Index_Bulut_v1.2.1.html", idx_cloud)):
+        idx_cloud = _find_pkg_file("Index_Bulut_v1.2.2.html", "bulut_ek2_core").read_text(encoding="utf-8")
+        for tag_name, html_s in (("Index.html", idx_local), ("Index_Bulut_v1.2.2.html", idx_cloud)):
             assert "gemini-3.5-flash-lite" in html_s, f"{tag_name}: yeni Gemini modeli eksik"
             assert "gemini-2.5-flash-lite" not in html_s, f"{tag_name}: eski Gemini 2.5 modeli kalmış"
             assert "discoverLatestGeminiModel_" in html_s, f"{tag_name}: otomatik model keşfi eksik"
@@ -318,13 +318,13 @@ def run_all_tests():
         if iss_p.exists():
             assert "EK2_Hekim_Paneli" in iss_p.read_text(encoding="utf-8")
         lic_p = _find_pkg_file("Lisans_Sunucusu.gs", "lisans_sunucusu")
-        kod_p = _find_pkg_file("Kod_v1.2.1_Birlesik.gs", "bulut_ek2_core")
+        kod_p = _find_pkg_file("Kod_v1.2.2_Birlesik.gs", "bulut_ek2_core")
         if lic_p.exists():
             assert "setupLicenseSheet" in lic_p.read_text(encoding="utf-8")
         if kod_p.exists():
             kod_gs = kod_p.read_text(encoding="utf-8")
             for fn in ("DEFAULT_AI_MODEL", "checkSameDayDuplicate", "exportAllSystemBundle", "importAllSystemBundle"):
-                assert fn in kod_gs, f"Kod_v1.2.1_Birlesik.gs içinde {fn} eksik"
+                assert fn in kod_gs, f"Kod_v1.2.2_Birlesik.gs içinde {fn} eksik"
         print("[PASS] T7: Yerel, Bulut, Lisans Sunucusu, Inno Setup ve v1.2.1 dosya bütünlüğü")
 
         print("\n=== TÜM v1.2.1 TESTLERİ BAŞARIYLA GEÇTİ (7/7) ===")

@@ -470,6 +470,7 @@ function isEk2StateMeaningful(snap) {
   return !!(f.tc || f.eName || f.examBpSys || f.personalHistory || f.chronicDiseases || f.labBlood || f.conclusionNote);
 }
 
+// KVKK (v1.2.2): Tıbbi EK-2 taslakları sessionStorage/localStorage'a YAZILMAZ; yalnızca aktif oturum belleğinde (RAM) tutulur.
 function saveEk2AutoDraftNow() {
   if (isRestoringAutoDraft) return;
   try {
@@ -477,18 +478,12 @@ function saveEk2AutoDraftNow() {
     const curTab = PAT_TABS.list.find(x => x.id === PAT_TABS.activeId);
     if (curTab) curTab.snapshot = curSnap;
     const anyMeaningful = PAT_TABS.list.some(t => isEk2StateMeaningful(t.snapshot));
-    if (!anyMeaningful) {
-      sessionStorage.removeItem(AUTO_DRAFT_KEY);
-      if ($('ek2DraftPill')) $('ek2DraftPill').classList.remove('show');
-      return;
+    const pill = $('ek2DraftPill');
+    if (pill) {
+      pill.textContent = '🔒 Oturum Belleğinde (KVKK Güvenli)';
+      pill.classList.toggle('show', anyMeaningful);
     }
-    sessionStorage.setItem(AUTO_DRAFT_KEY, JSON.stringify({
-      savedAt: Date.now(),
-      activeId: PAT_TABS.activeId,
-      seq: PAT_TABS.seq,
-      list: PAT_TABS.list
-    }));
-    if ($('ek2DraftPill')) $('ek2DraftPill').classList.add('show');
+    if (typeof renderPatientTabs === 'function') renderPatientTabs();
   } catch (e) {}
 }
 
@@ -505,25 +500,8 @@ function clearEk2AutoDraft() {
 }
 
 function restoreEk2AutoDraftIfPresent() {
-  try {
-    const raw = sessionStorage.getItem(AUTO_DRAFT_KEY);
-    if (!raw) return;
-    const d = JSON.parse(raw);
-    if (!d || !Array.isArray(d.list) || !d.list.length) return;
-    if (!d.list.some(t => isEk2StateMeaningful(t.snapshot))) return;
-    isRestoringAutoDraft = true;
-    PAT_TABS.list = d.list;
-    PAT_TABS.activeId = d.activeId || d.list[0].id;
-    PAT_TABS.seq = d.seq || d.list.length;
-    const cur = PAT_TABS.list.find(x => x.id === PAT_TABS.activeId) || PAT_TABS.list[0];
-    if (cur && cur.snapshot) applyFullEk2State(cur.snapshot);
-    renderPatientTabs();
-    if ($('ek2DraftPill')) $('ek2DraftPill').classList.add('show');
-    showToast('💾 Yarım kalan EK-2 taslağı (F5 koruması) geri yüklendi.', 'info');
-  } catch (e) {
-  } finally {
-    isRestoringAutoDraft = false;
-  }
+  // Eski sürümlerden kalmış olabilecek Web Storage tıbbi taslağını derhal temizle (KVKK)
+  try { sessionStorage.removeItem(AUTO_DRAFT_KEY); } catch (e) {}
 }
 
 document.addEventListener('input', e => {

@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-# EK-2 Hekim Paneli v1.2.1 — PyInstaller Tek Dosya (.exe) Yapılandırması
+# EK-2 Hekim Paneli v1.2.2 — PyInstaller Tek Dosya (.exe) Yapılandırması
 # Not: upx=False ayarı antivirüs yanlış alarmlarını önlemek için bilinçli seçilmiştir.
 
 from pathlib import Path

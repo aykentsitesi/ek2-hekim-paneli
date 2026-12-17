@@ -58,7 +58,7 @@ PORT = 8765
 ACTIVE_PORT = PORT
 
 # ===== MERKEZİ GÜNCELLEME AYARLARI (GitHub) =====
-APP_VERSION = "1.2.1"
+APP_VERSION = "1.2.2"
 DB_SCHEMA_VERSION = 6
 UPDATE_REPO = "aykentsitesi/ek2-hekim-paneli"
 UPDATE_BRANCH = "main"
@@ -89,10 +89,15 @@ DB_LOCK = threading.RLock()
 # ===== GÜVENLİK OTURUM & CSRF DURUMU =====
 SESSION_CSRF_TOKEN = secrets.token_urlsafe(32)
 AUTH_LOCK = threading.RLock()
-ACTIVE_SESSIONS = set()
+ACTIVE_SESSIONS = {}  # {sid: last_activity_epoch}
+SESSION_IDLE_TIMEOUT_SEC = 900  # 15 dakika hareketsizlikte otomatik PIN kilidi (P1-15)
 PIN_FAIL_STATE = {"count": 0, "lock_until": 0.0}
 PIN_PBKDF2_ITERS = 200000
 MAX_RESTORE_BYTES = 250 * 1024 * 1024  # 250 MB
+MAX_ZIP_ENTRIES = 2500
+MAX_ZIP_UNCOMPRESSED_BYTES = 350 * 1024 * 1024  # 350 MB açılmış toplam sınır (P1-02)
+MAX_ZIP_SINGLE_FILE_BYTES = 80 * 1024 * 1024  # 80 MB tek dosya sınırı
+MAX_ZIP_RATIO = 120.0
 
 # ===== HATA GÜNLÜĞÜ (KVKK GÜVENLİ — HASTA VERİSİ YAZILMAZ) =====
 _LOGGER = logging.getLogger("ek2_panel")
@@ -2063,29 +2068,45 @@ def _is_allowed_exe_download_url(url):
     return u.startswith(allowed_prefixes)
 
 
+def _escape_bat_path(p):
+    return str(p).replace("%", "%%")
+
+
 def _write_exe_self_update_script(cur_exe, new_exe_path, pid):
-    """Windows üzerinde çalışan .exe dosyasını güvenle yedekleyip yenisiyle değiştiren geçici .bat betiği oluşturur."""
+    """Windows üzerinde çalışan .exe dosyasını güvenle yedekleyip değiştiren, hata halinde geri alan (rollback) .bat betiği."""
     bat_path = BASE_DIR / "_ek2_self_update.bat"
-    cur_s = str(cur_exe)
-    bak_s = str(cur_exe) + ".bak"
-    new_s = str(new_exe_path)
+    cur_s = _escape_bat_path(cur_exe)
+    bak_s = _escape_bat_path(str(cur_exe) + ".bak")
+    new_s = _escape_bat_path(new_exe_path)
     lines = [
         "@echo off",
-        "setlocal",
+        "setlocal EnableDelayedExpansion",
         f"set PID={int(pid)}",
         "set RETRIES=0",
         ":wait_loop",
         'tasklist /FI "PID eq %PID%" 2>NUL | find /I "%PID%" >NUL',
         "if not errorlevel 1 (",
         "  set /a RETRIES+=1",
-        "  if %RETRIES% GEQ 25 goto :do_swap",
+        "  if !RETRIES! GEQ 25 goto :do_swap",
         "  ping 127.0.0.1 -n 2 >NUL",
         "  goto :wait_loop",
         ")",
         ":do_swap",
         f'if exist "{cur_s}" copy /Y "{cur_s}" "{bak_s}" >NUL',
-        f'move /Y "{new_s}" "{cur_s}" >NUL',
-        f'start "" "{cur_s}"',
+        "set MOVE_TRY=0",
+        ":move_loop",
+        f'move /Y "{new_s}" "{cur_s}" >NUL 2>&1',
+        "if errorlevel 1 (",
+        "  set /a MOVE_TRY+=1",
+        "  if !MOVE_TRY! GEQ 6 goto :rollback",
+        "  ping 127.0.0.1 -n 2 >NUL",
+        "  goto :move_loop",
+        ")",
+        "goto :launch",
+        ":rollback",
+        f'if exist "{bak_s}" copy /Y "{bak_s}" "{cur_s}" >NUL 2>&1',
+        ":launch",
+        f'if exist "{cur_s}" start "" "{cur_s}"',
         'del /F /Q "%~f0" >NUL 2>&1',
         "",
     ]
@@ -3151,36 +3172,139 @@ def _safe_zip_relpath(raw_name):
     return "/".join(parts)
 
 
-def restore_backup_zip_bytes(zip_bytes):
-    if DEMO_MODE:
-        raise ValueError("Demo modunda geri yükleme yapılamaz; önce gerçek verilere dönünüz.")
-    if not zip_bytes:
-        raise ValueError("Boş yedek dosyası.")
-    if len(zip_bytes) > MAX_RESTORE_BYTES:
-        raise ValueError("Yedek dosyası 250 MB sınırını aşıyor.")
 
+def _is_path_within(target_path, root_dir):
+    """P1-01: Path Traversal ve kardeş dizin önek (startswith) atlatmasına karşı güvenli sınır kontrolü."""
+    try:
+        t_res = Path(target_path).resolve()
+        r_res = Path(root_dir).resolve()
+        return t_res.is_relative_to(r_res)
+    except Exception:
+        return False
+
+
+def _safe_read_zip_entries(zip_bytes, allowed_fn=None):
+    """P1-02: ZIP Bomb (dosya sayısı, tekil/toplam açılmış boyut, sıkıştırma oranı) ve Path Traversal korumalı ZIP okuyucu."""
+    if not zip_bytes:
+        raise ValueError("Boş ZIP dosyası.")
+    if len(zip_bytes) > MAX_RESTORE_BYTES:
+        raise ValueError("ZIP dosyası 250 MB sınırını aşıyor.")
     try:
         zf = zipfile.ZipFile(io.BytesIO(zip_bytes), "r")
     except zipfile.BadZipFile:
         raise ValueError("Geçersiz ZIP arşivi.")
 
+    entries = {}
+    total_uncompressed = 0
+    file_count = 0
     with zf:
-        entries = {}
         for info in zf.infolist():
             if info.is_dir():
                 continue
+            file_count += 1
+            if file_count > MAX_ZIP_ENTRIES:
+                raise ValueError(f"ZIP arşivi güvenlik sınırını ({MAX_ZIP_ENTRIES} dosya) aşıyor.")
             rel = _safe_zip_relpath(info.filename)
             if not rel:
                 raise ValueError(f"Güvenlik ihlali: Geçersiz dosya yolu ({info.filename}).")
-            allowed = (
-                rel == DB_PATH.name
-                or rel == "backup_manifest.json"
-                or rel.startswith(ARCHIVE_DIR.name + "/")
-                or rel.startswith(STAMP_DIR.name + "/")
-            )
-            if not allowed:
+            if allowed_fn and not allowed_fn(rel):
                 raise ValueError(f"İzin verilmeyen dosya yolu: {rel}")
-            entries[rel] = zf.read(info.filename)
+            if info.file_size > MAX_ZIP_SINGLE_FILE_BYTES:
+                raise ValueError(f"ZIP içindeki dosya tekil boyut sınırını aşıyor: {rel}")
+            if info.compress_size > 0 and info.file_size > 1024 * 1024:
+                ratio = float(info.file_size) / float(info.compress_size)
+                if ratio > MAX_ZIP_RATIO:
+                    raise ValueError(f"Şüpheli sıkıştırma oranı tespit edildi (ZIP Bomb koruması): {rel}")
+
+            chunks = []
+            read_this = 0
+            with zf.open(info, "r") as zfp:
+                while True:
+                    chunk = zfp.read(65536)
+                    if not chunk:
+                        break
+                    read_this += len(chunk)
+                    total_uncompressed += len(chunk)
+                    if read_this > MAX_ZIP_SINGLE_FILE_BYTES or total_uncompressed > MAX_ZIP_UNCOMPRESSED_BYTES:
+                        raise ValueError("ZIP açılmış veri boyutu güvenlik sınırını aşıyor (ZIP Bomb koruması).")
+                    chunks.append(chunk)
+            entries[rel] = b"".join(chunks)
+    return entries
+
+
+EMPLOYER_SAFE_OUTCOMES = {
+    "İlaç / Öneri ile Gönderildi",
+    "Revirde İzlem / Müdahale Yapıldı",
+    "Hastaneye Sevk Edildi",
+    "İstirahat Önerildi",
+    "Çalışmaya Elverişli",
+    "Şartlı Elverişli",
+    "Kısıtlama / Şartlı Elverişli",
+    "Sakınca Yok",
+    "Kısıtlama ile Uygun",
+    "İleri Değerlendirme",
+    "Sürücü Olabilir",
+    "Uzman Sevk",
+    "İlk Müdahale Yapıldı",
+    "Değerlendirildi",
+    "Tamamlandı",
+}
+
+KVKK_EMPLOYER_FORBIDDEN = (
+    "tansiyon", "hipertansiyon", "diyabet", "şeker hastalığı", "seker hastaligi",
+    "fıtık", "fitik", "disk hernisi", "depresyon", "anksiyete", "panik atak",
+    "astım", "astim", "koah", "epilepsi", "kanser", "tümör", "hepatit",
+    "ameliyat", "operasyon", "ilaç", "ilac", "tablet", "kapsül", "amlodipin",
+    "metformin", "insülin", "insulin", "parol", "migren", "stent", "anjiyo",
+    "1x1", "2x1", "3x1", "500 mg", "100 mg", "50 mg", "10 mg", "5 mg",
+)
+
+
+def _sanitize_employer_outcome(raw):
+    """P0-02 / P1-07: İşveren çıktılarına yalnızca klinik olmayan sabit durum kodlarını geçirir."""
+    s = str(raw or "").strip()
+    if not s:
+        return "Tamamlandı"
+    if s in EMPLOYER_SAFE_OUTCOMES:
+        return s
+    if re.match(r"^Sevk\b", s, re.I):
+        return "Hastaneye Sevk Edildi"
+    return "Klinik Değerlendirme Yapıldı (KVKK Gizli)"
+
+
+def _text_has_kvkk_clinical_leak(text):
+    low = tr_lower(text or "")
+    if not low:
+        return False
+    return any(w in low for w in KVKK_EMPLOYER_FORBIDDEN)
+
+
+def _sanitize_csv_cell(val):
+    """P1-12: Excel/CSV Formula Injection koruması (=, +, -, @, TAB, CR, LF)."""
+    s = "" if val is None else str(val)
+    if s and (s[0] in ("=", "+", "-", "@", "\t", "\r", "\n") or s.lstrip(" \t").startswith(("=", "+", "-", "@"))):
+        return "'" + s
+    return s
+
+
+def _is_safe_id(raw_id):
+    return bool(re.match(r"^[A-Za-z0-9_-]{4,64}$", str(raw_id or "")))
+
+
+def restore_backup_zip_bytes(zip_bytes):
+    if DEMO_MODE:
+        raise ValueError("Demo modunda geri yükleme yapılamaz; önce gerçek verilere dönünüz.")
+    def _rst_allowed(rel):
+        if rel in (DB_PATH.name, "backup_manifest.json"):
+            return True
+        if rel.startswith(ARCHIVE_DIR.name + "/"):
+            return rel.lower().endswith(".pdf")
+        if rel.startswith(STAMP_DIR.name + "/"):
+            return rel.lower().endswith(".png")
+        return False
+
+    entries = _safe_read_zip_entries(zip_bytes, allowed_fn=_rst_allowed)
+    if True:
 
         if DB_PATH.name not in entries:
             raise ValueError("Yedek ZIP içinde ek2_veritabani.db bulunamadı.")
@@ -3251,7 +3375,7 @@ def restore_backup_zip_bytes(zip_bytes):
                 if rel in (DB_PATH.name, "backup_manifest.json"):
                     continue
                 target = (BASE_DIR / rel).resolve()
-                if not str(target).startswith(str(base_resolved)):
+                if not _is_path_within(target, base_resolved):
                     raise ValueError(f"Güvenlik ihlali: {rel}")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
@@ -3439,9 +3563,9 @@ def exit_demo_mode():
 def _rows_to_csv_bytes(headers, rows):
     sio = io.StringIO()
     writer = csv.writer(sio, delimiter=";")
-    writer.writerow(headers)
+    writer.writerow([_sanitize_csv_cell(h) for h in headers])
     for r in rows:
-        writer.writerow(["" if v is None else str(v) for v in r])
+        writer.writerow([_sanitize_csv_cell(v) for v in r])
     return ("\ufeff" + sio.getvalue()).encode("utf-8")
 
 
@@ -3532,25 +3656,39 @@ def build_company_handover_zip(company_id, mode="full"):
             polk_csv = _rows_to_csv_bytes(
                 ["Protokol No", "Tarih", "Saat", "Ad Soyad", "Görevi/Bölümü", "İşlem Türü", "Sonuç"],
                 [
-                    [p["protocol_no"], p["entry_date"], p["entry_time"], p["name"], p["job"], p["entry_type"], p["outcome"]]
+                    [p["protocol_no"], p["entry_date"], p["entry_time"], p["name"], p["job"], p["entry_type"], _sanitize_employer_outcome(p["outcome"])]
                     for p in polks
                 ],
             )
             _add_zip_file(zf, "OZET_POLIKLINIK_ISVEREN_KVKK_TANISIZ.csv", polk_csv)
 
-            # Yalnızca EK-3 PDF'lerini ekle (EK-2, İşe Dönüş, Kaza, Sevk KESİNLİKLE HARİÇ!)
+            # Yalnızca KVKK taramasından geçmiş EK-3 PDF'lerini ekle (EK-2, İşe Dönüş, Kaza, Sevk KESİNLİKLE HARİÇ!)
+            ek3_flagged_ids = set()
+            for e3 in ek3s:
+                try:
+                    e3d = json.loads(e3.get("data_json") or "{}")
+                    if _text_has_kvkk_clinical_leak(e3d.get("explanation") or ""):
+                        ek3_flagged_ids.add(str(e3.get("ek3_id") or ""))
+                except Exception:
+                    pass
             ek3_pdf_count = 0
+            ek3_skipped_kvkk = 0
             for r in reports:
                 if not str(r.get("exam_type") or "").startswith("EK-3"):
                     continue
+                if str(r.get("report_id") or "") in ek3_flagged_ids:
+                    ek3_skipped_kvkk += 1
+                    continue
                 rel = str(r.get("rel_path") or "").strip()
-                if not rel:
+                if not rel or not rel.lower().endswith(".pdf"):
                     continue
                 src = (arc_root / rel).resolve()
-                if str(src).startswith(str(arc_root.resolve())) and src.exists() and src.is_file():
-                    arc_name = "ek3_pdfs/" + rel.replace("\\", "/")
-                    _add_zip_file(zf, arc_name, src.read_bytes())
-                    ek3_pdf_count += 1
+                if _is_path_within(src, arc_root) and src.exists() and src.is_file():
+                    raw_pdf = src.read_bytes()
+                    if raw_pdf[:5] == b"%PDF-":
+                        arc_name = "ek3_pdfs/" + rel.replace("\\", "/")
+                        _add_zip_file(zf, arc_name, raw_pdf)
+                        ek3_pdf_count += 1
 
             readme = (
                 f"İŞVEREN / İSG KURULU TESLİM PAKETİ (KVKK TANISIZ)\n"
@@ -3575,7 +3713,7 @@ def build_company_handover_zip(company_id, mode="full"):
                 if not rel or rel in added_rels:
                     continue
                 src = (arc_root / rel).resolve()
-                if str(src).startswith(str(arc_root.resolve())) and src.exists() and src.is_file():
+                if _is_path_within(src, arc_root) and src.exists() and src.is_file() and src.suffix.lower() == ".pdf":
                     arc_name = "pdfs/" + rel
                     _add_zip_file(zf, arc_name, src.read_bytes())
                     added_rels.add(rel)
@@ -3628,232 +3766,54 @@ def build_company_handover_zip(company_id, mode="full"):
 
 
 def import_company_handover_zip(zip_bytes):
-    if not zip_bytes:
-        raise ValueError("Boş devir paketi.")
-    if len(zip_bytes) > MAX_RESTORE_BYTES:
-        raise ValueError("Devir paketi 250 MB sınırını aşıyor.")
+    """P1-02, P1-05, P1-14: ZIP Bomb korumalı, zorunlu manifest/SHA-256 doğrulamalı ve yalnız %PDF- kabul eden devir içe aktarıcı."""
+    def _handover_allowed(rel):
+        if rel in ("company_bundle.json", "handover_manifest.json", "OZET_CALISANLAR.csv"):
+            return True
+        if rel.startswith("pdfs/"):
+            return rel.lower().endswith(".pdf")
+        return False
 
+    entries = _safe_read_zip_entries(zip_bytes, allowed_fn=_handover_allowed)
+
+    if "company_bundle.json" not in entries:
+        raise ValueError("Bu ZIP bir 'Hekimden Hekime Tam Tıbbi Devir' paketi değil (company_bundle.json bulunamadı). İşveren paketleri içe aktarılamaz.")
+
+    # P1-14: handover_manifest.json ZORUNLU ve tüm dosyaları kapsamalı
+    if "handover_manifest.json" not in entries:
+        raise ValueError("Güvenlik hatası: Devir paketinde handover_manifest.json bulunamadı (bütünlük doğrulanamıyor).")
     try:
-        zf = zipfile.ZipFile(io.BytesIO(zip_bytes), "r")
-    except zipfile.BadZipFile:
-        raise ValueError("Geçersiz ZIP arşivi.")
+        man = json.loads(entries["handover_manifest.json"].decode("utf-8"))
+        mfiles = man.get("files")
+        if not isinstance(mfiles, dict) or "company_bundle.json" not in mfiles:
+            raise ValueError("Manifest eksik.")
+    except Exception:
+        raise ValueError("handover_manifest.json bozuk veya eksik.")
 
-    with zf:
-        entries = {}
-        for info in zf.infolist():
-            if info.is_dir():
-                continue
-            rel = _safe_zip_relpath(info.filename)
-            if not rel:
-                raise ValueError(f"Güvenlik ihlali: Geçersiz dosya yolu ({info.filename}).")
-            entries[rel] = zf.read(info.filename)
+    for rel_entry in entries:
+        if rel_entry == "handover_manifest.json":
+            continue
+        if rel_entry not in mfiles:
+            raise ValueError(f"Güvenlik hatası: Manifestte tanımlı olmayan dosya bulundu: {rel_entry}")
 
-        if "company_bundle.json" not in entries:
-            raise ValueError("Bu ZIP bir 'Hekimden Hekime Tam Tıbbi Devir' paketi değil (company_bundle.json bulunamadı). İşveren paketleri içe aktarılamaz.")
+    for mrel, exph in mfiles.items():
+        if mrel not in entries:
+            raise ValueError(f"Devir paketi eksik dosya içeriyor: {mrel}")
+        if not hmac.compare_digest(_sha256_bytes(entries[mrel]), str(exph).lower()):
+            raise ValueError(f"Devir paketi bütünlük doğrulaması başarısız (SHA-256): {mrel}")
 
-        manifest_verified = False
-        if "handover_manifest.json" in entries:
-            try:
-                man = json.loads(entries["handover_manifest.json"].decode("utf-8"))
-                mfiles = man.get("files") or {}
-            except Exception:
-                raise ValueError("handover_manifest.json bozuk.")
-            for mrel, exph in mfiles.items():
-                if mrel not in entries:
-                    raise ValueError(f"Devir paketi eksik dosya içeriyor: {mrel}")
-                if not hmac.compare_digest(_sha256_bytes(entries[mrel]), str(exph).lower()):
-                    raise ValueError(f"Devir paketi bütünlük doğrulaması başarısız (SHA-256): {mrel}")
-            manifest_verified = True
+    # P1-05: pdfs/ altındaki her dosyanın gerçek %PDF- imzasına sahip olduğunu doğrula (Stored XSS engeli)
+    pdf_entries = {}
+    for rel_k, data_b in entries.items():
+        if rel_k.startswith("pdfs/"):
+            if not rel_k.lower().endswith(".pdf") or len(data_b) < 200 or data_b[:5] != b"%PDF-":
+                raise ValueError(f"Güvenlik hatası: Geçersiz veya aktif içerikli dosya reddedildi ({rel_k}).")
+            pdf_entries[rel_k] = data_b
 
-        bundle = json.loads(entries["company_bundle.json"].decode("utf-8"))
-        if bundle.get("format") != "EK2_COMPANY_HANDOVER":
-            raise ValueError("Desteklenmeyen devir paketi biçimi.")
-
-        co = bundle.get("company") or {}
-        co_name = str(co.get("name") or "").strip()
-        co_sgk = str(co.get("sgk") or "").strip()
-        if not co_name:
-            raise ValueError("Devir paketinde şirket unvanı eksik.")
-
-        arc_root = get_active_archive_dir()
-        arc_root.mkdir(parents=True, exist_ok=True)
-
-        with DB_LOCK:
-            conn = get_conn()
-            try:
-                # Mevcut şirket varsa (SGK veya ad eşleşmesiyle) onu kullan, yoksa ekle
-                existing_co = None
-                for r in conn.execute("SELECT id, name, sgk FROM companies").fetchall():
-                    if (co_sgk and str(r["sgk"] or "").strip() == co_sgk) or tr_lower(r["name"]) == tr_lower(co_name):
-                        existing_co = r["id"]
-                        break
-                target_cid = existing_co or str(co.get("id") or uuid.uuid4())
-                if not existing_co:
-                    # ID çakışması varsa yeni UUID üret
-                    if conn.execute("SELECT id FROM companies WHERE id = ?", (target_cid,)).fetchone():
-                        target_cid = str(uuid.uuid4())
-                    conn.execute(
-                        "INSERT INTO companies (id, name, sgk, address, phone, email, created_at) VALUES (?,?,?,?,?,?,?)",
-                        (target_cid, co_name, co_sgk, co.get("address", ""), co.get("phone", ""), co.get("email", ""), co.get("created_at") or now_iso()),
-                    )
-
-                if bundle.get("hazardClass"):
-                    hraw = kv_get(conn, "company_hazards_json", "{}")
-                    hmap = json.loads(hraw) if hraw else {}
-                    hmap[target_cid] = str(bundle["hazardClass"])
-                    kv_set(conn, "company_hazards_json", json.dumps(hmap, ensure_ascii=False))
-
-                # Çalışanları içe aktar / eşleştir (eski eid -> hedef eid)
-                eid_map = {}
-                emp_added = 0
-                emp_updated = 0
-                for e in bundle.get("employees") or []:
-                    old_eid = str(e.get("id") or "")
-                    tc = str(e.get("tc") or "").strip()
-                    if not tc:
-                        continue
-                    cur_e = conn.execute("SELECT id FROM employees WHERE company_id = ? AND tc = ?", (target_cid, tc)).fetchone()
-                    if cur_e:
-                        new_eid = cur_e["id"]
-                        emp_updated += 1
-                    else:
-                        new_eid = old_eid or str(uuid.uuid4())
-                        if conn.execute("SELECT id FROM employees WHERE id = ?", (new_eid,)).fetchone():
-                            new_eid = str(uuid.uuid4())
-                        conn.execute(
-                            """INSERT INTO employees
-                               (id, company_id, tc, name, birth_date, gender, phone, address, education, occupation,
-                                start_date, birth_place, marital_status, children_count, department,
-                                first_aid, first_aid_valid_until, status, left_date, left_note, custom_next_date, risk_note)
-                               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                            (
-                                new_eid, target_cid, tc, e.get("name", ""), e.get("birth_date", ""), e.get("gender", ""),
-                                e.get("phone", ""), e.get("address", ""), e.get("education", ""), e.get("occupation", ""),
-                                e.get("start_date", ""), e.get("birth_place", ""), e.get("marital_status", ""),
-                                e.get("children_count", ""), e.get("department", ""), e.get("first_aid", ""),
-                                e.get("first_aid_valid_until", ""), e.get("status") or "active", e.get("left_date", ""),
-                                e.get("left_note", ""), e.get("custom_next_date", ""), e.get("risk_note", ""),
-                            ),
-                        )
-                        emp_added += 1
-                    if old_eid:
-                        eid_map[old_eid] = new_eid
-
-                # Tıbbi kayıtlar
-                med_cnt = 0
-                for mr in bundle.get("medical_records") or []:
-                    rid = str(mr.get("report_id") or "")
-                    if not rid:
-                        continue
-                    rec_json = str(mr.get("record_json") or "{}")
-                    parsed = {}
-                    try:
-                        parsed = json.loads(rec_json)
-                        if isinstance(parsed.get("company"), dict):
-                            parsed["company"]["id"] = target_cid
-                            rec_json = json.dumps(parsed, ensure_ascii=False)
-                    except Exception:
-                        pass
-                    bg, tet_s, bps, bpd, wt, bmi = _extract_med_summary(parsed)
-                    conn.execute(
-                        """INSERT OR REPLACE INTO medical_records
-                           (report_id, tc, record_json, saved_at, blood_group, vaccine_tetanus, bp_sys, bp_dia, weight, bmi)
-                           VALUES (?,?,?,?,?,?,?,?,?,?)""",
-                        (rid, mr.get("tc", ""), rec_json, mr.get("saved_at") or now_iso(), bg, tet_s, bps, bpd, wt, bmi),
-                    )
-                    med_cnt += 1
-
-                # PDF dosyalarını arşiv klasörüne çıkar
-                pdf_extracted = 0
-                arc_resolved = arc_root.resolve()
-                for rel_k, data_b in entries.items():
-                    if not rel_k.startswith("pdfs/"):
-                        continue
-                    sub_rel = rel_k[len("pdfs/"):]
-                    target_p = (arc_root / sub_rel).resolve()
-                    if not str(target_p).startswith(str(arc_resolved)):
-                        raise ValueError(f"Güvenlik ihlali: {rel_k}")
-                    target_p.parent.mkdir(parents=True, exist_ok=True)
-                    target_p.write_bytes(data_b)
-                    pdf_extracted += 1
-
-                # Raporlar
-                rep_cnt = 0
-                for r in bundle.get("reports") or []:
-                    new_eid = eid_map.get(str(r.get("employee_id") or ""), str(r.get("employee_id") or ""))
-                    conn.execute(
-                        """INSERT OR REPLACE INTO reports
-                           (report_id, employee_id, company_id, report_date, exam_type, file_name, rel_path, created_at)
-                           VALUES (?,?,?,?,?,?,?,?)""",
-                        (r["report_id"], new_eid, target_cid, r.get("report_date", ""), r.get("exam_type", ""), r.get("file_name", ""), r.get("rel_path", ""), r.get("created_at") or now_iso()),
-                    )
-                    rep_cnt += 1
-
-                for r in bundle.get("ek3_records") or []:
-                    new_eid = eid_map.get(str(r.get("employee_id") or ""), str(r.get("employee_id") or ""))
-                    conn.execute(
-                        "INSERT OR REPLACE INTO ek3_records (ek3_id, ek2_report_id, company_id, employee_id, exam_date, data_json, created_at) VALUES (?,?,?,?,?,?,?)",
-                        (r["ek3_id"], r.get("ek2_report_id", ""), target_cid, new_eid, r.get("exam_date", ""), r.get("data_json", "{}"), r.get("created_at") or now_iso()),
-                    )
-
-                for r in bundle.get("ise_donus_records") or []:
-                    new_eid = eid_map.get(str(r.get("employee_id") or ""), str(r.get("employee_id") or ""))
-                    conn.execute(
-                        "INSERT OR REPLACE INTO ise_donus_records (id, company_id, employee_id, exam_date, data_json, created_at) VALUES (?,?,?,?,?,?)",
-                        (r["id"], target_cid, new_eid, r.get("exam_date", ""), r.get("data_json", "{}"), r.get("created_at") or now_iso()),
-                    )
-
-                for r in bundle.get("forklift_records") or []:
-                    new_eid = eid_map.get(str(r.get("employee_id") or ""), str(r.get("employee_id") or ""))
-                    conn.execute(
-                        "INSERT OR REPLACE INTO forklift_records (id, company_id, employee_id, exam_date, data_json, created_at) VALUES (?,?,?,?,?,?)",
-                        (r["id"], target_cid, new_eid, r.get("exam_date", ""), r.get("data_json", "{}"), r.get("created_at") or now_iso()),
-                    )
-
-                for r in bundle.get("kaza_records") or []:
-                    conn.execute(
-                        """INSERT OR REPLACE INTO kaza_records
-                           (id, company_id, company_name, tc, name, event_date, event_time, place, body_part, limb_loss, hospital, rel_path, created_at, data_json)
-                           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                        (r["id"], target_cid, co_name, r.get("tc", ""), r.get("name", ""), r.get("event_date", ""), r.get("event_time", ""), r.get("place", ""), r.get("body_part", ""), r.get("limb_loss", "Yok"), r.get("hospital", ""), r.get("rel_path", ""), r.get("created_at") or now_iso(), r.get("data_json", "{}")),
-                    )
-
-                for r in bundle.get("sevk_records") or []:
-                    conn.execute(
-                        """INSERT OR REPLACE INTO sevk_records
-                           (id, company_id, company_name, tc, name, sevk_date, branch, reason, urgency, hospital, rel_path, created_at, data_json)
-                           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                        (r["id"], target_cid, co_name, r.get("tc", ""), r.get("name", ""), r.get("sevk_date", ""), r.get("branch", ""), r.get("reason", ""), r.get("urgency", "Rutin"), r.get("hospital", ""), r.get("rel_path", ""), r.get("created_at") or now_iso(), r.get("data_json", "{}")),
-                    )
-
-                polk_cnt = 0
-                for p in bundle.get("poliklinik_ledger") or []:
-                    conn.execute(
-                        """INSERT OR REPLACE INTO poliklinik_ledger
-                           (id, protocol_no, source_ref, company_id, company_name, entry_date, entry_time, tc, name, job,
-                            entry_type, vitals, complaint, diagnosis, meds, erecete_no, outcome, doctor_name, created_at)
-                           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                        (p["id"], p.get("protocol_no", ""), p.get("source_ref", ""), target_cid, co_name, p.get("entry_date", ""), p.get("entry_time", ""), p.get("tc", ""), p.get("name", ""), p.get("job", ""), p.get("entry_type", "Poliklinik"), p.get("vitals", ""), p.get("complaint", ""), p.get("diagnosis", ""), p.get("meds", ""), p.get("erecete_no", ""), p.get("outcome", ""), p.get("doctor_name", ""), p.get("created_at") or now_iso()),
-                    )
-                    polk_cnt += 1
-
-                conn.commit()
-            finally:
-                conn.close()
-
-    return {
-        "ok": True,
-        "manifestVerified": manifest_verified,
-        "companyId": target_cid,
-        "companyName": co_name,
-        "employeesAdded": emp_added,
-        "employeesMatched": emp_updated,
-        "medicalRecords": med_cnt,
-        "reports": rep_cnt,
-        "poliklinikRows": polk_cnt,
-        "pdfsExtracted": pdf_extracted,
-        "message": f"'{co_name}' devir paketi başarıyla içe aktarıldı ({emp_added} yeni çalışan, {rep_cnt} rapor, {polk_cnt} poliklinik, {pdf_extracted} PDF).",
-    }
+    bundle = json.loads(entries["company_bundle.json"].decode("utf-8"))
+    res = _import_company_bundle_dict(bundle, pdf_entries=pdf_entries)
+    res["manifestVerified"] = True
+    return res
 
 
 def _graceful_shutdown_now():
@@ -3983,9 +3943,25 @@ def _mask_license_key(key):
     return s[:4] + "-****-" + s[-4:]
 
 
+def _get_or_create_local_ticket_secret():
+    if LICENSE_HMAC_SECRET:
+        return LICENSE_HMAC_SECRET
+    with DB_LOCK:
+        conn = _get_real_conn()
+        try:
+            sec = kv_get(conn, "local_ticket_secret", "")
+            if not sec:
+                sec = secrets.token_hex(32)
+                kv_set(conn, "local_ticket_secret", sec)
+                conn.commit()
+            return sec
+        finally:
+            conn.close()
+
+
 def _ticket_hmac(key, machine_id, expires_at, verified_at):
     msg = f"{key}|{machine_id}|{expires_at}|{verified_at}".encode("utf-8")
-    secret = (LICENSE_HMAC_SECRET or "ek2_local_ticket_salt_v121").encode("utf-8")
+    secret = _get_or_create_local_ticket_secret().encode("utf-8")
     return hmac.new(secret, msg, hashlib.sha256).hexdigest()
 
 
@@ -4118,10 +4094,13 @@ def _activate_license_online(license_key):
 
     holder = str(data.get("holder") or "")
     exp = str(data.get("expiresAt") or "")
-    if LICENSE_HMAC_SECRET and data.get("serverSig"):
+    if LICENSE_HMAC_SECRET:
+        got_sig = str(data.get("serverSig") or "").strip()
+        if not got_sig:
+            raise ValueError("Güvenlik hatası: Lisans sunucusu zorunlu HMAC imzasını (serverSig) göndermedi.")
         srv_msg = f"{key}|{mid}|{exp}|VALID".encode("utf-8")
         srv_exp = hmac.new(LICENSE_HMAC_SECRET.encode("utf-8"), srv_msg, hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(str(data.get("serverSig") or ""), srv_exp):
+        if not hmac.compare_digest(got_sig, srv_exp):
             raise ValueError("Sunucu lisans imzası doğrulanamadı.")
 
     ver_at = now_iso()
@@ -4145,7 +4124,7 @@ def _activate_license_online(license_key):
 
 # ===== v1.2.1: EVRENSEL BULUT <-> YEREL GÖÇ KÖPRÜSÜ (JSON + ZIP ÇİFT BİÇİM) =====
 def _import_company_bundle_dict(bundle, pdf_entries=None):
-    """Hem Bulut'tan gelen .json hem Yerel .zip içindeki company_bundle.json sözlüğünü aynı motorla içe aktarır."""
+    """Hem Bulut (.json) hem Yerel (.zip) devir paketlerini güvenli şekilde (UUID, çalışan birleştirme, ID çakışma koruması) içe aktarır."""
     pdf_entries = pdf_entries or {}
     if not isinstance(bundle, dict) or bundle.get("format") != "EK2_COMPANY_HANDOVER":
         raise ValueError("Desteklenmeyen devir paketi biçimi (yalnızca Tam Tıbbi Devir paketi içe aktarılabilir).")
@@ -4167,7 +4146,9 @@ def _import_company_bundle_dict(bundle, pdf_entries=None):
                 if (co_sgk and str(r["sgk"] or "").strip() == co_sgk) or tr_lower(r["name"]) == tr_lower(co_name):
                     existing_co = r["id"]
                     break
-            target_cid = existing_co or str(co.get("id") or uuid.uuid4())
+            raw_cid = str(co.get("id") or "").strip()
+            # P1-06: Yalnızca güvenli karakterli şirket ID kabul et; aksi hâlde yeni UUID üret
+            target_cid = existing_co or (raw_cid if _is_safe_id(raw_cid) else str(uuid.uuid4()))
             if not existing_co:
                 if conn.execute("SELECT id FROM companies WHERE id = ?", (target_cid,)).fetchone():
                     target_cid = str(uuid.uuid4())
@@ -4190,14 +4171,51 @@ def _import_company_bundle_dict(bundle, pdf_entries=None):
                 tc = str(e.get("tc") or "").strip()
                 if not tc:
                     continue
-                cur_e = conn.execute("SELECT id FROM employees WHERE company_id = ? AND tc = ?", (target_cid, tc)).fetchone()
+                cur_e = conn.execute("SELECT * FROM employees WHERE company_id = ? AND tc = ?", (target_cid, tc)).fetchone()
+                in_vals = {
+                    "name": str(e.get("name", "") or "").strip(),
+                    "birth_date": str(e.get("birth_date", e.get("birthDate", "")) or ""),
+                    "gender": str(e.get("gender", "") or ""),
+                    "phone": str(e.get("phone", "") or ""),
+                    "address": str(e.get("address", "") or ""),
+                    "education": str(e.get("education", "") or ""),
+                    "occupation": str(e.get("occupation", "") or ""),
+                    "start_date": str(e.get("start_date", e.get("startDate", "")) or ""),
+                    "birth_place": str(e.get("birth_place", e.get("birthPlace", "")) or ""),
+                    "marital_status": str(e.get("marital_status", e.get("maritalStatus", "")) or ""),
+                    "children_count": str(e.get("children_count", e.get("childrenCount", "")) or ""),
+                    "department": str(e.get("department", "") or ""),
+                    "first_aid": str(e.get("first_aid", e.get("firstAid", "")) or ""),
+                    "first_aid_valid_until": str(e.get("first_aid_valid_until", e.get("firstAidValidUntil", "")) or ""),
+                    "status": "passive" if str(e.get("status") or "").lower() in ("passive", "pasif") else ("active" if str(e.get("status") or "").lower() in ("active", "aktif") else ""),
+                    "left_date": str(e.get("left_date", e.get("leftDate", "")) or ""),
+                    "left_note": str(e.get("left_note", e.get("leftNote", "")) or ""),
+                    "custom_next_date": str(e.get("custom_next_date", e.get("customNextDate", "")) or ""),
+                    "risk_note": str(e.get("risk_note", e.get("riskNote", "")) or ""),
+                }
                 if cur_e:
+                    # P1-09: Eşleşen mevcut çalışanı boş alanları koruyarak güncelle (Bulut paritesi)
                     new_eid = cur_e["id"]
+                    def _pick(k):
+                        return in_vals[k] if in_vals[k] != "" else (cur_e[k] or "")
+                    conn.execute(
+                        """UPDATE employees SET
+                           name=?, birth_date=?, gender=?, phone=?, address=?, education=?, occupation=?,
+                           start_date=?, birth_place=?, marital_status=?, children_count=?, department=?,
+                           first_aid=?, first_aid_valid_until=?, status=?, left_date=?, left_note=?,
+                           custom_next_date=?, risk_note=? WHERE id=?""",
+                        (
+                            _pick("name"), _pick("birth_date"), _pick("gender"), _pick("phone"), _pick("address"),
+                            _pick("education"), _pick("occupation"), _pick("start_date"), _pick("birth_place"),
+                            _pick("marital_status"), _pick("children_count"), _pick("department"),
+                            _pick("first_aid"), _pick("first_aid_valid_until"), _pick("status") or "active",
+                            _pick("left_date"), _pick("left_note"), _pick("custom_next_date"), _pick("risk_note"),
+                            new_eid,
+                        ),
+                    )
                     emp_updated += 1
                 else:
-                    new_eid = old_eid or str(uuid.uuid4())
-                    if conn.execute("SELECT id FROM employees WHERE id = ?", (new_eid,)).fetchone():
-                        new_eid = str(uuid.uuid4())
+                    new_eid = old_eid if (_is_safe_id(old_eid) and not conn.execute("SELECT id FROM employees WHERE id = ?", (old_eid,)).fetchone()) else str(uuid.uuid4())
                     conn.execute(
                         """INSERT INTO employees
                            (id, company_id, tc, name, birth_date, gender, phone, address, education, occupation,
@@ -4205,31 +4223,46 @@ def _import_company_bundle_dict(bundle, pdf_entries=None):
                             first_aid, first_aid_valid_until, status, left_date, left_note, custom_next_date, risk_note)
                            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                         (
-                            new_eid, target_cid, tc, e.get("name", ""),
-                            e.get("birth_date", e.get("birthDate", "")), e.get("gender", ""),
-                            str(e.get("phone", "") or ""), e.get("address", ""), e.get("education", ""),
-                            e.get("occupation", ""), e.get("start_date", e.get("startDate", "")),
-                            e.get("birth_place", e.get("birthPlace", "")),
-                            e.get("marital_status", e.get("maritalStatus", "")),
-                            str(e.get("children_count", e.get("childrenCount", "")) or ""),
-                            e.get("department", ""), e.get("first_aid", e.get("firstAid", "")),
-                            e.get("first_aid_valid_until", e.get("firstAidValidUntil", "")),
-                            "passive" if str(e.get("status") or "active").lower() == "passive" else "active",
-                            e.get("left_date", e.get("leftDate", "")),
-                            e.get("left_note", e.get("leftNote", "")),
-                            e.get("custom_next_date", e.get("customNextDate", "")),
-                            e.get("risk_note", e.get("riskNote", "")),
+                            new_eid, target_cid, tc, in_vals["name"], in_vals["birth_date"], in_vals["gender"],
+                            in_vals["phone"], in_vals["address"], in_vals["education"], in_vals["occupation"],
+                            in_vals["start_date"], in_vals["birth_place"], in_vals["marital_status"],
+                            in_vals["children_count"], in_vals["department"], in_vals["first_aid"],
+                            in_vals["first_aid_valid_until"], in_vals["status"] or "active",
+                            in_vals["left_date"], in_vals["left_note"], in_vals["custom_next_date"], in_vals["risk_note"],
                         ),
                     )
                     emp_added += 1
                 if old_eid:
                     eid_map[old_eid] = new_eid
 
+            # P1-10: Başka şirkete ait ID çakışmasında mevcut kaydı ASLA ezme — yeni UUID'ye remap et
+            def _safe_record_id(table, pk_col, candidate_id):
+                cand = str(candidate_id or "").strip()
+                if not cand or not _is_safe_id(cand):
+                    return str(uuid.uuid4())
+                if table == "medical_records":
+                    row = conn.execute("SELECT record_json FROM medical_records WHERE report_id = ?", (cand,)).fetchone()
+                    if row:
+                        try:
+                            owner_cid = str((json.loads(row["record_json"]).get("company") or {}).get("id") or "")
+                        except Exception:
+                            owner_cid = ""
+                        if owner_cid and owner_cid != target_cid:
+                            return str(uuid.uuid4())
+                    return cand
+                row = conn.execute(f"SELECT company_id FROM {table} WHERE {pk_col} = ?", (cand,)).fetchone()
+                if row and str(row["company_id"] or "") != target_cid:
+                    return str(uuid.uuid4())
+                return cand
+
+            rid_map = {}
             med_cnt = 0
             for mr in bundle.get("medical_records") or []:
-                rid = str(mr.get("report_id") or "")
-                if not rid:
+                old_rid = str(mr.get("report_id") or "").strip()
+                if not old_rid:
                     continue
+                new_rid = _safe_record_id("medical_records", "report_id", old_rid)
+                rid_map[old_rid] = new_rid
                 rec_json = str(mr.get("record_json") or "{}")
                 parsed = {}
                 try:
@@ -4244,18 +4277,20 @@ def _import_company_bundle_dict(bundle, pdf_entries=None):
                     """INSERT OR REPLACE INTO medical_records
                        (report_id, tc, record_json, saved_at, blood_group, vaccine_tetanus, bp_sys, bp_dia, weight, bmi)
                        VALUES (?,?,?,?,?,?,?,?,?,?)""",
-                    (rid, mr.get("tc", ""), rec_json, mr.get("saved_at") or now_iso(), bg, tet, bps, bpd, wt, bmi),
+                    (new_rid, mr.get("tc", ""), rec_json, mr.get("saved_at") or now_iso(), bg, tet, bps, bpd, wt, bmi),
                 )
                 med_cnt += 1
 
+            # P1-01 & P1-05: Yalnız .pdf + %PDF- dosyalarını güvenli şekilde çıkar
             pdf_extracted = 0
-            arc_resolved = arc_root.resolve()
             for rel_k, data_b in pdf_entries.items():
                 if not rel_k.startswith("pdfs/"):
                     continue
                 sub_rel = rel_k[len("pdfs/"):]
+                if not sub_rel.lower().endswith(".pdf") or len(data_b) < 200 or data_b[:5] != b"%PDF-":
+                    raise ValueError(f"Güvenlik hatası: Geçersiz PDF dosyası ({rel_k}).")
                 target_p = (arc_root / sub_rel).resolve()
-                if not str(target_p).startswith(str(arc_resolved)):
+                if not _is_path_within(target_p, arc_root):
                     raise ValueError(f"Güvenlik ihlali: {rel_k}")
                 target_p.parent.mkdir(parents=True, exist_ok=True)
                 target_p.write_bytes(data_b)
@@ -4263,9 +4298,11 @@ def _import_company_bundle_dict(bundle, pdf_entries=None):
 
             rep_cnt = 0
             for r in bundle.get("reports") or []:
-                rid = r.get("report_id") or r.get("reportId") or ""
-                if not rid:
+                old_rid = str(r.get("report_id") or r.get("reportId") or "").strip()
+                if not old_rid:
                     continue
+                new_rid = rid_map.get(old_rid) or _safe_record_id("reports", "report_id", old_rid)
+                rid_map[old_rid] = new_rid
                 old_e = str(r.get("employee_id") or r.get("employeeId") or "")
                 new_eid = eid_map.get(old_e, old_e)
                 conn.execute(
@@ -4273,7 +4310,7 @@ def _import_company_bundle_dict(bundle, pdf_entries=None):
                        (report_id, employee_id, company_id, report_date, exam_type, file_name, rel_path, created_at)
                        VALUES (?,?,?,?,?,?,?,?)""",
                     (
-                        rid, new_eid, target_cid,
+                        new_rid, new_eid, target_cid,
                         r.get("report_date", r.get("date", "")),
                         r.get("exam_type", r.get("type", "")),
                         r.get("file_name", r.get("fileName", "")),
@@ -4284,72 +4321,79 @@ def _import_company_bundle_dict(bundle, pdf_entries=None):
                 rep_cnt += 1
 
             for r in bundle.get("ek3_records") or []:
-                ek3_id = r.get("ek3_id") or r.get("ek3Id") or ""
-                if not ek3_id:
+                old_id = str(r.get("ek3_id") or r.get("ek3Id") or "").strip()
+                if not old_id:
                     continue
+                new_id = rid_map.get(old_id) or _safe_record_id("ek3_records", "ek3_id", old_id)
+                old_ek2 = str(r.get("ek2_report_id", r.get("ek2ReportId", "")) or "")
                 old_e = str(r.get("employee_id") or r.get("employeeId") or "")
                 new_eid = eid_map.get(old_e, old_e)
                 conn.execute(
                     "INSERT OR REPLACE INTO ek3_records (ek3_id, ek2_report_id, company_id, employee_id, exam_date, data_json, created_at) VALUES (?,?,?,?,?,?,?)",
-                    (ek3_id, r.get("ek2_report_id", r.get("ek2ReportId", "")), target_cid, new_eid, r.get("exam_date", r.get("examDate", "")), r.get("data_json", "{}"), r.get("created_at") or now_iso()),
+                    (new_id, rid_map.get(old_ek2, old_ek2), target_cid, new_eid, r.get("exam_date", r.get("examDate", "")), r.get("data_json", "{}"), r.get("created_at") or now_iso()),
                 )
 
             for r in bundle.get("ise_donus_records") or []:
-                rid = r.get("id") or ""
-                if not rid:
+                old_id = str(r.get("id") or "").strip()
+                if not old_id:
                     continue
+                new_id = rid_map.get(old_id) or _safe_record_id("ise_donus_records", "id", old_id)
                 old_e = str(r.get("employee_id") or r.get("employeeId") or "")
                 new_eid = eid_map.get(old_e, old_e)
                 conn.execute(
                     "INSERT OR REPLACE INTO ise_donus_records (id, company_id, employee_id, exam_date, data_json, created_at) VALUES (?,?,?,?,?,?)",
-                    (rid, target_cid, new_eid, r.get("exam_date", r.get("examDate", "")), r.get("data_json", "{}"), r.get("created_at") or now_iso()),
+                    (new_id, target_cid, new_eid, r.get("exam_date", r.get("examDate", "")), r.get("data_json", "{}"), r.get("created_at") or now_iso()),
                 )
 
             for r in bundle.get("forklift_records") or []:
-                rid = r.get("id") or ""
-                if not rid:
+                old_id = str(r.get("id") or "").strip()
+                if not old_id:
                     continue
+                new_id = rid_map.get(old_id) or _safe_record_id("forklift_records", "id", old_id)
                 old_e = str(r.get("employee_id") or r.get("employeeId") or "")
                 new_eid = eid_map.get(old_e, old_e)
                 conn.execute(
                     "INSERT OR REPLACE INTO forklift_records (id, company_id, employee_id, exam_date, data_json, created_at) VALUES (?,?,?,?,?,?)",
-                    (rid, target_cid, new_eid, r.get("exam_date", r.get("examDate", "")), r.get("data_json", "{}"), r.get("created_at") or now_iso()),
+                    (new_id, target_cid, new_eid, r.get("exam_date", r.get("examDate", "")), r.get("data_json", "{}"), r.get("created_at") or now_iso()),
                 )
 
             for r in bundle.get("kaza_records") or []:
-                rid = r.get("id") or ""
-                if not rid:
+                old_id = str(r.get("id") or "").strip()
+                if not old_id:
                     continue
+                new_id = _safe_record_id("kaza_records", "id", old_id)
                 conn.execute(
                     """INSERT OR REPLACE INTO kaza_records
                        (id, company_id, company_name, tc, name, event_date, event_time, place, body_part, limb_loss, hospital, rel_path, created_at, data_json)
                        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                    (rid, target_cid, co_name, r.get("tc", ""), r.get("name", ""), r.get("event_date", ""), r.get("event_time", ""), r.get("place", ""), r.get("body_part", ""), r.get("limb_loss", "Yok"), r.get("hospital", ""), r.get("rel_path", ""), r.get("created_at") or now_iso(), r.get("data_json", "{}")),
+                    (new_id, target_cid, co_name, r.get("tc", ""), r.get("name", ""), r.get("event_date", ""), r.get("event_time", ""), r.get("place", ""), r.get("body_part", ""), r.get("limb_loss", "Yok"), r.get("hospital", ""), r.get("rel_path", ""), r.get("created_at") or now_iso(), r.get("data_json", "{}")),
                 )
 
             for r in bundle.get("sevk_records") or []:
-                rid = r.get("id") or ""
-                if not rid:
+                old_id = str(r.get("id") or "").strip()
+                if not old_id:
                     continue
+                new_id = _safe_record_id("sevk_records", "id", old_id)
                 conn.execute(
                     """INSERT OR REPLACE INTO sevk_records
                        (id, company_id, company_name, tc, name, sevk_date, branch, reason, urgency, hospital, rel_path, created_at, data_json)
                        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                    (rid, target_cid, co_name, r.get("tc", ""), r.get("name", ""), r.get("sevk_date", ""), r.get("branch", ""), r.get("reason", ""), r.get("urgency", "Rutin"), r.get("hospital", ""), r.get("rel_path", ""), r.get("created_at") or now_iso(), r.get("data_json", "{}")),
+                    (new_id, target_cid, co_name, r.get("tc", ""), r.get("name", ""), r.get("sevk_date", ""), r.get("branch", ""), r.get("reason", ""), r.get("urgency", "Rutin"), r.get("hospital", ""), r.get("rel_path", ""), r.get("created_at") or now_iso(), r.get("data_json", "{}")),
                 )
 
             polk_cnt = 0
             for p in bundle.get("poliklinik_ledger") or []:
-                pid = p.get("id") or ""
-                if not pid:
+                old_pid = str(p.get("id") or "").strip()
+                if not old_pid:
                     continue
+                new_pid = _safe_record_id("poliklinik_ledger", "id", old_pid)
                 conn.execute(
                     """INSERT OR REPLACE INTO poliklinik_ledger
                        (id, protocol_no, source_ref, company_id, company_name, entry_date, entry_time, tc, name, job,
                         entry_type, vitals, complaint, diagnosis, meds, erecete_no, outcome, doctor_name, created_at)
                        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                     (
-                        pid, p.get("protocol_no", p.get("protocolNo", "")),
+                        new_pid, p.get("protocol_no", p.get("protocolNo", "")),
                         p.get("source_ref", p.get("sourceRef", "")), target_cid, co_name,
                         p.get("entry_date", p.get("date", "")), p.get("entry_time", p.get("time", "")),
                         p.get("tc", ""), p.get("name", ""), p.get("job", ""),
@@ -4370,12 +4414,13 @@ def _import_company_bundle_dict(bundle, pdf_entries=None):
         "companyId": target_cid,
         "companyName": co_name,
         "employeesAdded": emp_added,
+        "employeesUpdated": emp_updated,
         "employeesMatched": emp_updated,
         "medicalRecords": med_cnt,
         "reports": rep_cnt,
         "poliklinikRows": polk_cnt,
         "pdfsExtracted": pdf_extracted,
-        "message": f"'{co_name}' devir paketi başarıyla içe aktarıldı ({emp_added} yeni çalışan, {rep_cnt} rapor, {polk_cnt} poliklinik, {pdf_extracted} PDF).",
+        "message": f"'{co_name}' devir paketi başarıyla içe aktarıldı ({emp_added} yeni, {emp_updated} güncellenen çalışan, {rep_cnt} rapor, {polk_cnt} poliklinik, {pdf_extracted} PDF).",
     }
 
 
@@ -4461,13 +4506,13 @@ def import_full_system_bundle(raw_bytes):
     if stripped.startswith(b"{"):
         data = json.loads(raw_bytes.decode("utf-8"))
     else:
-        with zipfile.ZipFile(io.BytesIO(raw_bytes), "r") as zf:
-            if "system_migration.json" in zf.namelist():
-                data = json.loads(zf.read("system_migration.json").decode("utf-8"))
-            elif "company_bundle.json" in zf.namelist():
-                return import_company_handover_zip(raw_bytes)
-            else:
-                raise ValueError("ZIP içinde system_migration.json bulunamadı.")
+        entries = _safe_read_zip_entries(raw_bytes)
+        if "system_migration.json" in entries:
+            data = json.loads(entries["system_migration.json"].decode("utf-8"))
+        elif "company_bundle.json" in entries:
+            return import_company_handover_zip(raw_bytes)
+        else:
+            raise ValueError("ZIP içinde system_migration.json bulunamadı.")
 
     fmt = data.get("format")
     if fmt == "EK2_COMPANY_HANDOVER":
@@ -4543,8 +4588,16 @@ class EK2Handler(BaseHTTPRequestHandler):
             return True
         cookies = _parse_cookies(self.headers.get("Cookie", ""))
         sid = cookies.get("ek2_sess", "")
+        now_t = time.time()
         with AUTH_LOCK:
-            return bool(sid) and sid in ACTIVE_SESSIONS
+            last_seen = ACTIVE_SESSIONS.get(sid)
+            if last_seen is None:
+                return False
+            if (now_t - last_seen) > SESSION_IDLE_TIMEOUT_SEC:
+                ACTIVE_SESSIONS.pop(sid, None)
+                return False
+            ACTIVE_SESSIONS[sid] = now_t
+            return True
 
     def _is_licensed(self):
         if not LICENSE_CHECK_ENABLED:
@@ -4610,7 +4663,7 @@ class EK2Handler(BaseHTTPRequestHandler):
         if path in ("/", "/index.html"):
             idx_p = resolve_index_path()
             if not idx_p.exists():
-                self.send_error(404, "Index.html bulunamadı.")
+                self._send_json(404, {"ok": False, "error": "Index.html bulunamadı."})
                 return
             html_txt = idx_p.read_text(encoding="utf-8")
             csrf_meta = f'<meta name="ek2-csrf" content="{SESSION_CSRF_TOKEN}">'
@@ -4703,6 +4756,9 @@ class EK2Handler(BaseHTTPRequestHandler):
             if not self._is_session_unlocked():
                 self._send_json(401, {"ok": False, "locked": True, "error": "Oturum kilitli. Önce PIN giriniz."})
                 return
+            if not self._is_licensed():
+                self._send_json(402, {"ok": False, "licenseRequired": True, "error": "Lisans doğrulaması gerekli."})
+                return
             try:
                 zbytes = build_backup_zip_bytes()
                 fname = f"EK2_Yedek_{today_iso()}.zip"
@@ -4745,6 +4801,9 @@ class EK2Handler(BaseHTTPRequestHandler):
             if not self._is_session_unlocked():
                 self._send_json(401, {"ok": False, "locked": True, "error": "Oturum kilitli. Önce PIN giriniz."})
                 return
+            if not self._is_licensed():
+                self._send_json(402, {"ok": False, "licenseRequired": True, "error": "Lisans doğrulaması gerekli."})
+                return
             try:
                 qs = urllib.parse.parse_qs(parsed.query)
                 cid = (qs.get("id") or [""])[0]
@@ -4766,17 +4825,28 @@ class EK2Handler(BaseHTTPRequestHandler):
             if not self._is_session_unlocked():
                 self._send_json(401, {"ok": False, "locked": True, "error": "Oturum kilitli. Önce PIN giriniz."})
                 return
+            if not self._is_licensed():
+                self._send_json(402, {"ok": False, "licenseRequired": True, "error": "Lisans doğrulaması gerekli."})
+                return
             rel = urllib.parse.unquote(path[len("/files/"):])
             try:
                 arc_root = get_active_archive_dir()
                 target = (arc_root / rel).resolve()
-                if not str(target).startswith(str(arc_root.resolve())) or not target.exists():
-                    self.send_error(404, "Dosya bulunamadı.")
+                # P1-01 & P1-05: is_relative_to + normal dosya + yalnız .pdf + %PDF- başlık doğrulaması
+                if not _is_path_within(target, arc_root) or not target.exists() or not target.is_file():
+                    self._send_json(404, {"ok": False, "error": "Dosya bulunamadı."})
+                    return
+                if target.suffix.lower() != ".pdf":
+                    self._send_json(403, {"ok": False, "error": "Yalnızca PDF dosyaları sunulabilir."})
                     return
                 data = target.read_bytes()
-                ctype = mimetypes.guess_type(str(target))[0] or "application/pdf"
+                if len(data) < 5 or data[:5] != b"%PDF-":
+                    self._send_json(403, {"ok": False, "error": "Geçersiz PDF içeriği engellendi."})
+                    return
                 self.send_response(200)
-                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Type", "application/pdf")
+                self.send_header("Content-Security-Policy", "sandbox")
+                self.send_header("Content-Disposition", _content_disposition_header(target.name).replace("attachment;", "inline;", 1))
                 self._send_security_headers()
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
@@ -4823,7 +4893,7 @@ class EK2Handler(BaseHTTPRequestHandler):
                 if _verify_pin(pin):
                     sid = secrets.token_urlsafe(32)
                     with AUTH_LOCK:
-                        ACTIVE_SESSIONS.add(sid)
+                        ACTIVE_SESSIONS[sid] = time.time()
                         PIN_FAIL_STATE["count"] = 0
                         PIN_FAIL_STATE["lock_until"] = 0.0
                     cookie = f"ek2_sess={sid}; HttpOnly; SameSite=Strict; Path=/"
@@ -4847,7 +4917,7 @@ class EK2Handler(BaseHTTPRequestHandler):
             cookies = _parse_cookies(self.headers.get("Cookie", ""))
             sid = cookies.get("ek2_sess", "")
             with AUTH_LOCK:
-                ACTIVE_SESSIONS.discard(sid)
+                ACTIVE_SESSIONS.pop(sid, None)
             cookie = "ek2_sess=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"
             self._send_json(200, {"ok": True, "unlocked": False}, extra_headers=[("Set-Cookie", cookie)])
             return
@@ -4865,7 +4935,7 @@ class EK2Handler(BaseHTTPRequestHandler):
                 if res["pinEnabled"]:
                     sid = secrets.token_urlsafe(32)
                     with AUTH_LOCK:
-                        ACTIVE_SESSIONS.add(sid)
+                        ACTIVE_SESSIONS[sid] = time.time()
                     extra.append(("Set-Cookie", f"ek2_sess={sid}; HttpOnly; SameSite=Strict; Path=/"))
                 self._send_json(200, {"ok": True, **res}, extra_headers=extra)
             except Exception as exc:

@@ -1,7 +1,7 @@
 /* ===== TEMEL YARDIMCILAR ===== */
 const $ = id => document.getElementById(id);
 const val = id => ($(id) ? String($(id).value || '').trim() : '');
-const escHtml = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const escHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad2 = n => String(n).padStart(2, '0');
 const todayIsoLocal = () => { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); };
 const formatDateTr = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? m[3]+'.'+m[2]+'.'+m[1] : String(iso || ''); };
@@ -840,7 +840,9 @@ function updateConclusionUI() {
   if (types.includes('2')) lines.push('2- ' + (texts.length ? texts.join(', ') : '…') + ' şartı ile çalışmaya elverişlidir.');
   const ex = getCheckedChips('conclusionExtrasChips');
   if (ex.length) lines.push('Ek hususlar: ' + ex.join(', '));
-  $('conclPreview').innerHTML = lines.map(escHtml).join('<br>');
+  const _coObj = companies.find(c => String(c.id) === val('company'));
+  const _ctxHdr = val('eName') ? ('<b>✓ PDF Son Kontrol:</b> ' + escHtml(val('eName')) + (_coObj ? ' · ' + escHtml(_coObj.name) : '') + (val('examDate') ? ' · ' + escHtml(formatDateTr(val('examDate'))) : '') + (val('examType') ? ' (' + escHtml(val('examType')) + ')' : '') + '<br>') : '';
+  $('conclPreview').innerHTML = _ctxHdr + lines.map(escHtml).join('<br>');
   $('conclPreview').style.display = lines.length ? 'block' : 'none';
 }
 
@@ -993,8 +995,35 @@ function validateBeforeSave() {
       el.insertAdjacentElement('afterend', d);
       if (!first) first = el;
     });
-    if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    message('saveMessage', probs.length + ' alan eksik veya hatalı. Kırmızı alanları düzeltiniz.', 'error');
+    if (first) {
+      first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      try { first.focus(); } catch (e) {}
+    }
+    const msgEl = $('saveMessage');
+    if (msgEl) {
+      msgEl.className = 'message error';
+      msgEl.innerHTML = '';
+      const hdr = document.createElement('b');
+      hdr.textContent = probs.length + ' alan eksik/hatalı';
+      msgEl.appendChild(hdr);
+      msgEl.appendChild(document.createTextNode(' (gitmek için tıklayın): '));
+      probs.forEach(([id, m]) => {
+        const a = document.createElement('a');
+        a.href = '#';
+        a.style.cssText = 'color:#991b1b;text-decoration:underline;margin-right:8px';
+        a.textContent = m;
+        a.addEventListener('click', ev => {
+          ev.preventDefault();
+          const tgt = $(id);
+          if (!tgt) return;
+          const card = tgt.closest('.card');
+          if (card) card.classList.remove('collapsed');
+          tgt.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          try { tgt.focus(); } catch (e) {}
+        });
+        msgEl.appendChild(a);
+      });
+    }
     return false;
   }
   return true;

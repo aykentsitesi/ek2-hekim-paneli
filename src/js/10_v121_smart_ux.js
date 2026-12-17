@@ -1,21 +1,18 @@
 /* ===== v1.2.1: AKILLI ALAN HAFIZASI, VİTAL KIYAS, GERÇEK T.C. KONTROLÜ, KISAYOLLAR & ŞABLON DURUMU ===== */
 
-/* 1. AKILLI ALAN HAFIZASI (0 ms yerel localStorage — KVKK kimlik alanları kesinlikle hariç) */
-const SMART_FIELD_HIST_KEY = 'ek2_field_hist_v1';
+/* 1. AKILLI OPERASYONEL ALAN HAFIZASI (v1.2.2 KVKK Güvenli — YALNIZCA KİŞİSEL/KLİNİK OLMAYAN KURUMSAL ALANLAR) */
+const SMART_FIELD_HIST_KEY = 'ek2_ops_hist_v122';
 const SMART_FIELD_MAX = 25;
 
-// Yalnızca tekrarlanan klinik / operasyonel alanlar (T.C., Ad Soyad, Telefon, Adres, Doğum Tarihi KESİNLİKLE HARİÇ!)
+// KVKK: Eski klinik öneri anahtarını sürüm geçişinde otomatik temizle
+try { localStorage.removeItem('ek2_field_hist_v1'); } catch (e) {}
+
+// Sadece hasta/tanı/ilaç/şikâyet İÇERMEYEN standart kurumsal alanlar (hastalar arası klinik veri sızıntısı %0)
 const SMART_INPUT_IDS = [
-  'eRiskNote', 'vaccineTetanus', 'vaccineHepatitis', 'vaccineOther',
-  'conclusionText', 'conclusionOther', 'rFacility',
-  'flOrg', 'flCodes', 'kPlace', 'kTask', 'kBodyPart', 'kFirstAid', 'kHospital',
-  'sHospital', 'pDiagnosis'
+  'eOccupation', 'department', 'eEducation', 'birthPlace',
+  'rFacility', 'flOrg', 'kPlace', 'kTask', 'kHospital', 'sHospital'
 ];
-const SMART_TEXTAREA_IDS = [
-  'jobDescription', 'personalHistory', 'chronicDiseases', 'conclusionNote',
-  'e3Expl', 'rHistory', 'rPhysical', 'rTests', 'rDiagnosis', 'rTreatment', 'rRestrictions',
-  'flDiag', 'flDecisionText', 'sClinical', 'sQuestion', 'pComplaint', 'pMeds'
-];
+const SMART_TEXTAREA_IDS = [];
 
 function _loadFieldHistStore() {
   try { return JSON.parse(localStorage.getItem(SMART_FIELD_HIST_KEY) || '{}'); } catch (e) { return {}; }
@@ -27,7 +24,9 @@ function _saveFieldHistStore(store) {
 function recordSmartFieldValue(fieldId, rawVal) {
   const v = String(rawVal || '').trim();
   if (v.length < 3 || v.length > 260) return;
-  if (/^\d{11}$/.test(v)) return; // T.C. benzeri sayıları kaydetme
+  if (!SMART_INPUT_IDS.includes(fieldId)) return; // Yalnızca izinli operasyonel alanlar
+  if (/\d{11}/.test(v)) return; // T.C. benzeri sayıları kaydetme
+  if (typeof detectKvkkTerms === 'function' && detectKvkkTerms(v).length) return; // Klinik/ilaç terimi varsa kaydetme
   const store = _loadFieldHistStore();
   const list = Array.isArray(store[fieldId]) ? store[fieldId] : [];
   const next = [v].concat(list.filter(x => x.toLocaleLowerCase('tr') !== v.toLocaleLowerCase('tr'))).slice(0, SMART_FIELD_MAX);

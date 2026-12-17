@@ -93,40 +93,67 @@ function maskSensitiveForAi(rawText) {
   return out;
 }
 
-// Merkezi fetch KVKK güvenlik duvarı (fail-closed): generativelanguage.googleapis.com isteklerini denetler ve maskeler
+// Merkezi fetch KVKK güvenlik duvarı (v1.2.2 fail-closed): String, URL ve Request nesnelerinde tam hostname kontrolü + tüm metin alanlarını (system_instruction dahil) maskeler
+function _resolveFetchUrlString_(resource) {
+  if (typeof resource === 'string') return resource;
+  if (resource && typeof resource === 'object') {
+    if (typeof resource.href === 'string') return resource.href;
+    if (typeof resource.url === 'string') return resource.url;
+  }
+  return String(resource || '');
+}
+
+function _maskGeminiPayloadDeep_(node) {
+  if (node == null) return node;
+  if (typeof node === 'string') return maskSensitiveForAi(node);
+  if (Array.isArray(node)) {
+    for (let i = 0; i < node.length; i++) node[i] = _maskGeminiPayloadDeep_(node[i]);
+    return node;
+  }
+  if (typeof node === 'object') {
+    if ('inline_data' in node || 'inlineData' in node || 'file_data' in node || 'fileData' in node) {
+      throw new Error('KVKK Güvenlik Politikası: Kimlik bilgisi içerebilecek PDF veya görsel dosyaları harici AI sunucularına gönderilemez.');
+    }
+    Object.keys(node).forEach(k => {
+      if (k === 'responseMimeType') return;
+      node[k] = _maskGeminiPayloadDeep_(node[k]);
+    });
+  }
+  return node;
+}
+
 (function installKvkkFetchGuard() {
   if (window._kvkkFetchGuardInstalled || typeof window.fetch !== 'function') return;
   window._kvkkFetchGuardInstalled = true;
   const origFetch = window.fetch.bind(window);
 
   window.fetch = function(resource, init) {
-    const url = typeof resource === 'string' ? resource : (resource && resource.url) || '';
-    if (url.indexOf('generativelanguage.googleapis.com') !== -1) {
+    const rawUrl = _resolveFetchUrlString_(resource);
+    let parsedUrl = null;
+    try { parsedUrl = new URL(rawUrl, window.location.href); } catch (e) {}
+    const host = parsedUrl ? String(parsedUrl.hostname || '').toLowerCase() : '';
+    const isGeminiHost = (host === 'generativelanguage.googleapis.com' || host.endsWith('.generativelanguage.googleapis.com'));
+
+    if (isGeminiHost) {
       if (!isAiEnabled()) {
         return Promise.reject(new Error('Yapay Zekâ Asistanı kapalı. Ayarlar > Hekim Bilgileri bölümünden etkinleştirebilirsiniz.'));
       }
-      if (!init || typeof init.body !== 'string') {
-        return Promise.reject(new Error('KVKK Güvenlik Politikası: Doğrulanamayan yapay zekâ isteği engellendi.'));
-      }
-      try {
-        const payload = JSON.parse(init.body);
-        if (Array.isArray(payload.contents)) {
-          for (let i = 0; i < payload.contents.length; i++) {
-            const parts = payload.contents[i] && payload.contents[i].parts;
-            if (!Array.isArray(parts)) continue;
-            for (let j = 0; j < parts.length; j++) {
-              if (parts[j] && parts[j].inline_data) {
-                return Promise.reject(new Error('KVKK Güvenlik Politikası: Kimlik bilgisi içerebilecek PDF veya görsel dosyaları harici AI sunucularına gönderilemez.'));
-              }
-              if (parts[j] && typeof parts[j].text === 'string') {
-                parts[j].text = maskSensitiveForAi(parts[j].text);
-              }
-            }
-          }
+      const method = String((init && init.method) || (resource && resource.method) || 'GET').toUpperCase();
+      // Model keşfi GET /v1beta/models isteğine izin ver; içerik gönderen tüm istekleri sıkı doğrula
+      if (method !== 'GET') {
+        if (!init || typeof init.body !== 'string') {
+          return Promise.reject(new Error('KVKK Güvenlik Politikası: Doğrulanamayan yapay zekâ isteği (Request/non-string body) engellendi.'));
         }
-        init = Object.assign({}, init, { body: JSON.stringify(payload) });
-      } catch (e) {
-        return Promise.reject(new Error('KVKK Güvenlik Politikası: Yapay zekâ veri paketi doğrulanamadığı için gönderim engellendi.'));
+        try {
+          const payload = JSON.parse(init.body);
+          _maskGeminiPayloadDeep_(payload);
+          init = Object.assign({}, init, { body: JSON.stringify(payload) });
+          resource = parsedUrl.href;
+        } catch (e) {
+          return Promise.reject(new Error(e && e.message && e.message.indexOf('KVKK') === 0
+            ? e.message
+            : 'KVKK Güvenlik Politikası: Yapay zekâ veri paketi doğrulanamadığı için gönderim engellendi.'));
+        }
       }
     }
     return origFetch(resource, init);

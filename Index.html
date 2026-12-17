@@ -1267,7 +1267,7 @@
     .upd-btn:hover { background: #f4d47c; }
 
   
-    /* ===== v1.2.1: YEREL PIN KİLİDİ & GÜVENLİK / GERİ YÜKLEME ===== */
+    /* ===== v1.2.2: YEREL PIN KİLİDİ & GÜVENLİK / GERİ YÜKLEME ===== */
     .pin-lock-overlay {
       position: fixed; inset: 0; z-index: 99999;
       background: radial-gradient(circle at top, #16243d 0%, #07101e 100%);
@@ -1288,7 +1288,7 @@
     }
 
   
-    /* ===== v1.2.1 P1: ÖZET PANO, PASİF PERSONEL, KLİNİK ŞERİT & ROZETLER ===== */
+    /* ===== v1.2.2 P1: ÖZET PANO, PASİF PERSONEL, KLİNİK ŞERİT & ROZETLER ===== */
     .dash-kpi-grid {
       display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px;
     }
@@ -1342,7 +1342,7 @@
     }
     .draft-pill.show { display: inline-flex; }
 
-/* ===== v1.2.1 P2: DEMO MODU ÇUBUĞU, ŞİRKET DEVİR MODALI & TEMİZ KAPATMA ===== */
+/* ===== v1.2.2 P2: DEMO MODU ÇUBUĞU, ŞİRKET DEVİR MODALI & TEMİZ KAPATMA ===== */
     .demo-banner {
       display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
       padding: 9px 22px; background: linear-gradient(90deg, #92400e 0%, #b45309 100%);
@@ -1365,7 +1365,7 @@
       position: fixed; inset: 0; z-index: 999999; background: #07101e; color: #f8fafc;
       display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px;
     }
-/* ===== v1.2.1: SAF CSS BİLGİ BALONLARI, AKILLI ALAN HAFIZASI, VİTAL KIYAS & LİSANS ===== */
+/* ===== v1.2.2: SAF CSS BİLGİ BALONLARI, AKILLI ALAN HAFIZASI, VİTAL KIYAS & LİSANS ===== */
 .info-tip {
   display: inline-flex; align-items: center; justify-content: center;
   width: 16px; height: 16px; border-radius: 50%; margin-left: 4px;
@@ -1431,7 +1431,7 @@
 <body>
 <div id="toastHost" class="toast-host"></div>
 
-<!-- YEREL PIN KİLİT EKRANI (v1.2.1) -->
+<!-- YEREL PIN KİLİT EKRANI (v1.2.2) -->
 <div id="pinLockOverlay" class="pin-lock-overlay">
   <div class="pin-lock-card">
     <div style="font-size:34px;margin-bottom:6px">🔐</div>
@@ -1443,7 +1443,7 @@
   </div>
 </div>
 
-<!-- YEREL LİSANS & CİHAZ AKTİVASYON EKRANI (v1.2.1 — LICENSE_CHECK_ENABLED=True iken aktif) -->
+<!-- YEREL LİSANS & CİHAZ AKTİVASYON EKRANI (v1.2.2 — LICENSE_CHECK_ENABLED=True iken aktif) -->
 <div id="licenseLockOverlay" class="pin-lock-overlay" style="z-index:100000">
   <div class="pin-lock-card" style="width:min(450px,95vw)">
     <div style="font-size:34px;margin-bottom:6px">🔑</div>
@@ -1493,6 +1493,7 @@
     </nav>
 
     <div class="sb-foot">
+      <div class="sb-grp-lbl" style="padding:0 4px 2px">Sistem & Araçlar</div>
       <button type="button" class="sb-tool-btn" onclick="openDrawer('archive')">🗂 Arşiv & Günlük Sıra</button>
       <button type="button" class="sb-tool-btn" onclick="openModal('settingsModal')">⚙️ Ayarlar & Kaşe/İmza</button>
       <button type="button" class="sb-tool-btn" onclick="openModal('pwaGuideModal')">📱 Telefona / Masaüstüne Ekle</button>
@@ -1542,7 +1543,7 @@
       </div>
     </div>
 
-        <!-- ==================== MOD 0: SABAH ÖZET PANOSU (v1.2.1 LAZY-LOAD) ==================== -->
+        <!-- ==================== MOD 0: SABAH ÖZET PANOSU (v1.2.2 LAZY-LOAD) ==================== -->
     <div id="viewDash" class="mode-view">
       <div class="ctx-bar">
         <button type="button" class="mob-menu-btn" onclick="toggleSidebar()">☰</button>
@@ -2988,7 +2989,7 @@
   <div class="dr-body" id="drBody"></div>
 </aside>
 
-<!-- ŞİRKET EKLE / DÜZENLE / SİL MODALI (v1.2.1) -->
+<!-- ŞİRKET EKLE / DÜZENLE / SİL MODALI (v1.2.2) -->
 <div class="modal" id="companyModal">
   <div class="dr-head">
     <b id="companyModalTitle">Yeni İşyeri / Şirket Ekle</b>
@@ -3154,7 +3155,7 @@
       <div id="importPreview" style="margin-top:10px"></div>
     </div>
     
-    <!-- GÜVENLİK & YEDEK (YEREL v1.2.1) -->
+    <!-- GÜVENLİK & YEDEK (YEREL v1.2.2) -->
     <div id="stPaneSec" style="display:none">
       <div class="pwa-platform-box" style="border-left-color:#0f213d">
         <b>🔐 Yerel Giriş PIN Kilidi (PBKDF2-SHA256)</b>
@@ -3462,7 +3463,7 @@
   </div>
   <div class="dr-body">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;background:#f8fafc;border:1px solid var(--border-soft);border-radius:8px;margin-bottom:12px;font-size:12px">
-      <span>Gönderim Ortamı: <b id="fbEnvBadge">Yerel · v1.2.1</b></span>
+      <span>Gönderim Ortamı: <b id="fbEnvBadge">Yerel · v1.2.2</b></span>
       <span class="note">KVKK Güvenli (Hasta verisi gönderilmez)</span>
     </div>
 
@@ -3498,7 +3499,7 @@
   </div>
 </div>
 
-<!-- ŞİRKET DEVİR PAKETİ (EXPORT / IMPORT) MODALI (v1.2.1 P2) -->
+<!-- ŞİRKET DEVİR PAKETİ (EXPORT / IMPORT) MODALI (v1.2.2 P2) -->
 <div class="modal" id="handoverModal" style="width:min(660px, 95vw)">
   <div class="dr-head">
     <b>📦 Şirket Devir Paketi (Export / Import)</b>
@@ -3553,7 +3554,7 @@
 /* ===== TEMEL YARDIMCILAR ===== */
 const $ = id => document.getElementById(id);
 const val = id => ($(id) ? String($(id).value || '').trim() : '');
-const escHtml = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const escHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad2 = n => String(n).padStart(2, '0');
 const todayIsoLocal = () => { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); };
 const formatDateTr = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? m[3]+'.'+m[2]+'.'+m[1] : String(iso || ''); };
@@ -4392,7 +4393,9 @@ function updateConclusionUI() {
   if (types.includes('2')) lines.push('2- ' + (texts.length ? texts.join(', ') : '…') + ' şartı ile çalışmaya elverişlidir.');
   const ex = getCheckedChips('conclusionExtrasChips');
   if (ex.length) lines.push('Ek hususlar: ' + ex.join(', '));
-  $('conclPreview').innerHTML = lines.map(escHtml).join('<br>');
+  const _coObj = companies.find(c => String(c.id) === val('company'));
+  const _ctxHdr = val('eName') ? ('<b>✓ PDF Son Kontrol:</b> ' + escHtml(val('eName')) + (_coObj ? ' · ' + escHtml(_coObj.name) : '') + (val('examDate') ? ' · ' + escHtml(formatDateTr(val('examDate'))) : '') + (val('examType') ? ' (' + escHtml(val('examType')) + ')' : '') + '<br>') : '';
+  $('conclPreview').innerHTML = _ctxHdr + lines.map(escHtml).join('<br>');
   $('conclPreview').style.display = lines.length ? 'block' : 'none';
 }
 
@@ -4545,8 +4548,35 @@ function validateBeforeSave() {
       el.insertAdjacentElement('afterend', d);
       if (!first) first = el;
     });
-    if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    message('saveMessage', probs.length + ' alan eksik veya hatalı. Kırmızı alanları düzeltiniz.', 'error');
+    if (first) {
+      first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      try { first.focus(); } catch (e) {}
+    }
+    const msgEl = $('saveMessage');
+    if (msgEl) {
+      msgEl.className = 'message error';
+      msgEl.innerHTML = '';
+      const hdr = document.createElement('b');
+      hdr.textContent = probs.length + ' alan eksik/hatalı';
+      msgEl.appendChild(hdr);
+      msgEl.appendChild(document.createTextNode(' (gitmek için tıklayın): '));
+      probs.forEach(([id, m]) => {
+        const a = document.createElement('a');
+        a.href = '#';
+        a.style.cssText = 'color:#991b1b;text-decoration:underline;margin-right:8px';
+        a.textContent = m;
+        a.addEventListener('click', ev => {
+          ev.preventDefault();
+          const tgt = $(id);
+          if (!tgt) return;
+          const card = tgt.closest('.card');
+          if (card) card.classList.remove('collapsed');
+          tgt.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          try { tgt.focus(); } catch (e) {}
+        });
+        msgEl.appendChild(a);
+      });
+    }
     return false;
   }
   return true;
@@ -5705,7 +5735,7 @@ function downloadE3ExcelTemplate() {
   const ws = XLSX.utils.aoa_to_sheet([headers, sample]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'PERSONEL_22_SUTUN');
-  XLSX.writeFile(wb, 'EK2_STANDART_PERSONEL_SABLONU_v1.2.1.xlsx');
+  XLSX.writeFile(wb, 'EK2_STANDART_PERSONEL_SABLONU_v1.2.2.xlsx');
 }
 
 function downloadSkippedExcelRows() {
@@ -6500,30 +6530,10 @@ const TR_NEIGHBORHOODS = [
   ['Atatürk Mah.', 'Ataşehir', 'İstanbul'], ['İçerenköy Mah.', 'Ataşehir', 'İstanbul'], ['Namık Kemal Mah.', 'Ümraniye', 'İstanbul']
 ];
 
-function getSavedAddresses() {
-  try { return JSON.parse(localStorage.getItem('ek2_saved_addresses') || '[]'); } catch (e) { return []; }
-}
-function saveAddressToCache(fullAddr) {
-  const s = String(fullAddr || '').trim();
-  if (s.length < 4) return;
-  try {
-    const list = getSavedAddresses().filter(x => x.toLocaleLowerCase('tr') !== s.toLocaleLowerCase('tr'));
-    list.unshift(s);
-    localStorage.setItem('ek2_saved_addresses', JSON.stringify(list.slice(0, 100)));
-  } catch (e) {}
-}
-
-// Kaydetme sırasında adresi otomatik önbelleğe al
-(function hookAddressCache() {
-  const origSaveEmp = window.saveEmployee;
-  if (typeof origSaveEmp === 'function') {
-    window.saveEmployee = function() { saveAddressToCache(val('eAddress')); return origSaveEmp.apply(this, arguments); };
-  }
-  const origSaveRec = window.saveCurrentEK2MedicalRecord;
-  if (typeof origSaveRec === 'function') {
-    window.saveCurrentEK2MedicalRecord = function() { saveAddressToCache(val('eAddress')); return origSaveRec.apply(this, arguments); };
-  }
-})();
+// KVKK (v1.2.2): Hasta ev adresleri localStorage'da saklanmaz; eski kalıntılar açılışta silinir.
+function getSavedAddresses() { return []; }
+function saveAddressToCache() {}
+try { localStorage.removeItem('ek2_saved_addresses'); } catch (e) {}
 
 function initAddressAndBirthPlaceHelpers() {
   // 1. Doğum yeri datalist'ine il + ilçe ekle
@@ -6615,7 +6625,7 @@ function initAddressAndBirthPlaceHelpers() {
   }
 })();
 
-/* ===== AI İLE DÜZENLE (GEMINI API — v1.2.1 OTO-MODEL KEŞFİ & YUMUŞAK HATA YÖNETİMİ) ===== */
+/* ===== AI İLE DÜZENLE (GEMINI API — v1.2.2 OTO-MODEL KEŞFİ & YUMUŞAK HATA YÖNETİMİ) ===== */
 const GEMINI_KEY_STORAGE = 'ek2_gemini_api_key';
 const GEMINI_MODEL_USER_STORAGE = 'ek2_gemini_model_user';
 const GEMINI_MODEL_AUTO_STORAGE = 'ek2_gemini_model_auto';
@@ -6757,7 +6767,7 @@ async function discoverLatestGeminiModel_(apiKey, failedModel) {
   }
 }
 
-/* ===== v1.2.1: MERKEZİ KVKK-MASKELEMELİ & OTO-YEDEKLİ GEMINI İSTEMCİSİ ===== */
+/* ===== v1.2.2: MERKEZİ KVKK-MASKELEMELİ & OTO-YEDEKLİ GEMINI İSTEMCİSİ ===== */
 async function callGeminiSafe(opts) {
   if (!isAiEnabled()) {
     throw new Error('Yapay Zekâ Asistanı kapalı. Ayarlar > Hekim Bilgileri bölümünden etkinleştirebilirsiniz.');
@@ -6766,7 +6776,7 @@ async function callGeminiSafe(opts) {
   if (!apiKey) {
     throw new Error('Gemini API anahtarı bulunamadı. Ayarlar ekranından anahtarınızı ekleyebilirsiniz.');
   }
-  const systemPrompt = String((opts && opts.systemPrompt) || '').trim();
+  const systemPrompt = maskSensitiveForAi(String((opts && opts.systemPrompt) || '').trim());
   const safeUserText = maskSensitiveForAi(String((opts && opts.userText) || ''));
   const genCfg = { temperature: (opts && typeof opts.temperature === 'number') ? opts.temperature : 0.2 };
   if (opts && opts.responseJson) genCfg.responseMimeType = 'application/json';
@@ -7238,7 +7248,7 @@ const BOOT_CACHE_KEY = 'ek2_boot_cache_v9';
 
 function saveBootCache(obj) {
   try {
-    // KVKK (v1.2.1): Çalışan kimlik rehberi (directory) localStorage'a yazılmaz; yalnızca aktif oturum belleğinde (RAM) tutulur.
+    // KVKK (v1.2.2): Çalışan kimlik rehberi (directory) localStorage'a yazılmaz; yalnızca aktif oturum belleğinde (RAM) tutulur.
     const slim = {
       companies: obj.companies || [],
       doctor: obj.doctor || {},
@@ -8888,6 +8898,31 @@ async function polkDeleteRow(id) {
 }
 
 /* YATAY A4 RESMİ POLİKLİNİK DEFTERİ PDF ÜRETİCİ (ÇOK SAYFALI, KAŞELİ/İMZALI, KVKK SEÇENEKLİ) */
+const EMPLOYER_SAFE_OUTCOMES_ = [
+  'İlaç / Öneri ile Gönderildi',
+  'Revirde İzlem / Müdahale Yapıldı',
+  'Hastaneye Sevk Edildi',
+  'İstirahat Önerildi',
+  'Çalışmaya Elverişli',
+  'Şartlı Elverişli',
+  'Kısıtlama / Şartlı Elverişli',
+  'Sakınca Yok',
+  'Kısıtlama ile Uygun',
+  'İleri Değerlendirme',
+  'Sürücü Olabilir',
+  'Uzman Sevk',
+  'İlk Müdahale Yapıldı',
+  'Değerlendirildi',
+  'Tamamlandı'
+];
+function sanitizeEmployerOutcome(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return 'Tamamlandı';
+  if (EMPLOYER_SAFE_OUTCOMES_.includes(s)) return s;
+  if (/^Sevk\b/i.test(s)) return 'Hastaneye Sevk Edildi';
+  return 'Klinik Değerlendirme Yapıldı (KVKK Gizli)';
+}
+
 async function polkDownloadPdf(mode) {
   if (!polkLedgerRows.length) return message('pLedgerMsg', 'Önce "Defteri Getir" ile en az 1 kayıt listeleyiniz.', 'error');
   const win = openPreviewTab();
@@ -8973,7 +9008,7 @@ async function polkDownloadPdf(mode) {
         name: r.name,
         job: r.job || '—',
         type: r.type,
-        outcome: r.outcome || 'Tamamlandı'
+        outcome: sanitizeEmployerOutcome(r.outcome)
       } : {
         protocolNo: r.protocolNo,
         date: formatDateTr(r.date) + (r.time ? ' ' + r.time : ''),
@@ -10615,7 +10650,7 @@ polkDownloadPdf = async function(mode) {
         name: r.name,
         job: r.job || '—',
         type: r.type,
-        outcome: r.outcome || 'Tamamlandı',
+        outcome: sanitizeEmployerOutcome(r.outcome),
         doctorSign: drName
       } : {
         protocolNo: r.protocolNo,
@@ -10791,10 +10826,17 @@ function renderPatientTabs() {
   const host = $('patTabsList');
   if (!host) return;
   host.innerHTML = PAT_TABS.list.map(t => {
-    const lbl = t.snapshot && t.snapshot.name ? t.snapshot.name.split(' ')[0] + ' (' + t.label + ')' : t.label;
-    return '<button type="button" class="pat-tab' + (t.id === PAT_TABS.activeId ? ' on' : '') + '" onclick="switchPatientTab(\'' + t.id + '\')">' +
+    let lbl = t.label;
+    if (t.snapshot && t.snapshot.name) {
+      const f = t.snapshot.fields || {};
+      const by = (f.eBirth || '').slice(0, 4);
+      const tc4 = (f.tc || '').replace(/\D/g, '').slice(-4);
+      const tag = [by, tc4 ? ('**' + tc4) : ''].filter(Boolean).join(' · ') || t.label;
+      lbl = t.snapshot.name.split(' ')[0] + ' (' + tag + ')';
+    }
+    return '<button type="button" class="pat-tab' + (t.id === PAT_TABS.activeId ? ' on' : '') + '" onclick="switchPatientTab(\'' + escHtml(t.id) + '\')">' +
       '<span>' + escHtml(lbl) + '</span>' +
-      (PAT_TABS.list.length > 1 ? '<span class="pat-tab-x" title="Sekmeyi kapat" onclick="event.stopPropagation();closePatientTab(\'' + t.id + '\')">✕</span>' : '') +
+      (PAT_TABS.list.length > 1 ? '<span class="pat-tab-x" title="Sekmeyi kapat" onclick="event.stopPropagation();closePatientTab(\'' + escHtml(t.id) + '\')">✕</span>' : '') +
       '</button>';
   }).join('');
 }
@@ -11020,40 +11062,67 @@ function maskSensitiveForAi(rawText) {
   return out;
 }
 
-// Merkezi fetch KVKK güvenlik duvarı (fail-closed): generativelanguage.googleapis.com isteklerini denetler ve maskeler
+// Merkezi fetch KVKK güvenlik duvarı (v1.2.2 fail-closed): String, URL ve Request nesnelerinde tam hostname kontrolü + tüm metin alanlarını (system_instruction dahil) maskeler
+function _resolveFetchUrlString_(resource) {
+  if (typeof resource === 'string') return resource;
+  if (resource && typeof resource === 'object') {
+    if (typeof resource.href === 'string') return resource.href;
+    if (typeof resource.url === 'string') return resource.url;
+  }
+  return String(resource || '');
+}
+
+function _maskGeminiPayloadDeep_(node) {
+  if (node == null) return node;
+  if (typeof node === 'string') return maskSensitiveForAi(node);
+  if (Array.isArray(node)) {
+    for (let i = 0; i < node.length; i++) node[i] = _maskGeminiPayloadDeep_(node[i]);
+    return node;
+  }
+  if (typeof node === 'object') {
+    if ('inline_data' in node || 'inlineData' in node || 'file_data' in node || 'fileData' in node) {
+      throw new Error('KVKK Güvenlik Politikası: Kimlik bilgisi içerebilecek PDF veya görsel dosyaları harici AI sunucularına gönderilemez.');
+    }
+    Object.keys(node).forEach(k => {
+      if (k === 'responseMimeType') return;
+      node[k] = _maskGeminiPayloadDeep_(node[k]);
+    });
+  }
+  return node;
+}
+
 (function installKvkkFetchGuard() {
   if (window._kvkkFetchGuardInstalled || typeof window.fetch !== 'function') return;
   window._kvkkFetchGuardInstalled = true;
   const origFetch = window.fetch.bind(window);
 
   window.fetch = function(resource, init) {
-    const url = typeof resource === 'string' ? resource : (resource && resource.url) || '';
-    if (url.indexOf('generativelanguage.googleapis.com') !== -1) {
+    const rawUrl = _resolveFetchUrlString_(resource);
+    let parsedUrl = null;
+    try { parsedUrl = new URL(rawUrl, window.location.href); } catch (e) {}
+    const host = parsedUrl ? String(parsedUrl.hostname || '').toLowerCase() : '';
+    const isGeminiHost = (host === 'generativelanguage.googleapis.com' || host.endsWith('.generativelanguage.googleapis.com'));
+
+    if (isGeminiHost) {
       if (!isAiEnabled()) {
         return Promise.reject(new Error('Yapay Zekâ Asistanı kapalı. Ayarlar > Hekim Bilgileri bölümünden etkinleştirebilirsiniz.'));
       }
-      if (!init || typeof init.body !== 'string') {
-        return Promise.reject(new Error('KVKK Güvenlik Politikası: Doğrulanamayan yapay zekâ isteği engellendi.'));
-      }
-      try {
-        const payload = JSON.parse(init.body);
-        if (Array.isArray(payload.contents)) {
-          for (let i = 0; i < payload.contents.length; i++) {
-            const parts = payload.contents[i] && payload.contents[i].parts;
-            if (!Array.isArray(parts)) continue;
-            for (let j = 0; j < parts.length; j++) {
-              if (parts[j] && parts[j].inline_data) {
-                return Promise.reject(new Error('KVKK Güvenlik Politikası: Kimlik bilgisi içerebilecek PDF veya görsel dosyaları harici AI sunucularına gönderilemez.'));
-              }
-              if (parts[j] && typeof parts[j].text === 'string') {
-                parts[j].text = maskSensitiveForAi(parts[j].text);
-              }
-            }
-          }
+      const method = String((init && init.method) || (resource && resource.method) || 'GET').toUpperCase();
+      // Model keşfi GET /v1beta/models isteğine izin ver; içerik gönderen tüm istekleri sıkı doğrula
+      if (method !== 'GET') {
+        if (!init || typeof init.body !== 'string') {
+          return Promise.reject(new Error('KVKK Güvenlik Politikası: Doğrulanamayan yapay zekâ isteği (Request/non-string body) engellendi.'));
         }
-        init = Object.assign({}, init, { body: JSON.stringify(payload) });
-      } catch (e) {
-        return Promise.reject(new Error('KVKK Güvenlik Politikası: Yapay zekâ veri paketi doğrulanamadığı için gönderim engellendi.'));
+        try {
+          const payload = JSON.parse(init.body);
+          _maskGeminiPayloadDeep_(payload);
+          init = Object.assign({}, init, { body: JSON.stringify(payload) });
+          resource = parsedUrl.href;
+        } catch (e) {
+          return Promise.reject(new Error(e && e.message && e.message.indexOf('KVKK') === 0
+            ? e.message
+            : 'KVKK Güvenlik Politikası: Yapay zekâ veri paketi doğrulanamadığı için gönderim engellendi.'));
+        }
       }
     }
     return origFetch(resource, init);
@@ -11220,7 +11289,7 @@ window.addEventListener('DOMContentLoaded', initMobileInstallBanner);
 
 
 /* ===== v1.0.3: MERKEZİ KURULUM / GÜNCELLEME SAYACI & GERİ BİLDİRİM MODÜLÜ ===== */
-const PANEL_APP_VERSION = '1.2.1';
+const PANEL_APP_VERSION = '1.2.2';
 const TELEMETRY_CLIENT_KEY = 'ek2_pub_v104_8f3a9c2d1e';
 // Merkezi Takip & Geri Bildirim Web Uygulaması URL'si (Telemetry_Merkezi_Code.gs dağıtım linki):
 const TELEMETRY_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyjZUGNrKSaXo_yQ-Rea15XoPNB93Vj0lqtZ14FhD3hqHhjE_hqsmzmeT1AGPFbMUtQAw/exec';
@@ -11365,7 +11434,7 @@ async function checkLocalUpdate(manual) {
     } else if (manual) {
       if (r && !r.configured) showToast('Güncelleme deposu (UPDATE_REPO) henüz ayarlanmamış.', 'warn');
       else if (r && r.offline) showToast('İnternet bağlantısı yok — çevrimdışı modda çalışılıyor.', 'info');
-      else showToast('✓ Paneliniz güncel (v' + ((r && r.currentVersion) || '1.2.1') + ').', 'success');
+      else showToast('✓ Paneliniz güncel (v' + ((r && r.currentVersion) || '1.2.2') + ').', 'success');
     }
   } catch (err) {
     if (manual) showToast('Güncelleme kontrol edilemedi: ' + err.message, 'error');
@@ -11422,7 +11491,7 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 
-/* ===== v1.2.1: YEREL CSRF, PIN KİLİDİ, YEDEKTEN GERİ YÜKLEME & HATA GÜNLÜĞÜ ===== */
+/* ===== v1.2.2: YEREL CSRF, PIN KİLİDİ, YEDEKTEN GERİ YÜKLEME & HATA GÜNLÜĞÜ ===== */
 function getLocalCsrfToken() {
   const m = document.querySelector('meta[name="ek2-csrf"]');
   return m ? (m.getAttribute('content') || '') : '';
@@ -11494,6 +11563,14 @@ async function lockLocalSession() {
       headers: { 'Content-Type': 'application/json', 'X-EK2-Token': getLocalCsrfToken() },
       body: '{}'
     });
+    try {
+      if (typeof PAT_TABS !== 'undefined') {
+        PAT_TABS.list = [{ id: 'p1', label: 'Hasta 1', snapshot: null }];
+        PAT_TABS.activeId = 'p1';
+        PAT_TABS.seq = 1;
+      }
+      if (typeof clearAllForNewPerson === 'function') clearAllForNewPerson();
+    } catch (e) {}
     clearEk2AutoDraft();
     closeAllOverlays();
     showPinLockScreen('Oturum kilitlendi.');
@@ -11577,7 +11654,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
 
 
-/* ===== v1.2.1: YEREL LİSANS & CİHAZ KİLİDİ + OTOMATİK GÜNLÜK YEDEK DURUMU ===== */
+/* ===== v1.2.2: YEREL LİSANS & CİHAZ KİLİDİ + OTOMATİK GÜNLÜK YEDEK DURUMU ===== */
 function showLicenseLockScreen(msg, machineId) {
   const ov = $('licenseLockOverlay');
   if (!ov) return;
@@ -11660,7 +11737,7 @@ window.addEventListener('DOMContentLoaded', () => {
   setTimeout(loadLocalAutoBackupStatus, 1800);
 });
 
-/* ===== v1.2.1 P1: ŞİRKET/ÇALIŞAN YÖNETİMİ, 18 YAŞ ALTI & ÖZEL KONTROL, POLİKLİNİK KLİNİK ŞERİT, ÖZET PANO & F5 OTOMATİK TASLAK ===== */
+/* ===== v1.2.2 P1: ŞİRKET/ÇALIŞAN YÖNETİMİ, 18 YAŞ ALTI & ÖZEL KONTROL, POLİKLİNİK KLİNİK ŞERİT, ÖZET PANO & F5 OTOMATİK TASLAK ===== */
 let loadedEmployeeStatus = 'active';
 let loadedEmployeeLeftDate = '';
 let loadedEmployeeLeftNote = '';
@@ -11838,7 +11915,7 @@ async function loadPolkClinicalSummary(tc, companyId) {
     try {
       s = await callGas('getEmployeeClinicalSummary', tc, companyId || '');
     } catch (eFallback) {
-      // Bulut sürümünde Code.gs henüz v1.2.1 değilse mevcut findLatestRecordByTc ile klinik özeti doldur
+      // Bulut sürümünde Code.gs henüz v1.2.2 değilse mevcut findLatestRecordByTc ile klinik özeti doldur
       const lr = await callGas('findLatestRecordByTc', tc).catch(() => null);
       if (lr && lr.found && lr.record) {
         const h = lr.record.personalAndWorkHistory || {}, emp = lr.record.employee || {};
@@ -12132,6 +12209,7 @@ function isEk2StateMeaningful(snap) {
   return !!(f.tc || f.eName || f.examBpSys || f.personalHistory || f.chronicDiseases || f.labBlood || f.conclusionNote);
 }
 
+// KVKK (v1.2.2): Tıbbi EK-2 taslakları sessionStorage/localStorage'a YAZILMAZ; yalnızca aktif oturum belleğinde (RAM) tutulur.
 function saveEk2AutoDraftNow() {
   if (isRestoringAutoDraft) return;
   try {
@@ -12139,18 +12217,12 @@ function saveEk2AutoDraftNow() {
     const curTab = PAT_TABS.list.find(x => x.id === PAT_TABS.activeId);
     if (curTab) curTab.snapshot = curSnap;
     const anyMeaningful = PAT_TABS.list.some(t => isEk2StateMeaningful(t.snapshot));
-    if (!anyMeaningful) {
-      sessionStorage.removeItem(AUTO_DRAFT_KEY);
-      if ($('ek2DraftPill')) $('ek2DraftPill').classList.remove('show');
-      return;
+    const pill = $('ek2DraftPill');
+    if (pill) {
+      pill.textContent = '🔒 Oturum Belleğinde (KVKK Güvenli)';
+      pill.classList.toggle('show', anyMeaningful);
     }
-    sessionStorage.setItem(AUTO_DRAFT_KEY, JSON.stringify({
-      savedAt: Date.now(),
-      activeId: PAT_TABS.activeId,
-      seq: PAT_TABS.seq,
-      list: PAT_TABS.list
-    }));
-    if ($('ek2DraftPill')) $('ek2DraftPill').classList.add('show');
+    if (typeof renderPatientTabs === 'function') renderPatientTabs();
   } catch (e) {}
 }
 
@@ -12167,25 +12239,8 @@ function clearEk2AutoDraft() {
 }
 
 function restoreEk2AutoDraftIfPresent() {
-  try {
-    const raw = sessionStorage.getItem(AUTO_DRAFT_KEY);
-    if (!raw) return;
-    const d = JSON.parse(raw);
-    if (!d || !Array.isArray(d.list) || !d.list.length) return;
-    if (!d.list.some(t => isEk2StateMeaningful(t.snapshot))) return;
-    isRestoringAutoDraft = true;
-    PAT_TABS.list = d.list;
-    PAT_TABS.activeId = d.activeId || d.list[0].id;
-    PAT_TABS.seq = d.seq || d.list.length;
-    const cur = PAT_TABS.list.find(x => x.id === PAT_TABS.activeId) || PAT_TABS.list[0];
-    if (cur && cur.snapshot) applyFullEk2State(cur.snapshot);
-    renderPatientTabs();
-    if ($('ek2DraftPill')) $('ek2DraftPill').classList.add('show');
-    showToast('💾 Yarım kalan EK-2 taslağı (F5 koruması) geri yüklendi.', 'info');
-  } catch (e) {
-  } finally {
-    isRestoringAutoDraft = false;
-  }
+  // Eski sürümlerden kalmış olabilecek Web Storage tıbbi taslağını derhal temizle (KVKK)
+  try { sessionStorage.removeItem(AUTO_DRAFT_KEY); } catch (e) {}
 }
 
 document.addEventListener('input', e => {
@@ -12199,7 +12254,7 @@ window.addEventListener('DOMContentLoaded', () => {
   setTimeout(restoreEk2AutoDraftIfPresent, 280);
 });
 
-/* ===== v1.2.1 P2: ŞİRKET DEVİR PAKETİ (EXPORT/IMPORT), 1 TIKLA DEMO MODU & TEMİZ KAPATMA ===== */
+/* ===== v1.2.2 P2: ŞİRKET DEVİR PAKETİ (EXPORT/IMPORT), 1 TIKLA DEMO MODU & TEMİZ KAPATMA ===== */
 let isDemoModeActive = false;
 
 function openHandoverModal(preselectCompanyId) {
@@ -12377,7 +12432,7 @@ window.addEventListener('DOMContentLoaded', () => {
   syncDemoModeBanner();
 });
 
-/* ===== v1.2.1: EVRENSEL SİSTEM GÖÇÜ (BULUT <-> YEREL — TÜM ŞİRKETLER TEK DOSYADA) ===== */
+/* ===== v1.2.2: EVRENSEL SİSTEM GÖÇÜ (BULUT <-> YEREL — TÜM ŞİRKETLER TEK DOSYADA) ===== */
 async function exportFullSystemMigration() {
   message('hoMsg', 'Tüm sistem evrensel göç dosyası hazırlanıyor...', 'info');
   if (isLocalRuntime()) {
@@ -12438,24 +12493,21 @@ async function onImportFullSystemMigration(input) {
   }
 }
 
-/* ===== v1.2.1: AKILLI ALAN HAFIZASI, VİTAL KIYAS, GERÇEK T.C. KONTROLÜ, KISAYOLLAR & ŞABLON DURUMU ===== */
+/* ===== v1.2.2: AKILLI ALAN HAFIZASI, VİTAL KIYAS, GERÇEK T.C. KONTROLÜ, KISAYOLLAR & ŞABLON DURUMU ===== */
 
-/* 1. AKILLI ALAN HAFIZASI (0 ms yerel localStorage — KVKK kimlik alanları kesinlikle hariç) */
-const SMART_FIELD_HIST_KEY = 'ek2_field_hist_v1';
+/* 1. AKILLI OPERASYONEL ALAN HAFIZASI (v1.2.2 KVKK Güvenli — YALNIZCA KİŞİSEL/KLİNİK OLMAYAN KURUMSAL ALANLAR) */
+const SMART_FIELD_HIST_KEY = 'ek2_ops_hist_v122';
 const SMART_FIELD_MAX = 25;
 
-// Yalnızca tekrarlanan klinik / operasyonel alanlar (T.C., Ad Soyad, Telefon, Adres, Doğum Tarihi KESİNLİKLE HARİÇ!)
+// KVKK: Eski klinik öneri anahtarını sürüm geçişinde otomatik temizle
+try { localStorage.removeItem('ek2_field_hist_v1'); } catch (e) {}
+
+// Sadece hasta/tanı/ilaç/şikâyet İÇERMEYEN standart kurumsal alanlar (hastalar arası klinik veri sızıntısı %0)
 const SMART_INPUT_IDS = [
-  'eRiskNote', 'vaccineTetanus', 'vaccineHepatitis', 'vaccineOther',
-  'conclusionText', 'conclusionOther', 'rFacility',
-  'flOrg', 'flCodes', 'kPlace', 'kTask', 'kBodyPart', 'kFirstAid', 'kHospital',
-  'sHospital', 'pDiagnosis'
+  'eOccupation', 'department', 'eEducation', 'birthPlace',
+  'rFacility', 'flOrg', 'kPlace', 'kTask', 'kHospital', 'sHospital'
 ];
-const SMART_TEXTAREA_IDS = [
-  'jobDescription', 'personalHistory', 'chronicDiseases', 'conclusionNote',
-  'e3Expl', 'rHistory', 'rPhysical', 'rTests', 'rDiagnosis', 'rTreatment', 'rRestrictions',
-  'flDiag', 'flDecisionText', 'sClinical', 'sQuestion', 'pComplaint', 'pMeds'
-];
+const SMART_TEXTAREA_IDS = [];
 
 function _loadFieldHistStore() {
   try { return JSON.parse(localStorage.getItem(SMART_FIELD_HIST_KEY) || '{}'); } catch (e) { return {}; }
@@ -12467,7 +12519,9 @@ function _saveFieldHistStore(store) {
 function recordSmartFieldValue(fieldId, rawVal) {
   const v = String(rawVal || '').trim();
   if (v.length < 3 || v.length > 260) return;
-  if (/^\d{11}$/.test(v)) return; // T.C. benzeri sayıları kaydetme
+  if (!SMART_INPUT_IDS.includes(fieldId)) return; // Yalnızca izinli operasyonel alanlar
+  if (/\d{11}/.test(v)) return; // T.C. benzeri sayıları kaydetme
+  if (typeof detectKvkkTerms === 'function' && detectKvkkTerms(v).length) return; // Klinik/ilaç terimi varsa kaydetme
   const store = _loadFieldHistStore();
   const list = Array.isArray(store[fieldId]) ? store[fieldId] : [];
   const next = [v].concat(list.filter(x => x.toLocaleLowerCase('tr') !== v.toLocaleLowerCase('tr'))).slice(0, SMART_FIELD_MAX);

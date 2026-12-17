@@ -393,6 +393,31 @@ async function polkDeleteRow(id) {
 }
 
 /* YATAY A4 RESMİ POLİKLİNİK DEFTERİ PDF ÜRETİCİ (ÇOK SAYFALI, KAŞELİ/İMZALI, KVKK SEÇENEKLİ) */
+const EMPLOYER_SAFE_OUTCOMES_ = [
+  'İlaç / Öneri ile Gönderildi',
+  'Revirde İzlem / Müdahale Yapıldı',
+  'Hastaneye Sevk Edildi',
+  'İstirahat Önerildi',
+  'Çalışmaya Elverişli',
+  'Şartlı Elverişli',
+  'Kısıtlama / Şartlı Elverişli',
+  'Sakınca Yok',
+  'Kısıtlama ile Uygun',
+  'İleri Değerlendirme',
+  'Sürücü Olabilir',
+  'Uzman Sevk',
+  'İlk Müdahale Yapıldı',
+  'Değerlendirildi',
+  'Tamamlandı'
+];
+function sanitizeEmployerOutcome(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return 'Tamamlandı';
+  if (EMPLOYER_SAFE_OUTCOMES_.includes(s)) return s;
+  if (/^Sevk\b/i.test(s)) return 'Hastaneye Sevk Edildi';
+  return 'Klinik Değerlendirme Yapıldı (KVKK Gizli)';
+}
+
 async function polkDownloadPdf(mode) {
   if (!polkLedgerRows.length) return message('pLedgerMsg', 'Önce "Defteri Getir" ile en az 1 kayıt listeleyiniz.', 'error');
   const win = openPreviewTab();
@@ -478,7 +503,7 @@ async function polkDownloadPdf(mode) {
         name: r.name,
         job: r.job || '—',
         type: r.type,
-        outcome: r.outcome || 'Tamamlandı'
+        outcome: sanitizeEmployerOutcome(r.outcome)
       } : {
         protocolNo: r.protocolNo,
         date: formatDateTr(r.date) + (r.time ? ' ' + r.time : ''),
@@ -2120,7 +2145,7 @@ polkDownloadPdf = async function(mode) {
         name: r.name,
         job: r.job || '—',
         type: r.type,
-        outcome: r.outcome || 'Tamamlandı',
+        outcome: sanitizeEmployerOutcome(r.outcome),
         doctorSign: drName
       } : {
         protocolNo: r.protocolNo,
@@ -2296,10 +2321,17 @@ function renderPatientTabs() {
   const host = $('patTabsList');
   if (!host) return;
   host.innerHTML = PAT_TABS.list.map(t => {
-    const lbl = t.snapshot && t.snapshot.name ? t.snapshot.name.split(' ')[0] + ' (' + t.label + ')' : t.label;
-    return '<button type="button" class="pat-tab' + (t.id === PAT_TABS.activeId ? ' on' : '') + '" onclick="switchPatientTab(\'' + t.id + '\')">' +
+    let lbl = t.label;
+    if (t.snapshot && t.snapshot.name) {
+      const f = t.snapshot.fields || {};
+      const by = (f.eBirth || '').slice(0, 4);
+      const tc4 = (f.tc || '').replace(/\D/g, '').slice(-4);
+      const tag = [by, tc4 ? ('**' + tc4) : ''].filter(Boolean).join(' · ') || t.label;
+      lbl = t.snapshot.name.split(' ')[0] + ' (' + tag + ')';
+    }
+    return '<button type="button" class="pat-tab' + (t.id === PAT_TABS.activeId ? ' on' : '') + '" onclick="switchPatientTab(\'' + escHtml(t.id) + '\')">' +
       '<span>' + escHtml(lbl) + '</span>' +
-      (PAT_TABS.list.length > 1 ? '<span class="pat-tab-x" title="Sekmeyi kapat" onclick="event.stopPropagation();closePatientTab(\'' + t.id + '\')">✕</span>' : '') +
+      (PAT_TABS.list.length > 1 ? '<span class="pat-tab-x" title="Sekmeyi kapat" onclick="event.stopPropagation();closePatientTab(\'' + escHtml(t.id) + '\')">✕</span>' : '') +
       '</button>';
   }).join('');
 }
