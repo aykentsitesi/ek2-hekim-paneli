@@ -4,8 +4,8 @@
   "aiModel": "gemini-3.5-flash-lite",
   "exeUrl": "https://github.com/aykentsitesi/ek2-hekim-paneli/releases/download/v1.2.1/EK2_Hekim_Paneli.exe",
   "sha256": {
-    "app.py": "37531ebff739a4b85eec20535fdc7c7f8e2e052c167776c89942f5edcb330611",
+    "app.py": "316157ac1c1ad84034678aeee0c9d052ead8da24a70766b8872f2a351bdf31b0",
     "Index.html": "c71beac4eab021f7fa563f0a13de23805a72240cf832025026a5e88bea0e93dc",
-    "EK2_Hekim_Paneli.exe": "fb101ad809c3dfd925d137b5ffe0f055b46abf0fedaf0f672e3da6e388e69b93"
+    "EK2_Hekim_Paneli.exe": "08a4677f9a312d768b0af61bd9d06ff239183818db13b5f2e0e981db5c89cd11"
   }
 }
